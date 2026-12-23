@@ -140,6 +140,10 @@ typedef struct vcam {
     FILE     *boot_trace;
     uint32_t boot_last;
     int      heap_used_kb;               /* Canon's own share of the pool   */
+    int      canon_style;                /* what it painted last            */
+    int      gui_ours;                   /* Canon's button task was replaced */
+    int      buttons;                    /* presses that reached Canon      */
+    int      adobe;                      /* files are called _MG_ instead   */
     struct { uint32_t a, n; } heap[256];
     int      nheap;
     uint32_t brk;                        /* malloc() region                 */
@@ -164,6 +168,8 @@ void vc_press(vcam *v, int code);
 int  vc_shoot(vcam *v, const char *cr2, const char *jpg);
 void vc_power_switch_off(vcam *v);
 void vc_pull_battery(vcam *v, const char *why);
+int  vc_painted_over(vcam *v);
+int  vc_heap_kb(vcam *v);
 int  vc_screenshot(vcam *v, const char *png);
 void vc_hle(vcam *v, uint32_t pc);
 void vc_prop_set(vcam *v, uint32_t id, uint32_t val);

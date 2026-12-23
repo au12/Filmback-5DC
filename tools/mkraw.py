@@ -8,7 +8,7 @@ out the way the camera writes one:
 
   IFD0  2496x1664 JPEG preview, EXIF and Canon's maker note
   IFD1  160x120 JPEG thumbnail
-  IFD2  384x256 uncompressed picture in the sensor's own colours
+  IFD2  384x256 uncompressed picture in the sensor's own colors
   IFD3  4476x2954 12-bit Bayer data, lossless JPEG, two 2238-wide slices
 
 The layout was read off a raw from the same generation of camera (an EOS
@@ -30,7 +30,16 @@ RAW_W, RAW_H = 4476, 2954
 IMG_W, IMG_H = 4368, 2912
 BLACK, WHITE = 128, 3692                    # dcraw: maximum 0xe6c
 
-# XYZ (D65) to the 5D's sensor colours, from dcraw's adobe_coeff table.
+
+
+def set_size(w, h):
+    """Smaller frames with the same layout, so that tests run faster. The
+    width must be a multiple of 4."""
+    global RAW_W, RAW_H, IMG_W, IMG_H
+    IMG_W, IMG_H, RAW_W, RAW_H = w, h, w + 108, h + 42
+
+
+# XYZ (D65) to the 5D's sensor colors, from dcraw's adobe_coeff table.
 CAM_XYZ = np.array([[6347, -479, -972],
                     [-8297, 15954, 2480],
                     [-1968, 2131, 7649]], float) / 10000
@@ -55,8 +64,9 @@ def unsrgb(x):
     return np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4)
 
 
-def test_card(w=IMG_W, h=IMG_H):
-    """A drawn scene: colour patches, a grey ramp, fine detail, a lamp."""
+def test_card(w=None, h=None):
+    """A drawn scene: color patches, a gray ramp, fine detail, a lamp."""
+    w, h = w or IMG_W, h or IMG_H
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     u, v = x / w, y / h
     img = np.zeros((h, w, 3), np.float32)
@@ -72,7 +82,7 @@ def test_card(w=IMG_W, h=IMG_H):
     grass = np.array([0.055, 0.13, 0.03], np.float32) * (0.55 + 0.9 * g)
     img[ground] = grass[ground]
 
-    # 24 patches (sRGB values of the usual colour chart)
+    # 24 patches (sRGB values of the usual color chart)
     chart = [(115, 82, 68), (194, 150, 130), (98, 122, 157), (87, 108, 67),
              (133, 128, 177), (103, 189, 170), (214, 126, 44), (80, 91, 166),
              (193, 90, 99), (94, 60, 108), (157, 188, 64), (224, 163, 46),
@@ -84,7 +94,7 @@ def test_card(w=IMG_W, h=IMG_H):
         cx, cy = px + (i % 6) * ps, py + (i // 6) * ps
         img[cy + 6:cy + ps - 6, cx + 6:cx + ps - 6] = unsrgb(np.array(c) / 255)
 
-    # grey ramp, eleven stops
+    # gray ramp, eleven stops
     ry0, ry1 = int(h * .47), int(h * .53)
     ramp = 2.0 ** (-10 * (1 - u[ry0:ry1]))
     img[ry0:ry1] = ramp[..., None]
@@ -252,7 +262,7 @@ def ifd(entries, base, nxt):
 
 def make_cr2(rgb, iso=100, gains=(2.05, 1.0, 1.52), seed=1, exposure=1.0,
              number=1, when='2026:12:22 23:14:00', preview_only=False,
-             shutter=(1, 250), fnum=(56, 10), ifds_first=False):
+             shutter=(1, 250), fnum=(56, 10), ifds_first=False, small_preview=False):
     from io import BytesIO
     from PIL import Image
 
@@ -266,7 +276,7 @@ def make_cr2(rgb, iso=100, gains=(2.05, 1.0, 1.52), seed=1, exposure=1.0,
           .save(b, 'JPEG', quality=q, subsampling=1)
         return b.getvalue()
 
-    preview, thumb = jpg((2496, 1664), 92), jpg((160, 120), 80)
+    preview, thumb = jpg((624, 416) if small_preview else (2496, 1664), 92), jpg((160, 120), 80)
     small = np.asarray(Image.fromarray(
         (np.clip(cam / cam.max(), 0, 1) ** (1 / 2.2) * 255 + .5).astype(np.uint8))
         .resize((384, 256), Image.BOX)).tobytes()

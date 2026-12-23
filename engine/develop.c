@@ -22,10 +22,18 @@
 /* A finished 16 x 16 piece of the picture, ready for the coder. */
 typedef struct { int16_t y[256], c[128]; } piece;
 
+/* A small copy of the picture, put together from the averages of 8 x 8
+ * samples that the coder works out anyway. */
+typedef struct {
+    int      w, h;
+    uint8_t  *y, *c[2];
+    uint32_t sum[FB_PROOF_MAX], sumc[2][FB_PROOF_MAX / 2];      /* count << 16 | total */
+} view;
+
 typedef struct {
     /* the small, busy things first and together */
     fb_tile   tile;
-    fb_block  ql, qc;                   /* one for brightness, one for colour */
+    fb_block  ql, qc;                   /* one for brightness, one for color */
     fb_codes  code[4];
     fb_out    out;
     int       dc[3];
@@ -39,15 +47,16 @@ typedef struct {
     int16_t   dcs[2][MAX_MCU * 2], dcc[2][MAX_MCU];
     uint16_t  glow_edge[2][MAX_MCU + 1];
     uint16_t  glow[GLOW_W * GLOW_H];
-    uint32_t  bin[FB_PROOF_W], binc[2][FB_PROOF_W / 2];
-    uint8_t   proof[FB_PROOF_BYTES];
+    view      view[2];                  /* for the print's header, for the screen */
+    uint8_t   small[FB_THUMB_W * FB_THUMB_H * 3 / 2];
     uint8_t   thumb[FB_THUMB_MAX];
-    uint32_t  clean[2][FB_CLEAN / 4];
 
     const fb_work *w; const fb_io *io; const fb_tables *t; const fb_opts *o; fb_result *r;
     fb_job    write[3]; int cur; uint32_t file_off; int write_failed;
     uint32_t  head;                     /* bytes before the picture data  */
     int       iso;
+
+    uint32_t  clean[2][FB_CLEAN / 4];   /* at the end: only this isn't cleared first */
 } work;
 
 uint32_t fb_need(int part)
@@ -121,7 +130,7 @@ static int meter_read(work *k, uint32_t gr, uint32_t gb)
     const fb_raw *r = &k->r->raw; uint32_t x, y, c, off, row = (uint32_t)r->small_w * 3;
     uint32_t *lin = k->clean[0]; fb_job j; const uint8_t *p = k->w->part[FB_M_IN] + (k->io->fresh ? 0 : k->w->uncached);
     if (!r->small_at || r->small_w != 2 * GLOW_W || r->small_h != 2 * GLOW_H) return 0;
-    /* light times weight in the grey, for each colour */
+    /* light times weight in the gray, for each color */
     for (c = 0; c < 3; c++) for (x = 0; x < 256; x++) {
         uint32_t l = small_light((int)x), g = c == 0 ? gr : c == 1 ? 4096 : gb;
         l = ((l >> 2) * (g >> 2)) >> 8;                         /* white balanced */
@@ -148,13 +157,13 @@ static int meter_read(work *k, uint32_t gr, uint32_t gb)
 }
 
 /* How much lighter or darker to print, in 1/100 stop: moves the picture's
- * middle part of the way to middle grey, and never blows out highlights. */
+ * middle part of the way to middle gray, and never blows out highlights. */
 static int meter(const work *k)
 {
     static uint32_t hist[64]; uint32_t n = 0, s = 0; int x, y, i, mid, high, want, room;
     memset(hist, 0, sizeof hist);
     for (y = 4; y < GLOW_H - 4; y++) for (x = 6; x < GLOW_W - 6; x++) {
-        /* the centre counts double */
+        /* the center counts double */
         uint32_t wt = x > 48 && x < 144 && y > 32 && y < 100 ? 2 : 1;
         hist[k->glow[y * GLOW_W + x] >> 5] += wt; n += wt;
     }
@@ -162,7 +171,7 @@ static int meter(const work *k)
     mid = i * 32 + 16;
     for (; i < 63 && s + hist[i] < n - n / 50; i++) s += hist[i];
     high = i * 32 + 16;
-    want = (864 - mid) * 100 / FB_E_STOP * 55 / 100;     /* 864: middle grey */
+    want = (864 - mid) * 100 / FB_E_STOP * 55 / 100;     /* 864: middle gray */
     room = (1420 - high) * 100 / FB_E_STOP;
     if (want > 0 && want > room) want = room > 0 ? room : 0;
     return FB_CLAMP(want, -70, 120);
@@ -242,38 +251,31 @@ static void glow_tile(piece *t, const fb_tables *f, int a, int b, int c, int d)
     }
 }
 
-/* Adds a row of tiles, as the averages the coder already worked out, to the
- * small copy of the print. */
-static void proof_row(work *k, int my, int cols, int rows)
+/* Adds a row of pieces to a small copy. */
+static void view_row(const work *k, view *v, int my, int cols, int rows)
 {
-    int half, x, c, bw = FB_PROOF_W, ph = rows * 16 * FB_PROOF_W / (cols * 16);
-    uint8_t *p = k->proof;
-    if (ph > FB_PROOF_H) ph = FB_PROOF_H;
+    int half, x, c, w = v->w, h = v->h;
     for (half = 0; half < 2; half++) {
-        int by = my * 2 + half, ty = by * ph / (rows * 2), last = (by + 1) * ph / (rows * 2) != ty;
-        for (x = 0; x < cols * 2; x++) k->bin[x * bw / (cols * 2)] += (uint32_t)(k->dcs[half][x] * k->ql.q[0] + 1024) + 0x10000u;
-        if (last) {
-            for (x = 0; x < bw; x++) {
-                uint32_t n = k->bin[x] >> 16, v = k->bin[x] & 0xFFFF;
-                p[ty * bw + x] = (uint8_t)FB_MIN(v / (n ? n * 8 : 8), 255u);
-                k->bin[x] = 0;
-            }
-            if (k->o->proof) memcpy(k->o->proof + ty * bw, p + ty * bw, (size_t)bw);
-            if (k->o->proof_rows) *k->o->proof_rows = ty + 1;
+        int by = my * 2 + half, ty = by * h / (rows * 2);
+        for (x = 0; x < cols * 2; x++) v->sum[x * w / (cols * 2)] += (uint32_t)(k->dcs[half][x] * k->ql.q[0] + 1024) + 0x10000u;
+        if ((by + 1) * h / (rows * 2) == ty) continue;
+        for (x = 0; x < w; x++) {
+            uint32_t n = v->sum[x] >> 16, t = v->sum[x] & 0xFFFF;
+            v->y[ty * w + x] = (uint8_t)FB_MIN(t / (n ? n * 8 : 8), 255u);
+            v->sum[x] = 0;
         }
     }
     {
-        int ty = my * (ph / 2) / rows, last = (my + 1) * (ph / 2) / rows != ty;
+        int ty = my * (h / 2) / rows;
         for (c = 0; c < 2; c++) {
-            uint8_t *q = p + FB_PROOF_W * FB_PROOF_H + c * FB_PROOF_W * FB_PROOF_H / 4 + ty * (bw / 2);
-            for (x = 0; x < cols; x++) k->binc[c][x * (bw / 2) / cols] += (uint32_t)(k->dcc[c][x] * k->qc.q[0] + 1024) + 0x10000u;
-            if (!last) continue;
-            for (x = 0; x < bw / 2; x++) {
-                uint32_t n = k->binc[c][x] >> 16, v = k->binc[c][x] & 0xFFFF;
-                q[x] = (uint8_t)FB_MIN(v / (n ? n * 8 : 8), 255u);
-                k->binc[c][x] = 0;
+            uint8_t *q = v->c[c] + ty * (w / 2);
+            for (x = 0; x < cols; x++) v->sumc[c][x * (w / 2) / cols] += (uint32_t)(k->dcc[c][x] * k->qc.q[0] + 1024) + 0x10000u;
+            if ((my + 1) * (h / 2) / rows == ty) continue;
+            for (x = 0; x < w / 2; x++) {
+                uint32_t n = v->sumc[c][x] >> 16, t = v->sumc[c][x] & 0xFFFF;
+                q[x] = (uint8_t)FB_MIN(t / (n ? n * 8 : 8), 255u);
+                v->sumc[c][x] = 0;
             }
-            if (k->o->proof) memcpy(k->o->proof + (q - p), q, (size_t)bw / 2);
         }
     }
 }
@@ -308,7 +310,7 @@ static int pack_header(work *k, uint32_t *data_at)
                   for (q = 0; q < 16; q++) bits[q] = p[a + 1 + q];
                   for (q = 0; q < c; q++) vals[q] = p[a + 17 + q];
                   if (fb_huff_build(h, bits, vals, (int)c)) return FB_E_DAMAGED; }
-                /* both colours share one table on this camera */
+                /* both colors share one table on this camera */
                 if (have && memcmp(h->fast, k->huff.fast, sizeof h->fast)) return FB_E_LAYOUT;
                 have = 1; a += 17 + c;
             }
@@ -346,10 +348,10 @@ static void black_level(const work *k, const uint16_t *rows, uint16_t black[4])
 
 static uint32_t ratio12(uint32_t a, uint32_t b) { return b ? (a * 4096u + b / 2) / b : 4096; }
 
-static void balance(const fb_raw *r, const fb_opts *o, uint32_t *gr, uint32_t *gb)
+static void balance(const fb_raw *r, const fb_opts *o, const fb_tables *t, uint32_t *gr, uint32_t *gb)
 {
     const uint16_t *w = r->wb;
-    if (o->wb == 2 && r->wb_day[1]) w = r->wb_day;
+    if (o->wb && t->wb && t->wb <= 6 && r->wb_set[t->wb - 1][1]) w = r->wb_set[t->wb - 1];
     if (!w[0] || !w[1] || !w[3]) { *gr = 8600; *gb = 6100; return; }      /* daylight, roughly */
     *gr = ratio12(w[0], (uint32_t)(w[1] + w[2] + 1) / 2); *gb = ratio12(w[3], (uint32_t)(w[1] + w[2] + 1) / 2);
     *gr = FB_CLAMP(*gr, 1024u, 32768u); *gb = FB_CLAMP(*gb, 1024u, 32768u);
@@ -384,8 +386,8 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
     end = raw->strip_at + raw->strip_len;
     r->stage = 2;
 
-    /* ---- brightness, colour balance, glow */
-    balance(raw, o, &gr, &gb);
+    /* ---- brightness, color balance, glow */
+    balance(raw, o, t, &gr, &gb);
     ev = o->ev;
     if ((o->auto_ev || (t->has_glow && !o->no_glow)) && meter_read(k, gr, gb)) {
         if (o->auto_ev) ev += meter(k);
@@ -452,6 +454,18 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
         k->out.p = p + k->head; k->out.acc = 0; k->out.room = 32;
     }
 
+    /* ---- the small copies */
+    k->view[0].w = FB_THUMB_W; k->view[0].h = (rows * FB_THUMB_W / cols) & ~1;
+    if (k->view[0].h > FB_THUMB_H) k->view[0].h = FB_THUMB_H;
+    k->view[0].y = k->small; k->view[0].c[0] = k->small + FB_THUMB_W * FB_THUMB_H;
+    k->view[0].c[1] = k->view[0].c[0] + FB_THUMB_W * FB_THUMB_H / 4;
+    if (o->proof) {
+        if (o->proof_w > FB_PROOF_MAX || (o->proof_w & 1) || (o->proof_h & 1)) return FB_E_MEMORY;
+        k->view[1].w = o->proof_w; k->view[1].h = o->proof_h;
+        k->view[1].y = o->proof; k->view[1].c[0] = o->proof + o->proof_w * o->proof_h;
+        k->view[1].c[1] = k->view[1].c[0] + o->proof_w * o->proof_h / 4;
+    }
+
     /* ---- the picture */
     tl->node = t->node; tl->tone = t->tone;
     tl->axis_d = t->axis_d; tl->axis_g = t->axis_g;
@@ -484,20 +498,24 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
         for (m0 = -1; m0 < cols && !rc; m0 = m1) {
             m1 = m0 < 0 ? GROUP - 1 : FB_MIN(m0 + GROUP, cols);
             for (mx = m0; mx < m1; mx++) {
-                const uint16_t *at = ring + raw->left + mx * 16; int up; uint32_t q = 0; piece *pc = &k->piece[mx - m0];
+                const uint16_t *at = ring + raw->left + mx * 16; int up; piece *pc = &k->piece[mx - m0];
                 /* one extra piece above and one to the left, for the edges */
                 tl->gline = mx < 0 ? k->spare : k->gline + mx * 16;
                 tl->cline = mx < 0 ? k->spare + 16 : k->cline + mx * 16;
-                if (grain) {
-                    /* every tile gets its own random bit of the grain */
-                    q = (uint32_t)(my * 7919 + mx) * 2654435761u + o->seed * 2246822519u;
-                    q ^= q >> 15; q *= 0x85EBCA6Bu; q ^= q >> 13;
-                }
-                for (up = 0; up < 2; up++, q >>= 10) {
+                for (up = 0; up < 2; up++) {
+                    const uint32_t *g = k->no_grain;
                     fb_tile_green(tl, at + up * 8 * FB_STRIDE, up);
                     if (mx < 0 || my < 0) continue;
                     tl->y = pc->y + up * 128; tl->c = pc->c + up * 64;
-                    fb_tile_render(tl, grain ? t->grain + (q & 127) * (FB_GRAIN_DIM / 2) + (q >> 7 & 7) * 8 : k->no_grain);
+                    if (grain) {
+                        /* Eight tiles side by side share one unbroken strip
+                         * of the grain, from a random place in it. */
+                        uint32_t strip = (uint32_t)(my * 2 + up) * 2654435761u + o->seed * 2246822519u;
+                        uint32_t n = (uint32_t)mx + (strip >> 29), q = (strip + (n >> 3)) * 2654435761u;
+                        q ^= q >> 15; q *= 0x85EBCA6Bu; q ^= q >> 13;
+                        g = t->grain + (q & 127) * (FB_GRAIN_DIM / 2) + ((n + (q >> 7)) & 7) * 8;
+                    }
+                    fb_tile_render(tl, g);
                 }
                 if (glow && mx >= 0 && my >= 0) {
                     const uint16_t *a = k->glow_edge[0] + mx, *b = k->glow_edge[1] + mx;
@@ -525,7 +543,14 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
             }
         }
         if (rc) break;
-        if (my >= 0) proof_row(k, my, cols, rows);
+        if (my >= 0) {
+            view_row(k, &k->view[0], my, cols, rows);
+            if (o->proof) {
+                view_row(k, &k->view[1], my, cols, rows);
+                /* only whole rows, with their color */
+                if (o->proof_rows) *o->proof_rows = my + 1 == rows ? o->proof_h : ((my + 1) * (o->proof_h / 2) / rows) * 2;
+            }
+        }
     }
     fb_stream_close(&k->left);
     if (rc) { fb_stream_close(&k->right); drain(k); return rc; }
@@ -544,13 +569,13 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
     drain(k);
     r->bytes = k->file_off;
     if (!k->write_failed) {
-        int ph = rows * FB_PROOF_W / cols; uint8_t *p = out_buf(k, k->cur), *q = p + FB_EXIF; uint32_t n;
-        for (y = ph; y < FB_PROOF_H; y++) memcpy(k->proof + y * FB_PROOF_W, k->proof + (ph - 1) * FB_PROOF_W, FB_PROOF_W);
-        for (i = 0; i < 2; i++) for (y = ph / 2; y < FB_PROOF_H / 2; y++) {
-            uint8_t *c = k->proof + FB_PROOF_W * FB_PROOF_H + i * FB_PROOF_W * FB_PROOF_H / 4;
-            memcpy(c + y * FB_PROOF_W / 2, c + (ph / 2 - 1) * FB_PROOF_W / 2, FB_PROOF_W / 2);
+        int ph = k->view[0].h; uint8_t *p = out_buf(k, k->cur), *q = p + FB_EXIF; uint32_t n;
+        for (y = ph; y < FB_THUMB_H; y++) memcpy(k->small + y * FB_THUMB_W, k->small + (ph - 1) * FB_THUMB_W, FB_THUMB_W);
+        for (i = 0; i < 2; i++) for (y = ph / 2; y < FB_THUMB_H / 2; y++) {
+            uint8_t *c = k->small + FB_THUMB_W * FB_THUMB_H + i * FB_THUMB_W * FB_THUMB_H / 4;
+            memcpy(c + y * FB_THUMB_W / 2, c + (ph / 2 - 1) * FB_THUMB_W / 2, FB_THUMB_W / 2);
         }
-        n = fb_thumbnail(k->proof, ph, k->thumb, FB_THUMB_MAX);
+        n = fb_thumbnail(k->small, ph, k->thumb, FB_THUMB_MAX);
         fb_exif(p, raw, o, cols * 16, rows * 16, k->thumb, n);
         n = fb_jpeg_tables(q, &k->ql, &k->qc, cols * 16, rows * 16);
         i = (int)(k->head - FB_EXIF - n);

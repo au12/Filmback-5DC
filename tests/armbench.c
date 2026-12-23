@@ -56,7 +56,7 @@ int main(int argc, char **argv)
     int i, k, prof = 0, rc; const char *lines = NULL, *misses = NULL; fb_opts o; uint64_t mark[4] = { 0 };
     uint32_t opt32[8];
     if (argc < 5) { fprintf(stderr, "usage: armbench PROGRAM FILM IN OUT [options]\n"); return 2; }
-    memset(&o, 0, sizeof o); o.quality = 92; o.wb = 1;
+    memset(&o, 0, sizeof o); o.quality = 92;
     for (i = 5; i < argc; i++) {
         const char *n = i + 1 < argc ? argv[i + 1] : "0";
         if (!strcmp(argv[i], "--profile")) prof = 1;
@@ -74,6 +74,7 @@ int main(int argc, char **argv)
     if (cpu_init(&c, &t)) return 2;
     elf = slurp(argv[1], &nelf); film = slurp(argv[2], &nfilm); raw = slurp(argv[3], &nraw); out = calloc(1, 64 << 20);
     load_elf(&c, elf);
+    memset(c.ram + 0x220000, 0xA7, 0x500000);           /* the memory it gets holds rubbish, as on the camera */
     memcpy(c.ram + 0x200000, film, (size_t)nfilm);
     /* fb_opts as the ARM compiler lays it out */
     memset(opt32, 0, sizeof opt32);

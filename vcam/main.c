@@ -20,8 +20,13 @@
  *     fail-open N             the Nth open from now is refused
  *     free-kb N               the card has only this much room left
  *     card-out / card-in      open and close the card door
+ *     new-folder              the camera goes on in the next DCIM folder
+ *     adobe 0|1               files are called _MG_0001 instead of IMG_0001
  *     say TEXT                put a line in the output
+ *     show NAME               a line with who has the screen, for tests
  *     stats                   processor and card use so far
+ *     peek ADDRESS [COUNT]    words of memory, as the program sees them
+ *     regs TASK               a task's registers
  *
  * The last line of output is RESULT, with what a test wants to know. The
  * exit status is 0 unless the program crashed.
@@ -182,7 +187,7 @@ int main(int argc, char **argv)
         line[strcspn(line, "\r\n")] = 0;
         if (sscanf(line, "%31s %599s %599s", cmd, a1, a2) < 1 || cmd[0] == '#') continue;
         if (v.crashed || v.dead || v.exits) {
-            if (strcmp(cmd, "stats") && strcmp(cmd, "say") && strcmp(cmd, "screen")) continue;
+            if (strcmp(cmd, "stats") && strcmp(cmd, "say") && strcmp(cmd, "screen") && strcmp(cmd, "peek") && strcmp(cmd, "regs")) continue;
         }
         if (!strcmp(cmd, "wait")) run_ms(&v, atof(a1));
         else if (!strcmp(cmd, "press")) {
@@ -212,14 +217,31 @@ int main(int argc, char **argv)
         else if (!strcmp(cmd, "card-out")) v.card_in = 0;
         else if (!strcmp(cmd, "card-in")) { v.card_in = 1; v.card_ready_at = v.c.cyc + VCAM_HZ / 5; }
         else if (!strcmp(cmd, "say")) printf("%s\n", line + 4);
+        else if (!strcmp(cmd, "new-folder")) { v.folder_number++; v.file_number = 0; }
+        else if (!strcmp(cmd, "adobe")) v.adobe = atoi(a1);
+        else if (!strcmp(cmd, "show")) printf("SHOW %s display=%d menu=%d play=%d ours=%d buttons=%d heap=%d\n", line + 5,
+                                              v.display_on, v.in_menu, v.in_play, vc_painted_over(&v), v.buttons, vc_heap_kb(&v));
         else if (!strcmp(cmd, "stats")) stats(&v);
+        else if (!strcmp(cmd, "peek")) {
+            uint32_t at = (uint32_t)strtoul(a1, NULL, 16); int n = a2[0] ? atoi(a2) : 8, k;
+            for (k = 0; k < n; k++) printf("%s%08X", k & 7 ? " " : k ? "\n  " : "  ", cpu_peek32(&v.c, at + 4 * (uint32_t)k));
+            printf("\n");
+        }
+        else if (!strcmp(cmd, "regs")) {
+            int k, t;
+            for (t = 0; t < VC_MAX_TASKS; t++) if (v.t[t].state != T_FREE && !strcmp(v.t[t].name, a1)) {
+                const uint32_t *r = v.cur == t ? v.c.r : v.t[t].r;
+                for (k = 0; k < 16; k++) printf("%s r%d=%08X", k & 7 ? "" : k ? "\n " : " ", k, r[k]);
+                printf("\n");
+            }
+        }
         else { fprintf(stderr, "vcam: unknown command %s\n", cmd); return 2; }
         fflush(stdout);
     }
     print_profile(&v, plines);
-    printf("RESULT crashed=%d dead=%d canon=%d nvram=%ld flash=%ld ops=%ld unknown=%ld display=%d menu=%d play=%d leds=%d t=%.2f %s\n",
+    printf("RESULT crashed=%d dead=%d canon=%d nvram=%ld flash=%ld ops=%ld unknown=%ld display=%d menu=%d play=%d ours=%d buttons=%d heap=%d leds=%d t=%.2f %s\n",
            v.crashed, v.dead, v.exits, v.nvram_writes, v.flash_writes, v.card_ops, v.unknown_calls,
-           v.display_on, v.in_menu, v.in_play, v.leds, vc_seconds(&v), v.crashed ? v.why : "");
+           v.display_on, v.in_menu, v.in_play, vc_painted_over(&v), v.buttons, vc_heap_kb(&v), v.leds, vc_seconds(&v), v.crashed ? v.why : "");
     i = v.crashed;
     if (v.boot_trace) fclose(v.boot_trace);
     vc_free(&v);

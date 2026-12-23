@@ -2,7 +2,7 @@
  * ljpeg.c - unpacks the raw data.
  *
  * Canon packs a raw as lossless JPEG: each sample is stored as its
- * difference from the last one of the same colour, with short codes for
+ * difference from the last one of the same color, with short codes for
  * small differences. On the 5D the packed picture is folded: its first half
  * holds the left side of the sensor and its second half the right side.
  *
@@ -81,7 +81,7 @@ uint32_t fb_long_code(fb_bits *b, const fb_huff *h)
     return d << 20;
 }
 
-/* n samples (an even number), alternating between two colours. */
+/* n samples (an even number), alternating between two colors. */
 void fb_run_c(fb_bits *b, const fb_huff *h, uint16_t *out, int n,
               const uint16_t *t0, const uint16_t *t1)
 {

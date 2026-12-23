@@ -1,0 +1,13 @@
+# Midnight 3200: made for no light at all. Coarse and black.
+# Leans towards Ilford Delta 3200.
+NAME       Midnight 3200
+DESC       Coarse and dark, for clubs and rain
+WB         AS_SHOT
+ACCENT     112 112 122
+EXPOSURE   0.35
+BW         34 36 30
+CONTRAST   116
+CURVE      0 6  32 22  64 48  128 124  192 200  255 246
+GRAIN      78
+GRAIN_SIZE 62
+SHARP      28

@@ -2,11 +2,14 @@
 
 GPL-2.0-or-later. Part of Filmback.
 """
+import hashlib
 import os
 import re
 import shutil
+import struct
 import subprocess
 import tempfile
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.environ.get("FB_OUT", os.path.join(HERE, "..", "build"))
@@ -93,3 +96,100 @@ class Checks:
     def done(self):
         print(f"{self.title}: {self.good} checks passed" + (f", {len(self.bad)} FAILED" if self.bad else ""))
         raise SystemExit(1 if self.bad else 0)
+
+
+# ------------------------------------------------------------- Filmback
+
+PHOTOS = os.path.join(OUT, "photos")
+CARD = os.path.join(OUT, "card")
+OPEN = "press trash\nwait 700\n"
+CLOSE = "press trash\nwait 500\n"
+
+
+def small(i):
+    return os.path.join(PHOTOS, f"s{i % 6}.cr2")
+
+
+def fresh_card():
+    c = Card()
+    shutil.copytree(CARD, c.dir, dirs_exist_ok=True)
+    os.makedirs(c.path("DCIM"), exist_ok=True)
+    return c
+
+
+def shots(n, start=0, wait=250):
+    return "".join(f"shoot {small(start + i)}\nwait {wait}\n" for i in range(n))
+
+
+def load_film(down=0, length=36, first=False):
+    """From taking pictures to a loaded film and back. down: how far down
+    the shelf the film is; length: 12, 24, 36, 72 or 0."""
+    lengths = [12, 24, 36, 72, 0]
+    s = OPEN
+    if not first:
+        s += "press right 1\nwait 100\n" if first is None else ""
+    s += "press set\nwait 200\n"
+    s += f"press wheel-down {down}\nwait 100\n" if down else ""
+    s += "press set\nwait 200\n"
+    turn = lengths.index(length) - lengths.index(36)
+    if turn:
+        s += "press down\nwait 100\npress %s %d\nwait 100\npress up\nwait 100\n" % ("right" if turn > 0 else "left", abs(turn))
+    return s + "press set\nwait 500\n" + CLOSE
+
+
+class State:
+    """What Filmback has written down: the newer of its two state files."""
+    FIELDS = "number is_ length push film frames prints failed from_ to done seconds".split()
+
+    def __init__(self, card):
+        best = None
+        for n in ("STATE1.DAT", "STATE2.DAT"):
+            d = card.read("FILMBACK/" + n)
+            if not d or len(d) < 20:
+                continue
+            magic, version, count, size, check = struct.unpack_from("<5I", d)
+            if magic != 0x54534246 or len(d) != 20 + size or zlib.crc32(d[20:]) != check:
+                continue
+            if best is None or count > best[0]:
+                best = (count, d[20:])
+        self.count, d = best or (0, b"")
+        self.ok = best is not None
+        self.settings = d[:66]
+        self.rolls = []
+        self.proven = struct.unpack_from("<I", d, 68)[0] if d else 0
+        for at in range(72, len(d), 40):
+            r = dict(zip(self.FIELDS, struct.unpack_from("<HBBb13sHHHIIII", d, at)))
+            r["film"] = r["film"].split(b"\0")[0].decode()
+            if r["number"]:
+                self.rolls.append(r)
+
+    def roll(self, n):
+        return next((r for r in self.rolls if r["number"] == n), None)
+
+
+def key(folder, number, adobe=0):
+    return folder * 20000 + number * 2 + adobe
+
+
+def hashes(card, ending=".CR2"):
+    out = {}
+    for root, _, files in os.walk(card.dir):
+        for f in files:
+            if f.endswith(ending):
+                p = os.path.join(root, f)
+                out[os.path.relpath(p, card.dir)] = hashlib.md5(open(p, "rb").read()).hexdigest()
+    return out
+
+
+def picture(data):
+    """Decodes a JPEG completely; None if anything is wrong with it."""
+    from io import BytesIO
+
+    import numpy as np
+    from PIL import Image
+    try:
+        im = Image.open(BytesIO(data))
+        im.load()
+        return np.asarray(im.convert("RGB"))
+    except Exception:
+        return None

@@ -1,0 +1,6 @@
+# Plain: no film at all. The camera's own colors, as clean as they come.
+NAME       Plain
+DESC       No film: just a clean, natural print
+WB         AS_SHOT
+ACCENT     140 146 156
+SHARP      36

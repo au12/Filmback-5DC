@@ -268,22 +268,22 @@ fb_tile_green_arm:
 /* ------------------------------------------------------------------------
  * void fb_tile_render_arm(fb_tile *t, const uint32_t *grain)
  *
- * First every group's colour and brightness shift, then the brightness of
+ * First every group's color and brightness shift, then the brightness of
  * every pixel. The shifts wait in between in t->chroma, each in the place of
  * the entry that was just used for the last time.
  */
 chp     .req r0                         @ chroma
 gp      .req r1                         @ green
-cp      .req r2                         @ colour, out
+cp      .req r2                         @ color, out
 ad      .req r3                         @ axis tables, one after the other
 ag      .req r4
 node    .req r5
 sum     .req r6                         @ shift, adding up
-nc      .req r7                         @ a node's colour
+nc      .req r7                         @ a node's color
 fg      .req r8                         @ how far into the cell, 0..32
 at      .req r9                         @ the cell's lowest corner
 ns      .req r10                        @ a node's shift
-acc     .req r11                        @ colour, adding up
+acc     .req r11                        @ color, adding up
 fr      .req r12
 fb      .req lr
 

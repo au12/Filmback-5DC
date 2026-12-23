@@ -12,17 +12,17 @@
 const char *fb_error(int code)
 {
     switch (code) {
-    case FB_OK:        return "OK";
-    case FB_STOPPED:   return "STOPPED";
-    case FB_E_READ:    return "CARD READ FAILED";
-    case FB_E_WRITE:   return "CARD WRITE FAILED";
-    case FB_E_NOTRAW:  return "NOT A CANON RAW";
-    case FB_E_LAYOUT:  return "UNKNOWN RAW LAYOUT";
-    case FB_E_DAMAGED: return "RAW IS DAMAGED";
-    case FB_E_RECIPE:  return "FILM RECIPE ERROR";
-    case FB_E_MEMORY:  return "NOT ENOUGH MEMORY";
+    case FB_OK:        return "fine";
+    case FB_STOPPED:   return "stopped";
+    case FB_E_READ:    return "the raw can't be read";
+    case FB_E_WRITE:   return "the card can't be written";
+    case FB_E_NOTRAW:  return "not a Canon raw";
+    case FB_E_LAYOUT:  return "not a raw from this camera";
+    case FB_E_DAMAGED: return "the raw is damaged";
+    case FB_E_RECIPE:  return "a mistake in the film's recipe";
+    case FB_E_MEMORY:  return "not enough memory";
     }
-    return "UNKNOWN ERROR";
+    return "unknown";
 }
 
 typedef struct { const char *p, *end; int bad; } scan;
@@ -82,7 +82,7 @@ static void words(scan *s, char *out, int max)
     int n = 0;
     skip(s);
     while (s->p < s->end && *s->p != '\n' && *s->p != '\r') {
-        if (n < max - 1) out[n++] = (char)up(*s->p);
+        if (n < max - 1) out[n++] = *s->p;
         s->p++;
     }
     while (n && out[n - 1] == ' ') n--;
@@ -127,6 +127,7 @@ int fb_film_parse(const char *text, uint32_t len, fb_film *f, int *bad_line)
                                              "TUNGSTEN", "FLUORESCENT", "FLASH" };
             char v[16];
             words(&s, v, sizeof v);
+            for (i = 0; v[i]; i++) v[i] = (char)up(v[i]);
             for (i = 0; i < 7; i++) if (is(v, w[i])) f->wb = (uint8_t)i;
         }
         else if (is(key, "ACCENT")) {

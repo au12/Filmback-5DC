@@ -67,7 +67,7 @@ void fb_stream_need(fb_stream *s, uint32_t bits);
 void fb_stream_close(fb_stream *s);
 int  fb_stream_ok(fb_stream *s);
 /* One line of the compressed picture: two half rows of raw samples, a and
- * b, each sample through the table for its colour. */
+ * b, each sample through the table for its color. */
 void fb_line(fb_stream *s, const fb_huff *h, uint16_t *a, uint16_t *b, int half,
              const uint16_t *red, const uint16_t *green, const uint16_t *blue);
 void fb_line_skip(fb_stream *s, const fb_huff *h, int half);
@@ -99,7 +99,7 @@ typedef struct {
     int32_t   dir_thr;                  /*  16 : how sure a direction must be, x65536 */
     uint32_t  clip_two;                 /*  20 : green nearly clipped above: level << 17 */
     uint32_t *gline;                    /*  24 : green rows kept from above, 16 words a tile */
-    uint32_t *cline;                    /*  28 : and colour rows          */
+    uint32_t *cline;                    /*  28 : and color rows          */
     int16_t  *y;                        /*  32 : out: brightness x8, 16 x 8 */
     int16_t  *c;                        /*  36 : out: Cb x8, 8 x 4, and Cr on its right */
     uint32_t  green[10 * 9];            /*  40 : 18 across, 10 down, in pairs */
@@ -120,7 +120,7 @@ void fb_tile_render_arm(fb_tile *t, const uint32_t *grain);
  * value], the code with room for the value's bits below it, << 5, + the
  * number of bits altogether. small: the same for values from -8 to 7, with
  * the value's bits already in place, [value + 8 << 4 | zeros before it] so
- * that the common ones are neighbours. */
+ * that the common ones are neighbors. */
 typedef struct { uint32_t code[256], small[256]; } fb_codes;
 
 typedef struct {
@@ -141,7 +141,7 @@ typedef struct {
 } fb_block;
 
 /* in: 8 x 8 values x8, 16 apart, on a 16-byte boundary. quiet: look first
- * whether the finer half has anything in it (worth it for colour). */
+ * whether the finer half has anything in it (worth it for color). */
 void fb_dct_c(const int16_t *in, fb_block *b, int quiet);
 void fb_huff_c(fb_out *o, const fb_block *b, int *dc, const fb_codes *dcc, const fb_codes *acc);
 void fb_dct_arm(const int16_t *in, fb_block *b, int quiet);

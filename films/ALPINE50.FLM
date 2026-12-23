@@ -1,0 +1,19 @@
+# Alpine 50: slide film for landscapes. Deep, dense and saturated.
+# Leans towards Fujifilm Velvia 50.
+NAME       Alpine 50
+DESC       Deep, dense slide color for land and sky
+WB         DAYLIGHT
+ACCENT     52 150 92
+CONTRAST   112
+CURVE      0 0  32 21  64 52  128 128  192 207  255 255
+CURVE_R    0 0  64 63  128 129  192 194  255 255
+CURVE_B    0 0  64 67  128 131  192 192  255 255
+SAT        128
+HUE_SAT    106 104 112 108 108 110
+HUE_ROT     -3  -2   3   2   2   0
+HUE_LUM     97 101  94  95  90  98
+SPLIT_SH    -1   0   4
+SPLIT_HI     1   0   0
+GRAIN      6
+GRAIN_SIZE 14
+SHARP      42

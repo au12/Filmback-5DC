@@ -1,7 +1,7 @@
 # Filmback for the EOS 5D.
 #
 #     make            the card (build/card), for the camera
-#     make test       everything that can be tested without a camera
+#     make test       everything that can be tested without a camera (six minutes)
 #     make host       only the computer programs: fbdev, vcam, the simulator
 #
 # Needs gcc, arm-none-eabi-gcc and python3; the tests also need numpy and
@@ -22,7 +22,7 @@ LINK    := $(ARM)gcc -mcpu=arm946e-s -marm -nostdlib -Wl,--gc-sections
 ENGINE  := $(wildcard engine/*.c)
 ENGASM  := $(wildcard engine/arm/*.S)
 
-.PHONY: all card host test quick clean
+.PHONY: all card host test test-long clean
 .SECONDARY:
 all: card
 
@@ -69,6 +69,29 @@ $(B)/starter.elf: $(B)/obj/boot/start.o $(B)/obj/boot/canon.o $(B)/obj/boot/star
 $(B)/AUTOEXEC.BIN: $(B)/starter.elf
 	$(ARM)objcopy -O binary -j .head -j .resident $< $@
 
+# the main program
+APP     := $(wildcard app/*.c app/screens/*.c)
+APPOBJ  := $(patsubst app/%.c,$(B)/obj/app/%.o,$(APP))
+$(B)/obj/app/%.o: app/%.c VERSION | $(B)/obj/app/ $(B)/obj/app/screens/
+	$(ARMCC) $(SMALL) '-DVERSION="$(VERSION)"' -c -o $@ $<
+# error diffusion on the darkroom's picture is worth some speed
+$(B)/obj/app/draw.o: SMALL := -O2
+$(B)/filmback.elf: $(APPOBJ) $(ENGFAST) $(B)/obj/boot/canon.o app/app.ld
+	$(LINK) -Wl,-T,app/app.ld -Wl,-Map,$(B)/filmback.map -o $@ $(filter %.o,$^) -lgcc
+$(B)/FILMBACK.BIN: $(B)/filmback.elf tools/pack.py
+	$(ARM)objcopy -O binary -j .image $< $(B)/obj/app/image.raw
+	@$(PY) tools/pack.py $(B)/obj/app/image.raw $@
+$(B)/filmback.nm: $(B)/filmback.elf
+	$(ARM)nm $< > $@
+
+# everything that goes on the memory card
+card: $(B)/AUTOEXEC.BIN $(B)/FILMBACK.BIN $(wildcard films/*)
+	rm -rf $(B)/card && mkdir -p $(B)/card/FILMBACK/FILMS
+	cp $(B)/AUTOEXEC.BIN $(B)/card/
+	cp $(B)/FILMBACK.BIN $(B)/card/FILMBACK/
+	cp films/*.FLM films/ORDER.TXT $(B)/card/FILMBACK/FILMS/
+	@echo "The card is in $(B)/card"
+
 # stand-ins for the main program, to test the starter with
 STUBS := $(foreach b,good slow crash hang never,$(foreach v,1 2,$(B)/$(b)$(v).BIN))
 $(STUBS): $(B)/%.BIN: tests/stub.c app/app.ld tools/pack.py boot/starter.h $(B)/obj/boot/canon.o | $(B)/obj/stub/
@@ -89,10 +112,22 @@ $(B)/obj/plain/arm_main.o: tests/arm_main.c | $(B)/obj/plain/
 
 # ------------------------------------------------------------------ tests
 
-test-starter: $(B)/AUTOEXEC.BIN $(STUBS) $(B)/vcam
-	FB_OUT=$(abspath $(B)) $(PY) tests/starter.py
+TESTERS := $(B)/vcam $(B)/fbdev $(B)/fbdev-san $(B)/armbench $(B)/armtest $(B)/arm-fast.elf $(B)/arm-plain.elf $(STUBS)
+export FB_OUT := $(abspath $(B))
+
+test: card $(TESTERS)
+	$(PY) tests/boot.py
+	$(PY) tests/starter.py
+	$(PY) tests/engine.py
+	$(PY) tests/app.py
+	$(PY) tests/trouble.py 12
+
+# every single moment instead of every twelfth: takes the better part of an hour
+test-long: test
+	FB_FUZZ=2000 $(PY) tests/engine.py
+	$(PY) tests/trouble.py 1
 
 clean:
 	rm -rf $(B)
 
--include $(wildcard $(B)/obj/*/*.d)
+-include $(wildcard $(B)/obj/*/*.d $(B)/obj/*/*/*.d)

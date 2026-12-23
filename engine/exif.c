@@ -118,18 +118,18 @@ uint32_t fb_thumbnail(const uint8_t *proof, int rows, uint8_t *out, uint32_t max
 {
     static fb_block ql, qc; static fb_codes c[4]; static int16_t in[8 * 16];
     int quality, my, mx, i, x, y, k; uint8_t *p;
-    const uint8_t *cb = proof + FB_PROOF_W * FB_PROOF_H, *cr = cb + FB_PROOF_W * FB_PROOF_H / 4;
+    const uint8_t *cb = proof + FB_THUMB_W * FB_THUMB_H, *cr = cb + FB_THUMB_W * FB_THUMB_H / 4;
 
     fb_codes_init(&c[0], &c[1], 0); fb_codes_init(&c[2], &c[3], 1);
     for (quality = 86; quality >= 40; quality -= 14) {
         fb_out o; int dc[3] = { 0, 0, 0 };
         fb_quant_init(&ql, fb_q_luma, quality, 0, 1); fb_quant_init(&qc, fb_q_chroma, quality, 0, 0);
         out[0] = 0xFF; out[1] = 0xD8;
-        p = out + 2; p += fb_jpeg_tables(p, &ql, &qc, FB_PROOF_W, rows);
+        p = out + 2; p += fb_jpeg_tables(p, &ql, &qc, FB_THUMB_W, rows);
         o.p = p; o.acc = 0; o.room = 32;
         for (my = 0; my < (rows + 15) / 16 && (uint32_t)(o.p - out) + 3000 < max; my++)
-            for (mx = 0; mx < FB_PROOF_W / 16; mx++) for (i = 0; i < 6; i++) {
-                const uint8_t *s; int st = i < 4 ? FB_PROOF_W : FB_PROOF_W / 2;
+            for (mx = 0; mx < FB_THUMB_W / 16; mx++) for (i = 0; i < 6; i++) {
+                const uint8_t *s; int st = i < 4 ? FB_THUMB_W : FB_THUMB_W / 2;
                 k = i < 4 ? 0 : i - 3;
                 if (i < 4) s = proof + (my * 16 + (i >> 1) * 8) * st + mx * 16 + (i & 1) * 8;
                 else       s = (i == 4 ? cb : cr) + my * 8 * st + mx * 8;

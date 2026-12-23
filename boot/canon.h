@@ -70,6 +70,9 @@ enum { B_DIAL_UP = 0, B_DIAL_DOWN = 1, B_SET = 2, B_MENU = 3, B_INFO = 4, B_JUMP
        B_UP_RIGHT = 0x10, B_UP_LEFT = 0x11, B_RIGHT = 0x12, B_LEFT = 0x13, B_DOWN_RIGHT = 0x14,
        B_DOWN_LEFT = 0x15, B_DOWN = 0x16 };
 
+void     BmpDDev_take(void);           /* around changes to the palette   */
+void     BmpDDev_give(void);
+
 #define GUI_QUEUE     0x0001271Cu
 #define GUI_SEM       0x00012720u
 #define GUI_CBR       0x0000F654u       /* what Canon calls for the rear dial */
@@ -99,12 +102,8 @@ void     prop_request_change(uint32_t id, const void *buf, uint32_t len);
 #define PROP_FILE       0x02010002u
 #define PROP_JOB        0x80030011u     /* taking or saving a picture     */
 #define PROP_AUTO_OFF   0x80030024u     /* 3: start counting again        */
-#define PROP_SHUTDOWN   0x80010001u
-#define PROP_CARD_DOOR  0x80010002u
+#define PROP_SHUTDOWN   0x80010001u     /* 0: asked to switch off, 3: does, 4: doesn't */
+#define PROP_ABORT      0x80010002u     /* 1: the battery door was opened */
 
-/* ---- the start-up switch, for the installer only ---- */
-int      read_bootflag(int n, void *buf);
-int      write_bootflag(int n, const void *buf);
-int      write_card_bootflag(int n);
 
 #endif

@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""engine.py - the film engine: the same print everywhere, and never a crash.
+
+  1. every assembly loop against its C version, on random data (armtest)
+  2. whole frames: the ARM build with assembly, the one without, and the
+     computer's version must make the same picture, dot for dot
+  3. what the numbers say: a gray card stays gray, brightness lands where it
+     should, more exposure makes brighter prints
+  4. damaged raws and recipes, under the address and overflow checkers
+
+GPL-2.0-or-later. Part of Filmback.
+"""
+import glob
+import os
+import random
+import re
+import subprocess
+import sys
+
+import numpy as np
+
+import photos
+from rig import HERE, OUT, Checks, picture
+
+photos.make()
+check = Checks("engine")
+rng = random.Random(4)
+tool = lambda n: os.path.join(OUT, n)
+FILMS = sorted(glob.glob(os.path.join(HERE, "..", "films", "*.FLM")))
+TMP = os.path.join(OUT, "engine-tmp")
+os.makedirs(TMP, exist_ok=True)
+tmp = lambda n: os.path.join(TMP, n)
+
+
+def sh(*a, env=None):
+    return subprocess.run([str(x) for x in a], capture_output=True, env={**os.environ, **(env or {})})
+
+
+# ---- 1
+r = sh(tool("armtest"), tool("arm-fast.elf"))
+check(r.returncode == 0, "assembly and C agree", (r.stdout + r.stderr).decode()[-400:])
+
+# ---- 2
+for i, film in enumerate(FILMS):
+    raw = photos.path(f"s{i % 6}")
+    out = [tmp("fast.jpg"), tmp("plain.jpg"), tmp("pc.jpg")]
+    a = sh(tool("armbench"), tool("arm-fast.elf"), film, raw, out[0])
+    b = sh(tool("armbench"), tool("arm-plain.elf"), film, raw, out[1])
+    c = sh(tool("fbdev"), film, raw, out[2])
+    name = os.path.basename(film)
+    if not check(a.returncode == b.returncode == c.returncode == 0, f"{name} develops", (a.stderr + b.stderr + c.stderr).decode()):
+        continue
+    d = [open(x, "rb").read() for x in out]
+    check(d[0] == d[1], f"{name}: assembly and C make the same file")
+    p, q = picture(d[0]), picture(d[2])
+    check(p is not None and p.shape == (432, 640, 3), f"{name}: the print is a whole JPEG")
+    check(q is not None and (p == q).all(), f"{name}: the camera and the computer make the same picture")
+
+# ---- 3
+sys.path.insert(0, os.path.join(HERE, "..", "tools"))
+import mkraw  # noqa: E402
+keep = mkraw.IMG_W, mkraw.IMG_H
+mkraw.set_size(640, 432)
+plain = os.path.join(HERE, "..", "films", "PLAIN.FLM")
+
+
+def gray(level, *options, film=plain, gains=(2.05, 1.0, 1.52)):
+    data, _ = mkraw.make_cr2(np.full((432, 640, 3), level, np.float32), 100, gains=gains, small_preview=True)
+    open(tmp("g.cr2"), "wb").write(data)
+    r = sh(tool("fbdev"), film, tmp("g.cr2"), tmp("g.jpg"), *options)
+    return picture(open(tmp("g.jpg"), "rb").read()).reshape(-1, 3).mean(0) if r.returncode == 0 else np.zeros(3)
+
+
+mid = gray(0.125)
+check(abs(mid - mid.mean()).max() < 1.0, "a gray card stays gray", mid)
+check(110 < mid.mean() < 126, "middle gray is middle gray", mid)
+levels = [gray(x).mean() for x in (0.004, 0.02, 0.06, 0.125, 0.25, 0.5, 0.95)]
+check(all(b > a + 5 for a, b in zip(levels, levels[1:])), "more light, brighter print", levels)
+check(levels[0] < 12 and levels[-1] > 235, "black is black and white is white", levels)
+check(abs(gray(0.0625, "--ev", 1).mean() - mid.mean()) < 1.5, "one stop up is one stop up")
+check(abs(gray(0.25, "--ev", -1).mean() - mid.mean()) < 1.5, "one stop down is one stop down")
+warm = gray(0.125, gains=(1.3, 1.0, 2.6))
+check(abs(warm - warm.mean()).max() < 1.5, "lamp light is balanced away", warm)
+mkraw.set_size(*keep)
+
+# ---- 4
+SAN = {"ASAN_OPTIONS": "detect_leaks=0"}
+good = open(photos.path("s1"), "rb").read()
+data_at = len(good) - 380000
+for n in range(int(os.environ.get("FB_FUZZ", 120))):
+    d = bytearray(good)
+    kind = n % 5
+    if kind == 0:                       # a few wrong bytes in the lists at the front
+        for _ in range(rng.randint(1, 12)):
+            d[rng.randrange(0, 4096)] = rng.randrange(256)
+    elif kind == 1:                     # a wrong number that points somewhere
+        at = rng.randrange(8, 2048) & ~1
+        d[at:at + 4] = rng.choice([b"\xff\xff\xff\xff", b"\0\0\0\0", b"\xff\xff\xff\x7f", os.urandom(4)])
+    elif kind == 2:                     # cut short
+        d = d[:rng.randrange(0, len(d))]
+    elif kind == 3:                     # wrong bytes in the picture data
+        for _ in range(rng.randint(1, 40)):
+            d[rng.randrange(data_at, len(d))] = rng.randrange(256)
+    else:                               # a hole
+        at = rng.randrange(0, len(d) - 5000)
+        d[at:at + 5000] = rng.choice([bytes(5000), b"\xff" * 5000, os.urandom(5000)])
+    open(tmp("f.cr2"), "wb").write(d)
+    r = sh(tool("fbdev-san"), rng.choice(FILMS), tmp("f.cr2"), tmp("f.jpg"), "--auto", env=SAN)
+    bad = b"Sanitizer" in r.stderr or b"runtime error" in r.stderr or r.returncode < 0
+    check(not bad, f"damaged raw {n} does no harm", r.stderr[-600:].decode("latin-1"))
+text = open(FILMS[0], "rb").read()
+for n in range(int(os.environ.get("FB_FUZZ", 120))):
+    d = bytearray(text)
+    for _ in range(rng.randint(1, 30)):
+        k = rng.random()
+        at = rng.randrange(len(d))
+        if k < .4:
+            d[at] = rng.randrange(256)
+        elif k < .7:
+            d[at:at] = rng.choice([b" 999999999", b" -999999", b"\n", b" 0 0", b".", b"\0", b"#", b" 1e9"])
+        else:
+            del d[at:at + rng.randint(1, 40)]
+    open(tmp("f.flm"), "wb").write(d)
+    r = sh(tool("fbdev-san"), tmp("f.flm"), photos.path("s0"), tmp("f.jpg"), env=SAN)
+    bad = b"Sanitizer" in r.stderr or b"runtime error" in r.stderr or r.returncode < 0
+    check(not bad, f"strange recipe {n} does no harm", r.stderr[-600:].decode("latin-1"))
+check.done()

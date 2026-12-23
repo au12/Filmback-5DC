@@ -1,0 +1,370 @@
+/*
+ * lab.c - develops rolls, and everything else that takes a while.
+ *
+ * Runs below everything of Canon's, so the camera comes first at any time.
+ * When the screen is taken away - a half-press of the shutter button does
+ * that - the lab steps aside in the middle of a frame, and goes on there
+ * when Filmback is opened again.
+ *
+ * A raw is only ever read. After each print the roll's progress is saved,
+ * so a dead battery costs one frame's work.
+ *
+ * GPL-2.0-or-later. Part of Filmback.
+ */
+#include "app.h"
+
+lab_view lab;
+int lab_roll;
+uint8_t proof[PROOF_W * PROOF_H * 3 / 2] __attribute__((aligned(4)));
+volatile int proof_rows;
+
+static struct semaphore *bell;
+static volatile uint32_t asked;         /* a bit for each LAB_...         */
+
+static struct { void *block[FB_M_PARTS + 1]; fb_work work; fb_tables *tables; } bench;
+static char baked[16];                  /* which film is in the tables    */
+static card_files files;
+static fb_result result;
+static uint32_t held_ms, awake_at;
+
+/* ------------------------------------------------------------- memory */
+
+static void bench_free(void)
+{
+    int i;
+    for (i = 0; i <= FB_M_PARTS; i++) if (bench.block[i]) { FreeMemory(bench.block[i]); bench.block[i] = NULL; }
+    baked[0] = 0;
+}
+
+static int bench_make(void)
+{
+    int i;
+    for (i = 0; i <= FB_M_PARTS; i++) {
+        uint32_t n = i < FB_M_PARTS ? fb_need(i) : sizeof(fb_tables), a;
+        bench.block[i] = AllocateMemory(n + 64);
+        if (!bench.block[i]) { note("no memory for %d bytes", (int)n); bench_free(); return 0; }
+        a = ((uint32_t)bench.block[i] + 31) & ~31u;
+        /* whoever had it before may have left things in the cache */
+        cache_drop((void *)a, (n + 31) & ~31u);
+        if (i < FB_M_PARTS) bench.work.part[i] = (uint8_t *)a; else bench.tables = (fb_tables *)a;
+    }
+    bench.work.uncached = UNCACHED;
+    return 1;
+}
+
+/* ----------------------------------------------------------- one frame */
+
+static void describe(const fb_raw *r)
+{
+    int n = 0, room = sizeof lab.exposure; char *o = lab.exposure;
+    if (r->exp_n && r->exp_d) {
+        if (r->exp_n >= r->exp_d) n += put(o + n, room - n, "%d s ", (int)(r->exp_n / r->exp_d));
+        else n += put(o + n, room - n, "1/%d ", (int)((r->exp_d + r->exp_n / 2) / r->exp_n));
+    }
+    if (r->fnum_n && r->fnum_d) {
+        int f = (int)((r->fnum_n * 10 + r->fnum_d / 2) / r->fnum_d);
+        n += f >= 100 || f % 10 == 0 ? put(o + n, room - n, "f/%d", f / 10) : put(o + n, room - n, "f/%d.%d", f / 10, f % 10);
+    }
+    if (r->iso) put(o + n, room - n, "\nISO %d", r->iso);
+}
+
+static int tick(void *ctx, int done, int total)
+{
+    (void)ctx;
+    if (!lab.exposure[0] && result.stage >= 1) describe(&result.raw);
+    lab.row = done; lab.rows = total; lab.news++;
+    if (lab.hold) {
+        uint32_t t = now();
+        while (lab.hold && !lab.stop && !going_off) msleep(100);
+        held_ms += now() - t;
+    }
+    if (now() - awake_at > 15000) {     /* the camera would fall asleep */
+        uint32_t again = 3;
+        prop_request_change(PROP_AUTO_OFF, &again, 4);
+        awake_at = now();
+    }
+    return lab.stop || going_off;
+}
+
+/* Did Filmback make this file? The camera's own JPEG is never replaced. */
+static int ours(const char *path)
+{
+    static char b[1024]; int i;
+    if (!card_peek(path, b, sizeof b)) return card_size(path) < 1024;
+    for (i = 0; i < (int)sizeof b - 8; i++) if (!memcmp(b + i, "Filmback", 8)) return 1;
+    return 0;
+}
+
+static void make_folder(const roll *r)
+{
+    char path[24];
+    put(path, sizeof path, "A:/DCIM/ROLL%04d", r->number);
+    FIO_CreateDirectory(path);
+}
+
+static int frame(const roll *r, uint32_t key, int number)
+{
+    char raw[40], print[40], words[48], maker[20]; fb_opts o; fb_io io; int rc, i;
+    photo_path(key, raw);
+    print_path(r, key, st.set.beside, print);
+    if (st.set.beside && card_size(print) >= 0 && !ours(print)) { make_folder(r); print_path(r, key, 0, print); }
+
+    /* a photo just taken may still be on its way to the card: wait until it
+     * has stopped growing */
+    if (key == photo[photos - 1] && now() - last_photo < 30000) {
+        int size = card_size(raw), before = -2;
+        for (i = 0; i < 40 && (size != before || size < 300000) && !lab.stop && !going_off; i++) { msleep(300); before = size; size = card_size(raw); }
+    }
+
+    memset(&o, 0, sizeof o);
+    o.ev = (int16_t)(r->push * 100 / 3);
+    o.quality = st.set.quality ? 84 : 92;
+    o.wb = st.set.wb;
+    o.auto_ev = st.set.even;
+    o.no_grain = st.set.no_grain; o.no_glow = st.set.no_glow;
+    o.seed = key;
+    put(maker, sizeof maker, "Filmback %s", VERSION);
+    put(words, sizeof words, "Roll %d, frame %d, %s", r->number, number, lab.film);
+    o.software = maker; o.note = words;
+    o.proof = proof; o.proof_w = PROOF_W; o.proof_h = PROOF_H; o.proof_rows = &proof_rows;
+    io.ctx = &files; io.start = card_io_start; io.finish = card_io_finish; io.fresh = card_io_fresh; io.tick = tick;
+
+    for (i = 0; i < 2; i++) {           /* a read that fails gets a second chance */
+        proof_rows = 0; lab.picture++; lab.row = 0; lab.exposure[0] = 0; lab.news++;
+        rc = card_open(&files, raw, print) ? fb_develop(&bench.work, &io, bench.tables, &o, &result)
+           : files.raw[0] == -1 || files.raw[1] == -1 ? FB_E_READ : FB_E_WRITE;
+        card_close(&files);
+        if (rc != FB_E_READ || lab.stop || going_off) break;
+        msleep(500);
+    }
+    if (rc && rc != FB_E_DAMAGED && files.print != -1 && !going_off) FIO_RemoveFile(print);
+    if (rc == FB_OK || rc == FB_E_DAMAGED) {        /* so that the camera can show it again */
+        char small[48];
+        proof_path(r, key, small);
+        card_write(small, proof, sizeof proof);
+    }
+    return going_off && rc ? FB_STOPPED : rc;
+}
+
+/* -------------------------------------------------------- whole rolls */
+
+int lab_busy(void) { return lab.doing == LAB_DEVELOP; }
+
+int lab_waiting(void)
+{
+    int i, n = 0;
+    for (i = 0; i < ROLLS; i++) {
+        const roll *r = &st.r[i];
+        if (r->number && r->is != ROLL_DONE) n += MAX(r->frames - r->prints - r->failed, 0);
+    }
+    return n;
+}
+
+/* The oldest roll that waits. */
+static int next_roll(roll *r)
+{
+    int i;
+    for (i = ROLLS - 1; i >= 0; i--)
+        if (st.r[i].number && st.r[i].is == ROLL_WAITING) return roll_get(st.r[i].number, r);
+    return 0;
+}
+
+static int one_roll(roll *r)
+{
+    static fb_film f; char path[40]; int i, line = 0, rc, n = 0, first = photo_after(r->from); uint32_t t;
+    lab.roll = r->number; lab.frames = r->frames; lab.news++;
+    if ((rc = film_read(r->film, &f, &line)) != FB_OK) {
+        note("roll %d: %s: %s, line %d", r->number, r->film, fb_error(rc), line);
+        put(lab.text, sizeof lab.text, "Roll %d: its film %s isn" S_QUOTE "t on the card", r->number, r->film);
+        return FB_E_RECIPE;
+    }
+    copy(lab.film, f.name, sizeof lab.film);
+    memcpy(lab.accent, f.accent, 3);
+    if (!same(baked, r->film)) {
+        t = now();
+        if ((rc = fb_film_bake(&f, fb_matrix_5d, bench.tables)) != FB_OK) return rc;
+        copy(baked, r->film, sizeof baked);
+        note("%s baked in %d ms", r->film, (int)(now() - t));
+    }
+    if (!st.set.beside) make_folder(r);
+    FIO_CreateDirectory(DIR "/PROOFS");
+    put(path, sizeof path, DIR "/PROOFS/ROLL%04d", r->number);
+    FIO_CreateDirectory(path);
+
+    for (i = first; i < photos && photo[i] <= r->to; i++) {
+        uint32_t key = photo[i], took;
+        if (key <= r->done) continue;
+        lab.frame = i - first + 1;
+        photo_name(key, lab.name);
+        held_ms = 0; t = now();
+        rc = frame(r, key, lab.frame);
+        took = now() - t - held_ms;
+        if (rc == FB_STOPPED || rc == FB_E_WRITE || rc == FB_E_MEMORY) return rc;
+        if (rc && rc != FB_E_DAMAGED) { r->failed++; lab.failed++; }
+        else {
+            r->prints++; lab.prints++; n++;
+            if (rc) lab.failed++;
+            lab.ms = n == 1 && !lab.ms ? (int)took : (lab.ms * 3 + (int)took) / 4;
+        }
+        if (rc) note("%s: %s", lab.name, fb_error(rc));
+        r->done = key; r->seconds += took / 1000;
+        if (i + 1 == photos || photo[i + 1] > r->to) r->is = ROLL_DONE;
+        roll_put(r);
+        state_save();
+        lab.total_done++; lab.news++;
+        note("%s roll %d: %d ms, card %d ms, %d KB, check %x", lab.name, r->number, (int)took, (int)files.waited,
+             (int)(result.bytes >> 10), (int)result.check);
+        if (n == 1 || !(n & 3) || rc) log_save();
+    }
+    if (r->is != ROLL_DONE) {           /* nothing was left to do */
+        r->is = ROLL_DONE;
+        roll_put(r); state_save();
+    }
+    return FB_OK;
+}
+
+static void develop(void)
+{
+    roll r; int rc = FB_OK;
+    lab.prints = lab.failed = lab.total_done = lab.ms = 0; lab.text[0] = 0; lab.stop = 0;
+    rolls_look();
+    if (roll_get(0, &r) && r.frames) {  /* the one in the camera is rewound */
+        r.is = ROLL_WAITING; r.to = photo[photos - 1];
+        roll_put(&r); state_save();
+    }
+    lab.total = lab_waiting();
+    lab.ended = FB_OK;
+    if (!lab.total && !next_roll(&r)) return;
+    note("developing %d frames", lab.total);
+    awake_at = now();
+    if (!bench_make()) { lab.result = lab.ended = FB_E_MEMORY; return; }
+    while (rc == FB_OK && next_roll(&r)) rc = one_roll(&r);
+    bench_free();
+    lab.result = lab.ended = rc;
+    note("developing ended: %s; %d prints, %d not", fb_error(rc), lab.prints, lab.failed);
+    log_save();
+}
+
+/* --------------------------------------------------- deleting prints
+ * Only files that Filmback made: the .JPG files in DCIM/ROLLnnnn and the
+ * small copies. A raw never ends in .JPG and never lies in there. */
+
+static int gather(void *ctx, const struct fio_file *f)
+{
+    char (*n)[13] = ctx; int k = len(f->name);
+    if ((f->mode & 0x10) || k < 5 || k > 12 || (memcmp(f->name + k - 4, ".JPG", 4) && memcmp(f->name + k - 4, ".PRF", 4))) return 1;
+    while ((*n)[0]) n++;
+    copy(*n, f->name, 13);
+    return n - (char (*)[13])ctx < 62;  /* so many at a time */
+}
+
+static void empty(const char *folder)
+{
+    static char names[64][13]; char path[64]; int i;
+    for (;;) {
+        memset(names, 0, sizeof names);
+        if (card_list(folder, gather, names) < 0 || !names[0][0] || going_off) return;
+        for (i = 0; names[i][0] && !going_off; i++) {
+            put(path, sizeof path, "%s%s", folder, names[i]);
+            if (FIO_RemoveFile(path)) { note("%s stays", path); return; }
+            lab.row++; lab.news++;
+        }
+    }
+}
+
+static void delete_prints(void)
+{
+    int i; roll r; char path[48];
+    lab.row = 0;
+    for (i = 0; i < ROLLS && !going_off; i++) {
+        if (!st.r[i].number || st.r[i].is != ROLL_DONE || (lab_roll && st.r[i].number != lab_roll)) continue;
+        if (!roll_get(st.r[i].number, &r)) continue;
+        put(path, sizeof path, "A:/DCIM/ROLL%04d/", r.number); empty(path);
+        put(path, sizeof path, DIR "/PROOFS/ROLL%04d/", r.number); empty(path);
+        if (going_off) break;
+        r.prints = 0;
+        roll_put(&r);
+        note("the prints of roll %d are deleted", r.number);
+    }
+    state_save();
+    lab.result = FB_OK;
+}
+
+/* ----------------------------------------------- the previous version
+ * A version that has started well twice becomes PREVIOUS.BIN: what the
+ * starter goes back to if a later one won't start, or is damaged. */
+static void keep(void)
+{
+    fb_main m;
+    if (boot->how != START_NORMAL) return;
+    if (st.proven != boot->main_check) { st.proven = boot->main_check; state_save(); return; }
+    if (card_peek(PREVIOUS_FILE, &m, sizeof m) && m.magic == MAIN_MAGIC && m.check == boot->main_check) return;
+    note("kept as the previous version: %s", card_copy(MAIN_FILE, PREVIOUS_FILE) ? "yes" : "no");
+}
+
+/* ---------------------------------------------- a copy of Canon's ROM */
+
+/* Reads it and writes a file; changes nothing. */
+static void rom_copy(void)
+{
+    enum { PART = 65536, PARTS = 128 };
+    uint8_t *m = AllocateMemory(PART + 64), *b; int h, i, ok = 1;
+    lab.rows = PARTS; lab.row = 0; lab.result = FB_E_MEMORY; lab.stop = 0;
+    if (!m) return;
+    b = (uint8_t *)(((uint32_t)m + 31) & ~31u);
+    cache_drop(b, PART);
+    b = (uint8_t *)((uint32_t)b | UNCACHED);
+    lab.result = FB_E_WRITE;
+    h = FIO_CreateFile(DIR "/ROM1.BIN");
+    if (h != -1) {
+        for (i = 0; i < PARTS && ok && !going_off && !lab.stop; i++) {
+            memcpy(b, (const void *)(0xFF800000u + (uint32_t)i * PART), PART);
+            ok = FIO_WriteFile(h, b, PART) == PART;
+            msleep(10);
+            lab.row = i + 1; lab.news++;
+        }
+        FIO_CloseFile(h);
+        lab.result = lab.stop || going_off ? FB_STOPPED : ok ? FB_OK : FB_E_WRITE;
+        if (lab.result && !going_off) FIO_RemoveFile(DIR "/ROM1.BIN");
+    }
+    FreeMemory(m);
+    note("copy of the ROM: %s", fb_error(lab.result));
+}
+
+/* ------------------------------------------------------------ the task */
+
+static void lab_task(void)
+{
+    for (;;) {
+        int what = 0;
+        take_semaphore(bell, 0);
+        while (asked && !going_off) {
+            while (!(asked >> what & 1)) what++;
+            cli_and(&asked, ~(1u << what));
+            lab.doing = what; lab.news++;
+            switch (what) {
+            case LAB_FILMS:   films_load(); break;
+            case LAB_LOOK:    rolls_look(); break;
+            case LAB_DEVELOP: develop(); break;
+            case LAB_REPORT:  report_save(); break;
+            case LAB_ROM:     rom_copy(); break;
+            case LAB_DELETE:  delete_prints(); break;
+            case LAB_KEEP:    keep(); break;
+            }
+            lab.doing = LAB_NONE; lab.news++;
+            what = 0;
+        }
+    }
+}
+
+void lab_do(int what)
+{
+    cli_or(&asked, 1u << what);
+    give_semaphore(bell);
+}
+
+void lab_start(void)
+{
+    bell = create_named_semaphore("FbLab", 0);
+    task_create("FilmbackLab", 0x1F, 0xC000, lab_task, 0);
+}

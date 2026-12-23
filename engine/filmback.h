@@ -49,7 +49,7 @@ enum { FB_WB_CAMERA, FB_WB_DAYLIGHT, FB_WB_SHADE, FB_WB_CLOUDY,
 typedef struct {
     char     name[FB_NAME_MAX], desc[FB_DESC_MAX];
     uint8_t  wb;                    /* FB_WB_...                          */
-    uint8_t  accent[3];             /* the film's colour on screen, RGB   */
+    uint8_t  accent[3];             /* the film's color on screen, RGB   */
     int16_t  exposure;              /* 1/100 stop                         */
     int16_t  contrast;              /* of the base print, 100 = normal    */
     fb_curve curve[4];              /* master, red, green, blue           */
@@ -59,7 +59,7 @@ typedef struct {
     int16_t  hal_amount, hal_thresh, hal_radius, hal_tint[3];
     int16_t  grain, grain_size;     /* 0..100                             */
     int16_t  sharp;                 /* 0..100                             */
-    int16_t  bw_mix[3];             /* percent of R, G, B in the grey     */
+    int16_t  bw_mix[3];             /* percent of R, G, B in the gray     */
     uint8_t  bw;                    /* 1: black and white through bw_mix  */
 } fb_film;
 
@@ -70,7 +70,7 @@ int fb_film_parse(const char *text, uint32_t len, fb_film *f, int *bad_line);
 
 /* --------------------------------------------------------------- tables */
 
-#define FB_NODES     17                 /* colour table, nodes per axis   */
+#define FB_NODES     17                 /* color table, nodes per axis   */
 #define FB_E_MAX     2047               /* top of the working scale       */
 #define FB_TONE_LO   1664               /* room below and above it in     */
 #define FB_TONE_N    5760               /*   the tone table               */
@@ -85,19 +85,20 @@ typedef struct {
 /* Everything the inner loops need to know about a film. Keep it on a
  * 32-byte boundary. */
 typedef struct {
-    uint32_t axis_d[FB_AXIS_N];         /* colour difference / 4 -> node, below zero in the upper half */
+    uint32_t axis_d[FB_AXIS_N];         /* color difference / 4 -> node, below zero in the upper half */
     uint32_t axis_g[1024];              /* green level -> node            */
     uint32_t grain[(FB_GRAIN_DIM + 4) * FB_GRAIN_DIM / 2];    /* in pairs; on a cache line */
     fb_node  node[FB_NODES * FB_NODES * FB_NODES];    /* [G][B-G][R-G]    */
     int16_t  tone[FB_TONE_N];           /* print brightness x8, -1024=0   */
-    int16_t  hal_y, hal_cb, hal_cr;     /* the glow's colour              */
+    int16_t  hal_y, hal_cb, hal_cr;     /* the glow's color              */
     uint8_t  glow_map[256];             /* small picture level -> glow    */
     uint8_t  has_glow, has_grain, bw;
+    uint8_t  wb;                        /* the light the film is made for */
     int16_t  sharp, hal_radius;
     char     name[FB_NAME_MAX];
 } fb_tables;
 
-/* cam_xyz: the camera's colour matrix as Adobe publishes it, x10000. */
+/* cam_xyz: the camera's color matrix as Adobe publishes it, x10000. */
 int  fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], fb_tables *t);
 
 /* --------------------------------------------------------- reading a raw */
@@ -111,7 +112,7 @@ typedef struct {
     uint32_t small_at;                  /* small RGB picture, 0 if none   */
     uint16_t small_w, small_h;
     uint16_t wb[4];                     /* as shot, RGGB                  */
-    uint16_t wb_day[4];                 /* daylight preset, 0 if unknown  */
+    uint16_t wb_set[6][4];              /* the camera's presets, FB_WB_DAYLIGHT first; 0: unknown */
     uint16_t orientation, iso;
     uint32_t exp_n, exp_d, fnum_n, fnum_d, focal_n, focal_d;
     int32_t  bias_n, bias_d;
@@ -167,22 +168,22 @@ typedef struct {
 typedef struct {
     int16_t  ev;                        /* 1/100 stop on top of the film  */
     uint8_t  quality;                   /* 50..98                         */
-    uint8_t  wb;                        /* 0 as the film says, 1 as shot, 2 daylight */
+    uint8_t  wb;                        /* 0 as the camera measured, 1 as the film is made for */
     uint8_t  auto_ev;                   /* 1: set each print's brightness */
     uint8_t  no_grain, no_glow;
     uint32_t seed;                      /* grain                          */
     const char *software;               /* for the print's EXIF           */
     const char *note;                   /* "ROLL 3 FRAME 12 PORTRA"       */
-    /* optional: a small copy of the print, 160 wide, that fills in from the
-     * top as it develops: FB_PROOF_BYTES of brightness, then the two
-     * colours at half the size */
+    /* optional: a small copy of the print for the screen, which fills in
+     * from the top as it develops: proof_w x proof_h of brightness, then the
+     * two colors at half that each way. Both even, the width at most
+     * FB_PROOF_MAX. proof_rows says how many rows are there. */
     uint8_t *proof;
+    uint16_t proof_w, proof_h;
     volatile int *proof_rows;
 } fb_opts;
 
-#define FB_PROOF_W 160
-#define FB_PROOF_H 112                  /* the last few rows are padding  */
-#define FB_PROOF_BYTES (FB_PROOF_W * FB_PROOF_H * 3 / 2)
+#define FB_PROOF_MAX 256
 
 typedef struct {
     fb_raw   raw;

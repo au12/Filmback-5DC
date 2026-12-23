@@ -1,13 +1,13 @@
 /*
  * tile.c - from raw samples to a finished 16 x 8 piece of the print.
  *
- * Each sensor pixel sees one colour. This fills in green everywhere, looks
- * the colour of each 2 x 2 group up in the film's table, and gives every
+ * Each sensor pixel sees one color. This fills in green everywhere, looks
+ * the color of each 2 x 2 group up in the film's table, and gives every
  * pixel its brightness through the film's tone table.
  *
  * It works on one small tile at a time so that everything it touches stays
- * in the processor's 4 KB cache. A tile needs a little of its neighbours:
- * green and colour are made two pixels ahead to the right and below, and
+ * in the processor's 4 KB cache. A tile needs a little of its neighbors:
+ * green and color are made two pixels ahead to the right and below, and
  * the last rows and columns are kept for the next tile.
  *
  * Samples are handled two to a 32-bit word wherever that saves work. A word
@@ -27,9 +27,9 @@
 static int32_t iabs(int32_t x) { return x < 0 ? -x : x; }
 
 /* Green where the sensor has red or blue: along the direction in which the
- * picture changes least, corrected by how the pixel's own colour bends
+ * picture changes least, corrected by how the pixel's own color bends
  * (Hamilton and Adams). Everything here is in 1/65536ths of a step.
- *   lh, lv  how much the pixel's own colour bends across and down
+ *   lh, lv  how much the pixel's own color bends across and down
  *   gh, gv  the difference between the greens on both sides
  *   sh, sv  twice their sum */
 static int green(int32_t lh, int32_t lv, int32_t gh, int32_t gv, int32_t sh, int32_t sv, int32_t thr)
@@ -124,7 +124,7 @@ void fb_tile_render_c(fb_tile *t, const uint32_t *grain)
             } else m = 0;
         }
 
-        /* The colour table, between its nodes: walk from the lowest corner
+        /* The color table, between its nodes: walk from the lowest corner
          * of the cell to the highest, longest step first. */
         at = (const uint8_t *)t->node + ((eg + er + (eb & 0xFFFF) * FB_NODES) & 0xFFFF);
         f[0] = (int)(eg >> 16); f[1] = (int)(er >> 16); f[2] = (int)(eb >> 16);
@@ -142,7 +142,7 @@ void fb_tile_render_c(fb_tile *t, const uint32_t *grain)
         t->c[y * 16 + x]     = (int16_t)((int32_t)(cc << 16) >> 21);
         t->c[y * 16 + x + 8] = (int16_t)((int32_t)cc >> 21);
 
-        /* brightness: green, plus how much this colour differs from a grey
+        /* brightness: green, plus how much this color differs from a gray
          * of the same green, plus grain, through the film's tones */
         z = (uint32_t)((cs >> 5) + m) * 0x10001u;
         w = g[0] + z + (y & 2 ? 0 - n[0] : n[0]);

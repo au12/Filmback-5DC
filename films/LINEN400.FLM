@@ -1,0 +1,20 @@
+# Linen 400: soft light on faces. The film for people.
+# Leans towards Kodak Portra 400.
+NAME       Linen 400
+DESC       Soft and creamy, kind to skin
+WB         DAYLIGHT
+ACCENT     236 186 158
+EXPOSURE   0.15
+CONTRAST   86
+CURVE      0 9  32 38  64 70  128 136  192 201  255 247
+CURVE_R    0 0  64 65  128 133  192 195  255 255
+CURVE_B    0 6  64 65  128 123  192 185  255 245
+SAT        96
+HUE_SAT    104  97  78  84  86  94
+HUE_ROT      2  -5 -10  -6  -5   0
+HUE_LUM    105 104  98 100  98 102
+SPLIT_SH     2   1   1
+SPLIT_HI   4   1  -4
+GRAIN      18
+GRAIN_SIZE 30
+SHARP      28

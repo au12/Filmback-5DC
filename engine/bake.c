@@ -1,12 +1,12 @@
 /*
  * bake.c - turns a film recipe into the tables the inner loops use.
  *
- * All the colour science is here, in ordinary arithmetic, one colour at a
- * time: camera colour -> screen colour -> base print -> the film's curves,
- * colours and tints. It runs once for each film. The result is a table of
- * 17 x 17 x 17 colours; developing a picture only looks things up in it.
+ * All the color science is here, in ordinary arithmetic, one color at a
+ * time: camera color -> screen color -> base print -> the film's curves,
+ * colors and tints. It runs once for each film. The result is a table of
+ * 17 x 17 x 17 colors; developing a picture only looks things up in it.
  *
- * To change what film looks like, change film_colour().
+ * To change what film looks like, change film_color().
  *
  * The camera has no maths library and no floating point unit, so the few
  * functions needed are written out. They give the same bits on the camera
@@ -100,14 +100,14 @@ static float curve_at(const fb_curve *c, float x)
 
 typedef struct {
     const fb_film *f;
-    float m[3][3];                      /* camera colour -> sRGB light    */
+    float m[3][3];                      /* camera color -> sRGB light    */
     float base_a, base_c, gain;
     float curves[3][257];               /* master and own curve together  */
     float hs[7], hr[7], hl[7];
 } look;
 
 /* The base print: contrast like Canon's Standard, with a longer shoulder.
- * 0.125 (three stops under clipping) comes out as middle grey. */
+ * 0.125 (three stops under clipping) comes out as middle gray. */
 static float base_print(const look *k, float x)
 {
     float p;
@@ -118,7 +118,7 @@ static float base_print(const look *k, float x)
 
 static float luma(const float *c) { return 0.299f * c[0] + 0.587f * c[1] + 0.114f * c[2]; }
 
-/* Bring a colour back into range by taking saturation away, not by
+/* Bring a color back into range by taking saturation away, not by
  * clipping: dyes overlap, so film can't make a channel vanish on its own. */
 static void fit(float *c, float hi)
 {
@@ -132,9 +132,9 @@ static void fit(float *c, float hi)
     for (i = 0; i < 3; i++) c[i] = clampf(c[i], 0, hi);
 }
 
-/* rgb: light in the camera's colours, white balanced, 1 = green clips.
+/* rgb: light in the camera's colors, white balanced, 1 = green clips.
  * Out: the finished print, 0..255. */
-static void film_colour(const look *k, const float *rgb, float *v)
+static void film_color(const look *k, const float *rgb, float *v)
 {
     const fb_film *f = k->f; int i, j; float y;
 
@@ -142,7 +142,7 @@ static void film_colour(const look *k, const float *rgb, float *v)
         v[i] = 0;
         for (j = 0; j < 3; j++) v[i] += k->m[i][j] * FB_MAX(rgb[j], 0.0f);
     }
-    /* colours outside sRGB: ease them in */
+    /* colors outside sRGB: ease them in */
     {
         float mn = FB_MIN(v[0], FB_MIN(v[1], v[2]));
         if (mn < 0) {
@@ -168,7 +168,7 @@ static void film_colour(const look *k, const float *rgb, float *v)
     }
 
     /* each hue's own saturation, turn and brightness: this is most of what
-     * makes one colour film differ from another */
+     * makes one color film differ from another */
     {
         float mx = FB_MAX(v[0], FB_MAX(v[1], v[2])), mn = FB_MIN(v[0], FB_MIN(v[1], v[2])), d = mx - mn;
         if (d > 0.01f) {
@@ -181,7 +181,7 @@ static void film_colour(const look *k, const float *rgb, float *v)
             s = k->hs[n] + (k->hs[n + 1] - k->hs[n]) * t;
             r = k->hr[n] + (k->hr[n + 1] - k->hr[n]) * t;
             l = k->hl[n] + (k->hl[n + 1] - k->hl[n]) * t;
-            w = d >= 24.0f ? 1.0f : d / 24.0f;      /* nearly grey: hands off */
+            w = d >= 24.0f ? 1.0f : d / 24.0f;      /* nearly gray: hands off */
             s = 1.0f + (s - 1.0f) * w; l = 1.0f + (l - 1.0f) * w; r *= w;
             y = luma(v); u = v[2] - y; q = v[0] - y;
             if (r != 0) {
@@ -205,7 +205,7 @@ static void film_colour(const look *k, const float *rgb, float *v)
         y = luma(c) * (1.0f / 255.0f);
         for (i = 0; i < 3; i++) v[i] += (float)f->split_sh[i] * (1.0f - y) + (float)f->split_hi[i] * y;
     }
-    {   /* film loses colour towards black and white */
+    {   /* film loses color towards black and white */
         float w = 1.0f;
         y = clampf(luma(v), 0, 255.0f);
         if (y < 24.0f) w = 0.586f + y * (0.414f / 24.0f);
@@ -218,7 +218,7 @@ static void film_colour(const look *k, const float *rgb, float *v)
 
 static int round_i(float x) { return (int)(x < 0 ? x - 0.5f : x + 0.5f); }
 
-/* Camera colours to sRGB, set up so that grey stays grey. */
+/* Camera colors to sRGB, set up so that gray stays gray. */
 static int matrix(const int16_t xyz[9], float out[3][3])
 {
     static const float s2x[3][3] = { { 0.4124564f, 0.3575761f, 0.1804375f },
@@ -248,8 +248,8 @@ static int matrix(const int16_t xyz[9], float out[3][3])
     return 0;
 }
 
-/* Where the colour table's nodes sit along a colour difference: close
- * together near grey, where the eye is fussy. 205 is a stop. */
+/* Where the color table's nodes sit along a color difference: close
+ * together near gray, where the eye is fussy. 205 is a stop. */
 static const int16_t node_d[FB_NODES] = { -1100, -780, -560, -400, -272, -176, -104, -48, 0,
                                           48, 104, 176, 272, 400, 560, 780, 1100 };
 static const int16_t node_g[FB_NODES] = { 0, 160, 320, 460, 590, 710, 820, 930, 1040,
@@ -268,7 +268,7 @@ static uint32_t axis_entry(const int16_t *node, int x, int step)
 static void grain_tile(const fb_film *f, float slope, uint32_t *out)
 {
     /* Random dots, softened to the size of the film's grain, then scaled
-     * so that they show with the right strength in the middle greys. */
+     * so that they show with the right strength in the middle grays. */
     enum { D = FB_GRAIN_DIM };
     int16_t *g = (int16_t *)out;
     uint32_t r = 0x2545F491u; float k1, k0, sum = 0, amp; int x, y, i, pass;
@@ -302,15 +302,15 @@ static void grain_tile(const fb_film *f, float slope, uint32_t *out)
 int fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], fb_tables *t)
 {
     static look k;
-    /* The brightness of a neutral grey at every fourth level. */
+    /* The brightness of a neutral gray at every fourth level. */
     static float neutral[FB_TONE_N / 8 + 2];
-    int i, j, g, r, b, colour = 0; float v[3], c[3];
+    int i, j, g, r, b, color = 0; float v[3], c[3];
 
     k.f = f;
     if (matrix(cam_xyz, k.m)) return FB_E_RECIPE;
     k.gain = 1.0f;
     k.base_c = 1.5f * (float)f->contrast * 0.01f;
-    {   /* solve for middle grey: base_print(0.125) = 0.18, and white at 1.4 */
+    {   /* solve for middle gray: base_print(0.125) = 0.18, and white at 1.4 */
         float p = fb_powf(0.125f, k.base_c), w = fb_powf(1.4f, k.base_c);
         k.base_a = 0.82f / (0.18f / p - 1.0f / w);
         k.gain = 1.0f / w;
@@ -327,10 +327,10 @@ int fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], fb_tables *t)
         k.hr[i] = (float)f->hue_rot[j] * (3.14159265f / 180.0f);
     }
 
-    /* the tone table: neutral greys, all the way along the scale */
+    /* the tone table: neutral grays, all the way along the scale */
     for (i = 0; i <= FB_TONE_N / 8; i++) {
         c[0] = c[1] = c[2] = light(FB_CLAMP(i * 8 - FB_TONE_LO, 0, 3600));
-        film_colour(&k, c, v);
+        film_color(&k, c, v);
         neutral[i] = luma(v);
         if (i && neutral[i] < neutral[i - 1]) neutral[i] = neutral[i - 1];
     }
@@ -339,18 +339,18 @@ int fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], fb_tables *t)
         t->tone[i] = (int16_t)round_i((a + (z - a) * (float)(i & 7) * 0.125f - 128.0f) * 8.0f);
     }
 
-    /* the colour table */
+    /* the color table */
     for (g = 0; g < FB_NODES; g++) for (b = 0; b < FB_NODES; b++) for (r = 0; r < FB_NODES; r++) {
         fb_node *n = &t->node[(g * FB_NODES + b) * FB_NODES + r];
         float y, at = (float)(node_g[g] + FB_TONE_LO) * 0.125f, lo, hi, e; int a, z, m, cb, cr;
         c[0] = light(node_g[g] + node_d[r]); c[1] = light(node_g[g]); c[2] = light(node_g[g] + node_d[b]);
-        film_colour(&k, c, v);
+        film_color(&k, c, v);
         y = luma(v);
         cb = round_i((v[2] - y) * 0.564f * 8.0f); cr = round_i((v[0] - y) * 0.713f * 8.0f);
         cb = FB_CLAMP(cb, -1023, 1023); cr = FB_CLAMP(cr, -1023, 1023);
-        if (cb || cr) colour = 1;
+        if (cb || cr) color = 1;
         n->cc = ((uint32_t)cr << 16) + (uint32_t)cb;
-        /* Which neutral grey is as bright as this colour? The table holds
+        /* Which neutral gray is as bright as this color? The table holds
          * how far away it is on the scale; the nearest one if several are. */
         for (a = 0, z = FB_TONE_N / 8; z - a > 1; ) { m = (a + z) / 2; if (neutral[m] < y - 0.02f) a = m; else z = m; }
         lo = neutral[z] > neutral[a] ? (float)a + clampf((y - neutral[a]) / (neutral[z] - neutral[a]), 0, 1.0f) : (float)z;
@@ -363,7 +363,7 @@ int fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], fb_tables *t)
         t->axis_d[i] = axis_entry(node_d, (i < FB_AXIS_N / 2 ? i : i - FB_AXIS_N) * 4 + 2, (int)sizeof(fb_node));
     for (i = 0; i < 1024; i++) t->axis_g[i] = axis_entry(node_g, i * 4 + 2, (int)sizeof(fb_node) * FB_NODES * FB_NODES);
 
-    /* grain, measured against the slope of the tone table at middle grey */
+    /* grain, measured against the slope of the tone table at middle gray */
     i = FB_TONE_LO + FB_E_ZERO + FB_E_STOP * 4;
     grain_tile(f, (float)(t->tone[i + 100] - t->tone[i - 100]) / 1600.0f, t->grain);
     t->has_grain = f->grain > 0;
@@ -381,7 +381,8 @@ int fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], fb_tables *t)
     }
     t->hal_radius = f->hal_radius;
     t->sharp = f->sharp;
-    t->bw = !colour;
+    t->wb = f->wb;
+    t->bw = !color;
     memcpy(t->name, f->name, sizeof t->name);
     return FB_OK;
 }

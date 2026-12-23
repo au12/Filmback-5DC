@@ -1,0 +1,225 @@
+/*
+ * app.h - what the parts of Filmback's main program offer each other.
+ *
+ *     start.c     where it begins: tasks, buttons, Canon's events
+ *     lib.c       text and numbers
+ *     card.c      files
+ *     state.c     settings and rolls, kept on the card
+ *     rolls.c     which raws belong to which roll
+ *     films.c     the film recipes on the card
+ *     lab.c       develops rolls, and everything else that takes a while
+ *     draw.c      letters, boxes, pictures
+ *     ui.c        the screen and its buttons
+ *     screens/    one file for each screen
+ *     report.c    the log, and the report for finding faults
+ *
+ * Three tasks: "FilmbackUI" draws and answers buttons and must never be kept
+ * waiting; "FilmbackLab" does the slow things, below everything of Canon's;
+ * "FilmbackCard" moves the lab's data, so that the card and the processor
+ * work at the same time.
+ *
+ * GPL-2.0-or-later. Part of Filmback.
+ */
+#ifndef FB_APP_H
+#define FB_APP_H
+
+#include "../boot/starter.h"
+#include "../engine/filmback.h"
+#include "look.h"
+
+#include <stdarg.h>
+#include <string.h>
+
+#define COUNT(a) ((int)(sizeof(a) / sizeof *(a)))
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+
+/* ---- start.c */
+extern fb_starter *boot;
+extern volatile int going_off;          /* switched off, or falling asleep: leave the card alone */
+int   false_alarm(void);                /* 1: it wasn't, and going_off is 0 again */
+extern volatile int new_photos;         /* taken since the last look at the card */
+extern volatile uint32_t last_photo;    /* now() of it                    */
+uint32_t now(void);                     /* milliseconds                   */
+
+/* ---- lib.c */
+int   put(char *out, int room, const char *f, ...) __attribute__((format(printf, 3, 4)));   /* %s %d %u %x %c, widths, zeros */
+int   put_list(char *out, int room, const char *f, va_list ap);
+int   len(const char *s);
+int   same(const char *a, const char *b);
+void  copy(char *to, const char *s, int room);
+uint32_t crc32(const void *p, uint32_t n);
+void  cli_and(volatile uint32_t *v, uint32_t mask);     /* with interrupts off for a moment */
+void  cli_or(volatile uint32_t *v, uint32_t mask);
+/* the processor's data cache, a range at a time */
+void  cache_clean(const void *p, uint32_t n);   /* what it holds goes to memory */
+void  cache_drop(void *p, uint32_t n);          /* ... and is forgotten   */
+void  cache_forget(void *p, uint32_t n);        /* forgotten without writing: only for whole lines */
+
+/* ---- card.c */
+int   card_read(const char *path, void *to, uint32_t room);      /* bytes read, -1: no such file, or trouble */
+int   card_write(const char *path, const void *p, uint32_t n);   /* 1: it is on the card */
+int   card_copy(const char *from, const char *to);               /* 1: the same     */
+int   card_size(const char *path);                               /* -1: no such file */
+int   card_peek(const char *path, void *to, uint32_t n);         /* 1: read exactly the first n bytes */
+typedef int (*card_each)(void *ctx, const struct fio_file *f);   /* return 0 to stop */
+int   card_list(const char *folder, card_each fn, void *ctx);    /* entries seen, -1: no such folder */
+/* the engine's files */
+typedef struct { int raw[2], print; uint32_t at[2]; int out_at; uint32_t waited, moved; } card_files;
+void  card_io_start(void *files, fb_job *j);        /* for fb_io; ctx: the card_files */
+void  card_io_finish(void *files, fb_job *j);
+void  card_io_fresh(void *files, void *buf, uint32_t n);
+int   card_open(card_files *f, const char *raw, const char *print);
+void  card_close(card_files *f);
+void  card_start(void);
+
+/* ---- state.c */
+enum { ROLL_LOADED = 1, ROLL_WAITING, ROLL_DONE };
+typedef struct {
+    uint16_t number;                    /* 0: this slot is empty          */
+    uint8_t  is, length;                /* ROLL_...; frames, 0: no limit  */
+    int8_t   push;                      /* thirds of a stop               */
+    char     film[13];                  /* file name of its recipe        */
+    uint16_t frames, prints, failed;
+    uint32_t from, to;                  /* photos after from, up to and with to; see rolls.c */
+    uint32_t done;                      /* developed up to here           */
+    uint32_t seconds;                   /* it took                        */
+} roll;
+#define ROLLS 48
+
+typedef struct {
+    uint8_t quality;                    /* 0 finest, 1 smaller files      */
+    uint8_t wb;                         /* 0 the camera's, 1 the film's   */
+    uint8_t even;                       /* 1: even out the brightness     */
+    uint8_t no_grain, no_glow;
+    uint8_t menu_is_canon;              /* 1: MENU opens Canon's menu     */
+    uint8_t beside;                     /* 1: prints go beside the raws   */
+    uint8_t no_blink;                   /* 1: no light when a roll is full */
+    uint8_t length;                     /* the last roll's                */
+    int8_t  push;
+    char    film[13];
+    uint8_t detail;                     /* 1: a detailed log              */
+    uint8_t seen;                       /* 1: the welcome has been read   */
+    uint8_t spare[40];
+} settings;
+
+typedef struct {
+    settings set;
+    uint16_t next_number;
+    uint32_t proven;                    /* the check of a version that has started well */
+    roll     r[ROLLS];                  /* newest first                   */
+} state;
+extern state st;
+void  state_load(void);
+int   state_save(void);
+int   roll_get(int number, roll *out);  /* a copy. 0: the loaded one. Returns 0 if there is none */
+void  roll_put(const roll *r);          /* the copy, changed              */
+int   roll_add(roll *r);                /* gives it a number. 0: the list is full of unfinished rolls */
+int   rolls_that_are(int is);           /* how many                       */
+
+/* ---- rolls.c */
+#define PHOTOS 9000
+extern uint32_t photo[PHOTOS];          /* every raw on the card, in order */
+extern int      photos;
+extern volatile int looks;              /* how often the card has been read */
+extern int      jpeg_only;              /* photos on the loaded roll that have no raw */
+void  rolls_look(void);                 /* reads the card's folders       */
+int   photo_after(uint32_t key);        /* index of the first one after   */
+void  photo_path(uint32_t key, char *out);          /* A:/DCIM/100EOS5D/IMG_0001.CR2 */
+void  print_path(const roll *r, uint32_t key, int beside, char *out);
+void  proof_path(const roll *r, uint32_t key, char *out);    /* its small copy for the screen */
+void  photo_name(uint32_t key, char *out);          /* IMG_0001           */
+int   photos_loose(uint32_t *from);     /* raws that are on no roll       */
+
+/* ---- films.c */
+#define FILMS 40
+typedef struct { char file[13]; char name[FB_NAME_MAX], desc[FB_DESC_MAX]; uint8_t accent[3], contrast, color, grain, glow, bw; } film_card;
+extern film_card film[FILMS];
+extern int films;
+void  films_load(void);
+int   film_find(const char *file);      /* -1: not on the card            */
+int   film_read(const char *file, fb_film *f, int *line);    /* FB_OK or what is wrong */
+
+/* ---- lab.c */
+enum { LAB_NONE, LAB_FILMS, LAB_LOOK, LAB_DEVELOP, LAB_REPORT, LAB_ROM, LAB_DELETE, LAB_KEEP };
+typedef struct {
+    volatile int  doing;                /* LAB_...                        */
+    volatile int  hold;                 /* step aside for now             */
+    volatile int  stop;                 /* finish early                   */
+    volatile int  roll;                 /* the number of this one         */
+    volatile int  frame, frames;        /* of this roll, from 1           */
+    volatile int  total, total_done;    /* of all rolls                   */
+    volatile int  row, rows;            /* of this frame                  */
+    volatile int  picture;              /* goes up when the proof is a new one */
+    volatile int  ms;                   /* for a frame, on average        */
+    volatile int  prints, failed;       /* so far                         */
+    volatile int  result;               /* FB_... of the last job         */
+    volatile int  ended;                /* FB_... of the last developing  */
+    volatile int  news;                 /* goes up whenever something changes */
+    char name[13], film[FB_NAME_MAX], exposure[32], text[64];
+    uint8_t accent[3];
+} lab_view;
+extern lab_view lab;
+extern int lab_roll;                    /* LAB_DELETE: whose prints, 0 for every developed roll */
+extern uint8_t  proof[];                /* the print as it appears        */
+extern volatile int proof_rows;
+#define PROOF_W 240
+#define PROOF_H 160
+void  lab_start(void);
+void  lab_do(int what);
+int   lab_waiting(void);                /* frames there are to develop    */
+int   lab_busy(void);                   /* developing right now           */
+
+/* ---- report.c */
+void  note(const char *f, ...) __attribute__((format(printf, 1, 2)));   /* a line in the log */
+void  log_save(void);
+void  report_save(void);
+
+/* ---- draw.c: everything goes to a page in memory first */
+#define W 720                           /* narrow dots: 2.25 across is as much as 1 down */
+#define H 240
+void  d_clear(int c);
+void  d_box(int x, int y, int w, int h, int c);
+void  d_round(int x, int y, int w, int h, int r, int c);     /* r: rows    */
+void  d_frame(int x, int y, int w, int h, int c);            /* an outline */
+int   d_text(int x, int y, int font, int c, const char *s);  /* y: the line the letters stand on; returns where it ends */
+int   d_width(int font, const char *s);
+void  d_right(int x, int y, int font, int c, const char *s);
+void  d_center(int x, int y, int font, int c, const char *s);
+int   d_wrap(int x, int y, int w, int font, int c, const char *s, int lines);   /* returns the next line's y */
+void  d_icon(int x, int y, int icon, int c);                 /* top left  */
+void  d_accent(const uint8_t rgb[3]);
+void  d_show(int all);                  /* puts the page on the screen    */
+/* the print in the darkroom */
+#define PHOTO_W 480
+#define PHOTO_H 142
+void  d_photo_new(void);                /* the next one starts empty      */
+void  d_photo_more(int rows);           /* so many rows of the proof are there */
+void  d_photo(int x, int y);
+
+/* ---- ui.c */
+enum { K_NONE, K_PREV, K_NEXT, K_UP, K_DOWN, K_LEFT, K_RIGHT, K_SET, K_BACK, K_INFO };
+typedef struct {
+    void (*enter)(void);                /* any of these may be NULL       */
+    void (*draw)(void);
+    void (*key)(int k);
+    int  (*calm)(void);                 /* at least so many ms between two drawings that no button asked for */
+} screen;
+extern volatile int ui_open;
+extern int ui_opened;                   /* how many times                 */
+void  ui_start(void);
+void  ui_go(const screen *s);
+void  ui_back(void);
+void  ui_only(const screen *s);         /* forget how we got here         */
+void  ui_redraw(void);
+void  ui_leave(void);                   /* back to taking pictures        */
+void  ui_canon_menu(void);
+int   ui_button(struct event *e);       /* these two run in Canon's button task */
+int   ui_dial(int clicks);
+
+/* ---- screens */
+extern const screen home, shelf, load_film, darkroom, rolls_list, prints, setup, help, welcome;
+extern int  shelf_for;                  /* the number of the roll that gets the film, or 0: a new one */
+extern int  prints_of;                  /* the number of the roll to look at */
+
+#endif

@@ -2,7 +2,7 @@
  * canon.c - the parts of Canon's firmware 1.1.1 that a program on the card
  * can see, acted out. The addresses are Canon's; the code is ours.
  *
- * Where the real behaviour is known it comes from two places: Magic
+ * Where the real behavior is known it comes from two places: Magic
  * Lantern's 5D Classic port, and what Soup Engine's author measured on the
  * camera and wrote down. Where it isn't known, the harsher choice is made.
  *
@@ -524,17 +524,38 @@ static void canon_palette(vcam *v)
     }
 }
 
+static uint8_t canon_dot(int style, int x, int y)
+{
+    int c = style == 0 ? 1 : (y % 28 < 2 ? 6 : (y / 28 % 2 ? 3 : 1));
+    if (style == 2) c = (x / 30 + y / 24) % 2 ? 1 : 10;
+    return (uint8_t)(c | (c << 4));
+}
+
 static void canon_paint(vcam *v, int style)
 {
     int x, y;
     if (!v->display_on) return;
-    v->canon_paints++;
+    v->canon_paints++; v->canon_style = style;
     for (y = 0; y < 240; y++)
-        for (x = 0; x < 360; x++) {
-            int c = style == 0 ? 1 : (y % 28 < 2 ? 6 : (y / 28 % 2 ? 3 : 1));
-            if (style == 2) c = (x / 30 + y / 24) % 2 ? 1 : 10;
-            v->c.ram[VRAM_AT + (uint32_t)(y * 360 + x)] = (uint8_t)(c | (c << 4));
-        }
+        for (x = 0; x < 360; x++) v->c.ram[VRAM_AT + (uint32_t)(y * 360 + x)] = canon_dot(style, x, y);
+}
+
+/* Does the back screen show something that isn't Canon's? */
+int vc_painted_over(vcam *v)
+{
+    int x, y, n = 0;
+    if (!v->display_on) return 0;
+    for (y = 0; y < 240; y++)
+        for (x = 0; x < 360; x++) n += v->c.ram[VRAM_AT + (uint32_t)(y * 360 + x)] != canon_dot(v->canon_style, x, y);
+    return n > 1000;
+}
+
+/* What the program has taken from the memory pool, in KB. */
+int vc_heap_kb(vcam *v)
+{
+    int i; uint32_t n = 0;
+    for (i = 0; i < v->nheap; i++) n += v->heap[i].n;
+    return (int)(n >> 10) - v->heap_used_kb;
 }
 
 static void canon_display(vcam *v, int on)
@@ -582,6 +603,10 @@ static void gui_post(vcam *v, uint32_t type, uint32_t param, uint32_t obj, uint3
     uint32_t a = EVENTS_AT + (slot++ % 32) * 16;
     vc_obj *q = obj_at(v, cpu_peek32(&v->c, A_GUI_QUEUE));
     if (!q) return;
+    if (!v->gui_ours) {                 /* Canon's own task takes care of it */
+        if (type == 0) { v->buttons++; canon_button(v, param); }
+        return;
+    }
     cpu_poke32(&v->c, a, type); cpu_poke32(&v->c, a + 4, param);
     cpu_poke32(&v->c, a + 8, obj); cpu_poke32(&v->c, a + 12, arg);
     if (q->count >= VC_QLEN) { died(v, "the button queue overflowed: nobody is reading it"); return; }
@@ -622,7 +647,7 @@ int vc_shoot(vcam *v, const char *cr2, const char *jpg)
         FILE *a, *b; static char buf[1 << 16]; size_t n;
         src = k ? jpg : cr2;
         if (!src || !*src) continue;
-        snprintf(out, sizeof out, "%s/IMG_%04d.%s", dir, v->file_number, k ? "JPG" : "CR2");
+        snprintf(out, sizeof out, "%s/%s_%04d.%s", dir, v->adobe ? "_MG" : "IMG", v->file_number, k ? "JPG" : "CR2");
         a = fopen(src, "rb"); b = fopen(out, "wb");
         if (!a || !b) { if (a) fclose(a); if (b) fclose(b); return -1; }
         while ((n = fread(buf, 1, sizeof buf, a)) > 0) fwrite(buf, 1, n, b);
@@ -697,6 +722,7 @@ static void heap_boot(vcam *v, uint32_t top)
         v->heap[v->nheap].n = used[i].kb * 1024; v->nheap++;
     }
     v->heap[v->nheap].a = top; v->heap[v->nheap].n = 0; v->nheap++;
+    v->heap_used_kb = 4600;
 }
 
 static uint32_t heap_alloc(vcam *v, uint32_t n)
@@ -829,7 +855,7 @@ void vc_hle(vcam *v, uint32_t pc)
         return;
 
     /* ---- start-up ---- */
-    case 0xFF810318u: {                      /* copy the initialised data */
+    case 0xFF810318u: {                      /* copy the initialized data */
         uint32_t d = R(1), k;
         for (k = 0; k < R(2); k++) cpu_poke32(&v->c, d + 4 * k, 0);
         /* Canon's own variables above that start out clear as well */
@@ -880,7 +906,10 @@ void vc_hle(vcam *v, uint32_t pc)
     case 0xFFB18D44u: {
         int i = task_by_id(v, R(0));
         if (i < 0) died(v, "DeleteTask(0x%X): no such task", R(0));
-        else { vc_note(v, "task %s deleted", v->t[i].name); v->t[i].state = T_FREE; }
+        else {
+            vc_note(v, "task %s deleted", v->t[i].name); v->t[i].state = T_FREE;
+            if (!strcmp(v->t[i].name, "GuiMainTask")) v->gui_ours = 1;
+        }
         ret(v, 0); return; }
     case 0xFFB19700u: {
         int i; uint32_t id = 25;             /* 25: not found */
@@ -1027,7 +1056,7 @@ void vc_hle(vcam *v, uint32_t pc)
     case 0xFF8190D0u: {
         uint32_t code = R(0), obj = R(1), arg = R(2);
         ret(v, 0); gui_post(v, 0, code, obj, arg); return; }
-    case 0xFF81800Cu: { uint32_t code = R(0); ret(v, 0); v->c.cyc += VCAM_HZ / 200; canon_button(v, code); return; }
+    case 0xFF81800Cu: { uint32_t code = R(0); if (R(2) != 0xFFFE1DC0u) v->buttons++; ret(v, 0); v->c.cyc += VCAM_HZ / 200; canon_button(v, code); return; }
     case 0xFF818D98u: case 0xFF818B7Cu: case 0xFF818F70u: case 0xFFB167C0u: case 0xFF814618u:
         ret(v, 0); return;
 
@@ -1051,7 +1080,10 @@ void vc_hle(vcam *v, uint32_t pc)
             v->nvram_writes++;
             vc_note(v, "SETTING CHANGED: property 0x%08X = 0x%X (kept in the camera)", id, val[0]);
         } else vc_note(v, "property request 0x%08X = 0x%X", id, val[0]);
-        if (id == 0x80030024u) v->poweroff_prohibit = val[0] == 2 ? 1 : val[0] == 1 ? 0 : v->poweroff_prohibit;
+        if (id == 0x80030024u) {
+            v->poweroff_prohibit = val[0] == 2 ? 1 : val[0] == 1 ? 0 : v->poweroff_prohibit;
+            if (val[0] == 3 && !v->off && v->auto_off_s) v->auto_off_at = v->c.cyc + (uint64_t)v->auto_off_s * VCAM_HZ;
+        }
         prop_store(v, id, val, (int)n);
         ret(v, 0); return; }
 
@@ -1109,7 +1141,7 @@ int vc_init(vcam *v, const cpu_timing *t)
             {0x80030011, 0}, {0x80030004, 100}, {0x80030005, 250}, {0x80030006, 17},
             {0x80000020, 0x81}, {0x80000005, 0x78}, {0x80000006, 0x30}, {0x80000007, 0x48},
             {0x8000000d, 0}, {0x80000000, 2}, {0x80000003, 0}, {0x0202000b, 2},
-            {0x80010001, 0}, {0x02040000, 4},
+            {0x80010001, 0}, {0x80010002, 0xFFFFFFFFu}, {0x02040000, 4},
         };
         size_t k;
         for (k = 0; k < sizeof p0 / sizeof *p0; k++) prop_store(v, p0[k].id, &p0[k].val, 4);
@@ -1235,7 +1267,8 @@ int vc_screenshot(vcam *v, const char *path)
     if (vr + 86400 > VCAM_RAM_BYTES) return -1;
     for (i = 0; i < 16; i++) {
         uint32_t w = v->pal_latched[i];
-        double Y = (w >> 16) & 255, U = (int8_t)(w >> 8), V = (int8_t)w;
+        /* Canon's own black is 16 and its white 235, as in video */
+        double Y = (((w >> 16) & 255) - 16) * 255.0 / 219.0, U = (int8_t)(w >> 8) * 255.0 / 224.0, V = (int8_t)w * 255.0 / 224.0;
         rgb[i][0] = (uint8_t)clip8(Y + 1.402 * V);
         rgb[i][1] = (uint8_t)clip8(Y - 0.344 * U - 0.714 * V);
         rgb[i][2] = (uint8_t)clip8(Y + 1.772 * U);

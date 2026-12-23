@@ -49,10 +49,10 @@
         AT      unknown_gui_function,   0xFFB167C0
         AT      bindGUISwitchCBR,       0xFF814618
 
+        AT      BmpDDev_take,           0xFFB09E84
+        AT      BmpDDev_give,           0xFFB09EA8
+
         AT      prop_register_slave,    0xFFAB3B88
         AT      prop_cleanup,           0xFFAB3CD4
         AT      prop_request_change,    0xFFAB3D44
 
-        AT      read_bootflag,          0xFFFF8AE0
-        AT      write_bootflag,         0xFFFF89F0
-        AT      write_card_bootflag,    0xFFFF4074

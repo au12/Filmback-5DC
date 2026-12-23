@@ -1,0 +1,19 @@
+# Honey 200: the film from the drugstore, holidays and birthdays.
+# Leans towards Kodak Gold 200.
+NAME       Honey 200
+DESC       Warm and golden, for sunny days
+WB         DAYLIGHT
+ACCENT     246 178 36
+CONTRAST   102
+CURVE      0 5  32 34  64 64  128 133  192 202  255 250
+CURVE_R    0 0  64 68  128 136  192 200  255 255
+CURVE_B    0 8  64 58  128 117  192 178  255 238
+SAT        110
+HUE_SAT    106 104  92  96  96 100
+HUE_ROT      3  -4 -13  -8  -8   0
+HUE_LUM    102 103  98  98  96 100
+SPLIT_SH     4   1  -5
+SPLIT_HI     3   1  -5
+GRAIN      22
+GRAIN_SIZE 34
+SHARP      32

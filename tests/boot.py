@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""boot.py - does Filmback start Canon's firmware exactly as it should?
+
+boot-2012.txt is what Magic Lantern's 2012 build for the EOS 5D, the one that
+people have used for years, does from its first instruction to the moment
+Canon's first task ends: every register write and every call into Canon's
+ROM, with its arguments, recorded in the virtual 5D. Filmback must do the
+same, in the same order. The only differences allowed are addresses of its
+own and of things on its stack.
+
+Also checked: which places in Canon's ROM the programs know at all.
+
+GPL-2.0-or-later. Part of Filmback.
+"""
+import os
+import re
+import struct
+import subprocess
+
+from rig import HERE, OUT, Card, Checks, run
+
+check = Checks("boot")
+
+want = [l.split() for l in open(os.path.join(HERE, "boot-2012.txt"))]
+c = Card({"AUTOEXEC.BIN": os.path.join(OUT, "AUTOEXEC.BIN")})
+trace = os.path.join(OUT, "boot.trace")
+r = run(c, "wait 1000", "--quiet", "--boot-trace", trace)
+got = [l.split() for l in open(trace)]
+# before Canon's sequence begins: one more pass over the cache, by address
+got = [g for g in got if g[:2] != ["cp15", "c7,c14,1"]]
+check(not r.crashed, "it starts", r.why)
+check(len(got) == len(want), "the same number of steps", f"{len(got)} instead of {len(want)}")
+OWN = range(0x980000, 0xA00000)
+STACK = range(0x103F00, 0x104000)               # the first task's, in the virtual 5D
+for i, (g, w) in enumerate(zip(got, want)):
+    same = len(g) == len(w)
+    for a, b in zip(g, w):
+        if a == b:
+            continue
+        x = int(a, 16) if re.fullmatch(r"[0-9A-F]{8}", a) else 0
+        y = int(b, 16) if re.fullmatch(r"[0-9A-F]{8}", b) else 0
+        same = same and ((b.startswith("(") and x in OWN) or (x in STACK and y in STACK))
+    check(same, f"step {i + 1}", f"{' '.join(g)} instead of {' '.join(w)}")
+
+# ---- which places in Canon's ROM do the programs know?
+src = os.path.join(HERE, "..", "boot")
+known = {int(a, 16): n for n, a in re.findall(r"^\s+AT\s+(\w+),\s*0x([0-9A-F]+)", open(os.path.join(src, "canon.S")).read(), re.M)}
+start = open(os.path.join(src, "start.S")).read()
+known.update({int(a, 16): "start-up" for a in re.findall(r"0x(FF[0-9A-F]{6})", start)})
+known.update({int(a, 16): "version check" for a in re.findall(r"\{0x(FF[0-9A-F]{6})", open(os.path.join(src, "starter.c")).read())})
+# what must never be in there: writing the start-up switch, and changing it
+# through Canon's firmware
+FORBIDDEN = {0xFFFF89F0: "write_bootflag", 0xFFFF8AE0: "read_bootflag", 0xFFFF4074: "write_card_bootflag",
+             0xFF8B7E18: "EnableBootDisk", 0xFF8B7E30: "DisableBootDisk"}
+# the engine (fb_...) calls nothing of Canon's, and pictures of letters can look like anything
+DATA = re.compile(r"^fb_|look_|neutral|crc|marks")
+for elf in ("starter.elf", "filmback.elf"):
+    text = subprocess.run(["arm-none-eabi-objdump", "-d", os.path.join(OUT, elf)], capture_output=True, text=True, check=True).stdout
+    name, words, seen = "", 0, set()
+    for line in text.splitlines():
+        m = re.match(r"^[0-9a-f]+ <(.+)>:", line)
+        if m:
+            name = m.group(1)
+            continue
+        m = re.match(r"^\s+[0-9a-f]+:\s+([0-9a-f]{8})\s+", line)
+        if not m or DATA.search(name):
+            continue
+        w = int(m.group(1), 16)
+        words += 1
+        if w in FORBIDDEN:
+            check(False, f"{elf} knows {FORBIDDEN[w]}", name)
+        # code words can look like anything; only constants are of interest
+        if ".word" in line and 0xFF800000 <= w < 0xFFFE0000:
+            seen.add(w)
+            check(w in known, f"{elf}: 0x{w:08X} in {name} is a known place")
+    data = open(os.path.join(OUT, elf), "rb").read()
+    for bad, what in FORBIDDEN.items():
+        check(struct.pack("<I", bad) not in data, f"{elf} does not contain the address of {what}")
+    check(words > 500 and len(seen) > 20, f"{elf} was really looked at", f"{words} words, {len(seen)} places")
+check.done()

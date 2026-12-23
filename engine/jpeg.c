@@ -67,7 +67,7 @@ void fb_quant_init(fb_block *b, const uint8_t base[64], int quality, int sharp, 
  * Turns an 8 x 8 piece of the picture into its coarse and fine parts and
  * divides each by its step.
  *
- * Down the columns first, two at a time: a word holds two neighbours, and
+ * Down the columns first, two at a time: a word holds two neighbors, and
  * adding two words adds both. After the first pass a value is 4 sqrt(2)
  * times what it stands for, which uses all 16 bits there are.
  */

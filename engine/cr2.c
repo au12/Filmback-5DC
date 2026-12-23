@@ -147,7 +147,7 @@ int fb_cr2_parse(const fb_io *io, uint8_t *buf, uint32_t uncached, fb_raw *r)
         r->slice0 = (uint16_t)u16(p + 2); r->slice1 = (uint16_t)u16(p + 4);
     } else return f.err ? f.err : FB_E_LAYOUT;
 
-    /* size and crop, colour balance */
+    /* size and crop, color balance */
     r->width = (uint16_t)(r->slice0 + r->slice1);
     if (maker && find(&f, maker, 0xE0, &t) && t.count >= 9) {
         uint32_t w, h, x0, y0, x1, y1;
@@ -160,14 +160,15 @@ int fb_cr2_parse(const fb_io *io, uint8_t *buf, uint32_t uncached, fb_raw *r)
     }
     if (maker && find(&f, maker, 0x4001, &t) && t.count > 100 && t.type == 3) {
         uint32_t at = t.count == 582 ? 25 : t.count == 653 ? 34 : 63;
-        p = get(&f, t.at, 200);
+        p = get(&f, t.at, FB_MIN(t.count * 2, 240u));
         if (!f.err) {
             for (i = 0; i < 4; i++) r->wb[i] = (uint16_t)u16(p + 2 * (at + i));
-            /* The daylight preset sits further on, with its colour
-             * temperature after it: that tells whether this is it. */
-            if (at == 63) {
-                uint32_t k = u16(p + 2 * 82);
-                if (k > 4800 && k < 5600) for (i = 0; i < 4; i++) r->wb_day[i] = (uint16_t)u16(p + 2 * (78 + i));
+            /* The camera's presets sit further on, each with its color
+             * temperature after it: daylight's tells whether this is it. */
+            if (at == 63 && t.count >= 120 && u16(p + 2 * 82) > 4800 && u16(p + 2 * 82) < 5600) {
+                static const uint8_t set[6] = { 78, 83, 88, 93, 98, 108 };
+                int k;
+                for (k = 0; k < 6; k++) for (i = 0; i < 4; i++) r->wb_set[k][i] = (uint16_t)u16(p + 2 * (set[k] + i));
             }
         }
     }

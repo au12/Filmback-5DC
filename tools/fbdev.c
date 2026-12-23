@@ -3,7 +3,7 @@
  * in the camera, on files.
  *
  *     fbdev FILM.film IN.CR2 OUT.JPG [--ev 0.3] [--auto] [--quality 92]
- *           [--wb camera|film|daylight] [--no-grain] [--no-glow] [--seed N]
+ *           [--wb camera|film] [--no-grain] [--no-glow] [--seed N]
  *     fbdev --info IN.CR2
  *     fbdev --check FILM.film ...
  *
@@ -49,10 +49,10 @@ static int load(const char *path, fb_film *film)
 int main(int argc, char **argv)
 {
     static fb_tables tab; static fb_film film; fb_work w; fb_opts o; fb_result r; files f = { 0, 0 };
-    fb_io io; int i, rc; clock_t c; struct timespec a, b;
+    fb_io io; int i, rc; clock_t c; struct timespec a, b; const char *proof_to = NULL;
     memset(&io, 0, sizeof io);
     io.ctx = &f; io.start = start; io.finish = finish; io.tick = tick;
-    memset(&o, 0, sizeof o); o.quality = 92; o.wb = 1; o.software = "Filmback";
+    memset(&o, 0, sizeof o); o.quality = 92; o.software = "Filmback";
 
     if (argc >= 3 && !strcmp(argv[1], "--check")) {
         for (rc = 0, i = 2; i < argc; i++) {
@@ -77,11 +77,15 @@ int main(int argc, char **argv)
         if (!strcmp(argv[i], "--ev")) o.ev = (int16_t)(atof(n) * 100), i++;
         else if (!strcmp(argv[i], "--quality")) o.quality = (uint8_t)atoi(n), i++;
         else if (!strcmp(argv[i], "--seed")) o.seed = (uint32_t)atoi(n), i++;
-        else if (!strcmp(argv[i], "--wb")) o.wb = (uint8_t)(n[0] == 'f' ? 0 : n[0] == 'd' ? 2 : 1), i++;
+        else if (!strcmp(argv[i], "--wb")) o.wb = n[0] == 'f', i++;
         else if (!strcmp(argv[i], "--auto")) o.auto_ev = 1;
         else if (!strcmp(argv[i], "--no-grain")) o.no_grain = 1;
         else if (!strcmp(argv[i], "--no-glow")) o.no_glow = 1;
         else if (!strcmp(argv[i], "--note")) o.note = n, i++;
+        else if (!strcmp(argv[i], "--proof")) {         /* the small copy the camera's screen gets, as a .pgm */
+            proof_to = n; i++;
+            o.proof = malloc(240 * 160 * 3 / 2); o.proof_w = 240; o.proof_h = 160;
+        }
         else { fprintf(stderr, "fbdev: unknown option %s\n", argv[i]); return 2; }
     }
     if (load(argv[1], &film)) return 1;
@@ -89,11 +93,19 @@ int main(int argc, char **argv)
     f.in = fopen(argv[2], "rb"); f.out = fopen(argv[3], "wb+");
     if (!f.in || !f.out) { fprintf(stderr, "fbdev: cannot open the files\n"); return 1; }
     w.uncached = 0;
-    for (i = 0; i < FB_M_PARTS; i++) w.part[i] = aligned_alloc(32, (fb_need(i) + 31) & ~31u);
+    for (i = 0; i < FB_M_PARTS; i++) {
+        w.part[i] = aligned_alloc(32, (fb_need(i) + 31) & ~31u);
+        memset(w.part[i], 0xA7, fb_need(i));            /* as on the camera: it holds rubbish */
+    }
     c = clock(); clock_gettime(CLOCK_MONOTONIC, &a);
     rc = fb_develop(&w, &io, &tab, &o, &r);
     clock_gettime(CLOCK_MONOTONIC, &b); (void)c;
     fclose(f.out);
+    if (proof_to) {
+        FILE *g = fopen(proof_to, "wb");
+        if (g) { fprintf(g, "P5\n240 240\n255\n"); fwrite(o.proof, 1, 240 * 240, g); fclose(g); }
+        free(o.proof);
+    }
     printf("%s: %s, stage %d, %s, %.2f MB, black %d %d %d %d, ev %+.2f, check %08X, %.2f s\n", argv[3], fb_error(rc), r.stage, film.name,
            r.bytes / 1e6, r.black[0], r.black[1], r.black[2], r.black[3], r.ev / 100.0, r.check,
            (double)(b.tv_sec - a.tv_sec) + (double)(b.tv_nsec - a.tv_nsec) / 1e9);

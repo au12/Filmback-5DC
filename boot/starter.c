@@ -212,19 +212,15 @@ static void code_ready(uint32_t from, uint32_t to)
     __asm__ volatile ("mcr p15, 0, %0, c7, c5, 0" : : "r"(0));
 }
 
+/* The sign of a switch-off was found by watching, not from a manual: if the
+ * camera is still on some seconds later, it was something else. */
+static void really_off(void) { msleep(4000); going_off = 0; }
+
 /* --------------------------------------------------------- our one task */
 
-void starter(void)
+static void start_main(int hooked_at)
 {
-    fb_guard g; fb_main m; uint32_t c, was, size, a; int i, hooked_at;
-
-    msleep(200);
-    hook_buttons();
-    hooked_at = (int)tickGet();
-
-    bounce = AllocateMemory(PIECE + 64);
-    if (!bounce) return;
-    bounce = (uint8_t *)((((uint32_t)bounce + 31) & ~31u) | UNCACHED);
+    fb_guard g; fb_main m; uint32_t c, was, size, a; int i;
 
     /* the card can take a moment */
     for (i = 0; i < 50 && FIO_GetFileSize(MAIN_FILE, &size) && FIO_GetFileSize(PREVIOUS_FILE, &size); i++) msleep(100);
@@ -257,7 +253,8 @@ void starter(void)
 
     /* give a hand on the trash button time to be seen */
     while ((int)tickGet() - hooked_at < 60) msleep(20);
-    if (trash || going_off) return;
+    if (going_off) really_off();
+    if (trash) return;
 
     g.starting = c;
     if (!guard_write(&g)) return;       /* no way to tell if it fails: don't */
@@ -269,6 +266,19 @@ void starter(void)
     for (i = 0; i < 200 && !us.well && !going_off; i++) msleep(50);
     if (!us.well && !going_off) return; /* the next start will know */
     g.starting = 0;
-    if (g.failed == c) g.failed = 0;
+    if (us.well && g.failed == c) g.failed = 0;
     guard_write(&g);
+}
+
+void starter(void)
+{
+    void *lent; int hooked_at;
+    msleep(200);
+    hook_buttons();
+    hooked_at = (int)tickGet();
+    lent = AllocateMemory(PIECE + 64);
+    if (!lent) return;
+    bounce = (uint8_t *)((((uint32_t)lent + 31) & ~31u) | UNCACHED);
+    start_main(hooked_at);
+    FreeMemory(lent);
 }

@@ -1,0 +1,19 @@
+# Postcard 64: the colors of old travel magazines.
+# Leans towards Kodak Kodachrome 64.
+NAME       Postcard 64
+DESC       Rich reds, deep shadows, old magazines
+WB         DAYLIGHT
+ACCENT     228 88 40
+CONTRAST   112
+CURVE      0 2  32 22  64 52  128 127  192 205  255 252
+CURVE_R    0 0  64 67  128 134  192 199  255 255
+CURVE_B    0 6  64 66  128 122  192 181  255 240
+SAT        103
+HUE_SAT    110 102  80  92  98  98
+HUE_ROT     -3  -4 -10 -12  -8   0
+HUE_LUM     96 101  92  95  90  96
+SPLIT_SH     1   0   2
+SPLIT_HI     4   1  -5
+GRAIN      9
+GRAIN_SIZE 18
+SHARP      44

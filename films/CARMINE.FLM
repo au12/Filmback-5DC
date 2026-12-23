@@ -1,0 +1,19 @@
+# Carmine 100: crisp, fine and loud, for travel and color.
+# Leans towards Kodak Ektar 100.
+NAME       Carmine 100
+DESC       Crisp and vivid, strong reds
+WB         DAYLIGHT
+ACCENT     216 48 42
+CONTRAST   106
+CURVE      0 0  32 28  64 60  128 130  192 203  255 254
+CURVE_R    0 0  64 64  128 131  192 196  255 255
+CURVE_B    0 3  64 66  128 129  192 190  255 252
+SAT        116
+HUE_SAT    112 104  98 108 114 106
+HUE_ROT     -2  -3  -4  -5  -4   0
+HUE_LUM     98 101  97  97  93  98
+SPLIT_SH    -1   0   3
+SPLIT_HI     2   0  -2
+GRAIN      7
+GRAIN_SIZE 16
+SHARP      42

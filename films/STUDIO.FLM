@@ -1,0 +1,18 @@
+# Studio 100: a neutral slide. Clean whites, honest color, a little snap.
+# Leans towards Fujifilm Provia 100F and Kodak Ektachrome E100.
+NAME       Studio 100
+DESC       Clean, neutral slide with a little snap
+WB         DAYLIGHT
+ACCENT     84 158 214
+CONTRAST   106
+CURVE      0 0  32 26  64 59  128 131  192 205  255 255
+CURVE_B    0 2  64 67  128 131  192 194  255 255
+SAT        108
+HUE_SAT    102 100  98 104 106 102
+HUE_ROT      0   0   0  -2   0   0
+HUE_LUM    100 100  98  98  96 100
+SPLIT_SH    -1   0   3
+SPLIT_HI     0   0   1
+GRAIN      7
+GRAIN_SIZE 16
+SHARP      40
