@@ -63,7 +63,7 @@ this camera for fourteen years.
 | a raw is damaged | it is left out and counted; the others are developed |
 | you press the shutter button while it develops | the camera takes the photo. Developing waits |
 | the card is formatted in the camera | Filmback is gone from it. The camera is a plain 5D with that card |
-| `AUTOEXEC.BIN` is deleted but the card is still marked | the camera stays dark with that card. Take it out, and it starts |
+| `AUTOEXEC.BIN` is deleted or damaged but the card is still marked | the camera stays dark with that card. Take it out, and the battery for ten seconds, and it starts |
 
 The last one isn't a fault of Filmback's but how Canon's switch works. It
 looks worse than it is.
@@ -71,7 +71,7 @@ looks worse than it is.
 ## How the start works
 
 1. Canon's start-up code finds the switch on and the card marked. It loads
-   `AUTOEXEC.BIN`, the *starter*, 5 KB.
+   `AUTOEXEC.BIN`, the *starter*, 8 KB.
 2. The starter starts Canon's firmware the way Canon does, with half a megabyte
    of memory set aside. The instructions for this are those that Magic
    Lantern's build has used all these years; a test compares every step of the
@@ -86,7 +86,8 @@ looks worse than it is.
 
 Versions that have started well twice are kept as `PREVIOUS.BIN`.
 
-The starter is meant never to change. Updates replace the program only.
+Nothing checks the starter before it runs, so it is small, `prepare-card.sh`
+compares it after copying, and it changes as rarely as possible.
 
 ## What the tests look at
 

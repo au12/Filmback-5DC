@@ -56,7 +56,7 @@ Run in the camera the same way as the installer there, it marks the card.
 The card now holds:
 
 ```
-AUTOEXEC.BIN            the starter: 5 KB
+AUTOEXEC.BIN            the starter: 8 KB
 FILMBACK/FILMBACK.BIN   the program
 FILMBACK/FILMS/         the films
 ```
@@ -69,8 +69,7 @@ Filmback that does it. Magic Lantern's installer has done this on 5Ds since
 
 1. Get *Beta 4* for the 5D from
    [Magic Lantern's forum](https://www.magiclantern.fm/forum/index.php?topic=1010.0).
-   The first link there is dead. A moderator's note next to it has one that
-   works.
+   The first link there is dead. The moderator's note next to it has another.
 2. Put the card you just prepared back into the computer. From Magic Lantern's
    zip, copy **only** `5dc.111.ML_INSTALL.fir` to its top level. Leave the
    `autoexec.bin` alone: it has the same name as Filmback's and would replace
