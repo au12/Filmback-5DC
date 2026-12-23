@@ -22,7 +22,7 @@ static struct semaphore *bell;
 static volatile uint32_t asked;         /* a bit for each LAB_...         */
 
 static struct { void *block[FB_M_PARTS + 1]; fb_work work; fb_tables *tables; } bench;
-static char baked[16];                  /* which film is in the tables    */
+static char baked[FILE_NAME];                 /* which film is in the tables    */
 static card_files files;
 static fb_result result;
 static uint32_t held_ms, awake_at;
@@ -132,7 +132,7 @@ static int frame(const roll *r, uint32_t key, int number)
     for (i = 0; i < 2; i++) {           /* a read that fails gets a second chance */
         proof_rows = 0; lab.picture++; lab.row = 0; lab.exposure[0] = 0; lab.news++;
         rc = card_open(&files, raw, print) ? fb_develop(&bench.work, &io, bench.tables, &o, &result)
-           : files.raw[0] == -1 || files.raw[1] == -1 ? FB_E_READ : FB_E_WRITE;
+           : files.raw[0] == -1 ? FB_E_READ : FB_E_WRITE;
         card_close(&files);
         if (rc != FB_E_READ || lab.stop || going_off) break;
         msleep(500);
@@ -260,13 +260,15 @@ static int gather(void *ctx, const struct fio_file *f)
 
 static void empty(const char *folder)
 {
-    static char names[64][13]; char path[64]; int i;
+    static char names[64][13]; char path[64], last[13] = ""; int i;
     for (;;) {
         memset(names, 0, sizeof names);
         if (card_list(folder, gather, names) < 0 || !names[0][0] || going_off) return;
+        if (same(last, names[0])) { note("%s%s stays", folder, last); return; }
+        copy(last, names[0], 13);
         for (i = 0; names[i][0] && !going_off; i++) {
             put(path, sizeof path, "%s%s", folder, names[i]);
-            if (FIO_RemoveFile(path)) { note("%s stays", path); return; }
+            FIO_RemoveFile(path);
             lab.row++; lab.news++;
         }
     }

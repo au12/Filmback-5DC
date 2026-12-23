@@ -119,17 +119,27 @@ static uint8_t *bounce;                 /* what the card writes to, read past th
  * while the card is busy. */
 static int read_at(int h, uint32_t off, uint32_t n)
 {
-    uint32_t have = 0; int tries = 0;
+    uint32_t have = 0; int idle = 0;
     while (have < n) {
         int got;
         if (FIO_SeekFile(h, (int32_t)(off + have), 0) < 0) return 0;
         got = FIO_ReadFile(h, bounce + have, n - have);
         if (got < 0 || (uint32_t)got > n - have) return 0;
         have += (uint32_t)got;
-        if (have < n && ++tries > 40) return 0;
-        if (have < n) msleep(10);
+        if (got) { idle = 0; continue; }
+        if (++idle > 50) return 0;
+        msleep(10);
     }
     return 1;
+}
+
+/* A file's size; 0 if there is none. What the function returns has not been
+ * seen written down anywhere, so only the size it fills in counts. */
+static uint32_t size_of(const char *path)
+{
+    uint32_t n = ~0u;
+    FIO_GetFileSize(path, &n);
+    return n == ~0u ? 0 : n;
 }
 
 static uint32_t crc(uint32_t c, const uint8_t *p, uint32_t n)
@@ -145,8 +155,8 @@ static uint32_t crc(uint32_t c, const uint8_t *p, uint32_t n)
 /* Loads a main program into place. Returns its checksum, 0 if it is no good. */
 static uint32_t load(const char *path, fb_main *head)
 {
-    uint32_t size = 0, off, n, c = 0, i; int h; uint8_t *to = (uint8_t *)MAIN_AT;
-    if (FIO_GetFileSize(path, &size) || size <= sizeof *head || size > MAIN_END - MAIN_AT) return 0;
+    uint32_t size = size_of(path), off, n, c = 0, i; int h; uint8_t *to = (uint8_t *)MAIN_AT;
+    if (size <= sizeof *head || size > MAIN_END - MAIN_AT) return 0;
     h = FIO_OpenFile(path, 0);
     if (h == -1) return 0;
     for (off = 0; off < size; off += n) {
@@ -220,10 +230,10 @@ static void really_off(void) { msleep(4000); going_off = 0; }
 
 static void start_main(int hooked_at)
 {
-    fb_guard g; fb_main m; uint32_t c, was, size, a; int i;
+    fb_guard g; fb_main m; uint32_t c, was, a; int i;
 
     /* the card can take a moment */
-    for (i = 0; i < 50 && FIO_GetFileSize(MAIN_FILE, &size) && FIO_GetFileSize(PREVIOUS_FILE, &size); i++) msleep(100);
+    for (i = 0; i < 50 && !size_of(MAIN_FILE) && !size_of(PREVIOUS_FILE); i++) msleep(100);
     if (i == 50) return;
 
     guard_read(&g);

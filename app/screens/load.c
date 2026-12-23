@@ -11,15 +11,19 @@ static uint32_t loose_from;
 
 static const uint8_t lengths[] = { 12, 24, 36, 72, 0 };
 
+void push_text(int p, char *t, int room)
+{
+    int a = p < 0 ? -p : p; const char *sign = p > 0 ? "+" : S_MINUS;
+    if (!p) put(t, room, "As rated");
+    else if (a < 3) put(t, room, "%s%d/3 stop", sign, a);
+    else if (a % 3) put(t, room, "%s%d %d/3 stops", sign, a / 3, a % 3);
+    else put(t, room, "%s%d stop%s", sign, a / 3, a > 3 ? "s" : "");
+}
+
 static void value(char *t, int room, int item)
 {
     if (item == LENGTH) { if (st.set.length) put(t, room, "%d frames", st.set.length); else put(t, room, "No limit"); }
-    else if (item == PUSH) {
-        int p = st.set.push, a = p < 0 ? -p : p;
-        if (!p) put(t, room, "As rated");
-        else if (a % 3) put(t, room, "%s%s%d/3 stop", p > 0 ? "+" : S_MINUS, a >= 3 ? a >= 6 ? "2 " : "1 " : "", a % 3);
-        else put(t, room, "%s%d stop%s", p > 0 ? "+" : S_MINUS, a / 3, a > 3 ? "s" : "");
-    }
+    else if (item == PUSH) push_text(st.set.push, t, room);
     else if (older) put(t, room, "%d already here", loose);
     else put(t, room, "The next photo");
 }
@@ -65,7 +69,7 @@ static void load(void)
     roll r;
     memset(&r, 0, sizeof r);
     r.is = ROLL_LOADED; r.length = st.set.length; r.push = st.set.push;
-    copy(r.film, st.set.film, 13);
+    copy(r.film, st.set.film, FILE_NAME);
     r.from = older ? loose_from : photos ? photo[photos - 1] : 0;
     r.frames = (uint16_t)(older ? loose : 0);
     if (!roll_add(&r)) { note("too many rolls wait"); return; }

@@ -21,25 +21,28 @@ static struct semaphore *mine;          /* one small file at a time       */
 /* Reads n bytes at off. to: whole cache lines, read past the cache. */
 static int read_at(int h, uint32_t off, void *to, uint32_t n)
 {
-    uint32_t have = 0; int tries = 0;
+    uint32_t have = 0; int idle = 0;
     while (have < n) {
         int got;
         if (going_off || FIO_SeekFile(h, (int32_t)(off + have), 0) < 0) return -1;
         got = FIO_ReadFile(h, (uint8_t *)to + have, n - have);
         if (got < 0 || (uint32_t)got > n - have) return -1;
         have += (uint32_t)got;
-        if (have == n) break;
-        if (++tries > 40) return (int)have;
-        msleep(5 + tries);
+        if (got) { idle = 0; continue; }
+        if (++idle > 50) return (int)have;  /* that is all there is */
+        msleep(4 + idle);
     }
     return (int)have;
 }
 
 int card_size(const char *path)
 {
-    uint32_t n = 0;
-    if (going_off || FIO_GetFileSize(path, &n)) return -1;
-    return (int)n;
+    /* What the function returns has not been seen written down anywhere, so
+     * only the size it fills in counts. */
+    uint32_t n = ~0u;
+    if (going_off) return -1;
+    FIO_GetFileSize(path, &n);
+    return n > 0x7FFFFFFF ? -1 : (int)n;
 }
 
 int card_read(const char *path, void *to, uint32_t room)
@@ -119,7 +122,14 @@ int card_list(const char *folder, card_each fn, void *ctx)
     void *d; int n = 0;
     if (going_off) return -1;
     d = FIO_FindFirstEx(folder, &e.f);
-    if ((uint32_t)d < 0x1000) return -1;
+    if ((uint32_t)d < 0x10000) {        /* with the last slash, or without? */
+        char bare[64]; int k = len(folder);
+        copy(bare, folder, sizeof bare);
+        if (k < 2 || k >= (int)sizeof bare || bare[k - 1] != '/') return -1;
+        bare[k - 1] = 0;
+        d = FIO_FindFirstEx(bare, &e.f);
+        if ((uint32_t)d < 0x10000) return -1;
+    }
     do {
         n++;
         e.room[511] = 0;
@@ -148,7 +158,7 @@ static void carry_out(card_files *f, fb_job *j)
         static int last;
         int k = f->at[0] == j->off ? 0 : f->at[1] == j->off ? 1 : last ^ 1;
         last = k;
-        j->got = read_at(f->raw[k], j->off, b, j->len);
+        j->got = read_at(f->raw[f->raw[1] == -1 ? 0 : k], j->off, b, j->len);
         if (j->got > 0) f->at[k] = j->off + (uint32_t)j->got;
     } else {
         if (f->out_at != (int)j->off && FIO_SeekFile(f->print, (int32_t)j->off, 0) < 0) { j->got = -1; return; }
@@ -195,8 +205,8 @@ int card_open(card_files *f, const char *raw, const char *print)
     f->raw[0] = f->raw[1] = f->print = -1; f->at[0] = f->at[1] = 0; f->out_at = 0; f->waited = f->moved = 0;
     if (going_off) return 0;
     f->raw[0] = FIO_OpenFile(raw, 0);
-    f->raw[1] = FIO_OpenFile(raw, 0);
-    if (f->raw[0] == -1 || f->raw[1] == -1) return 0;
+    if (f->raw[0] == -1) return 0;
+    f->raw[1] = FIO_OpenFile(raw, 0);   /* if it won't open twice, one has to do */
     if (!print) return 1;
     f->print = FIO_CreateFile(print);
     return f->print != -1;

@@ -137,7 +137,7 @@ int main(int argc, char **argv)
     const char *boot = NULL, *prof = NULL, *plines = NULL, *logfile = "FILMBACK/LOG.TXT";
     char line[1024], def[512]; int i, quiet = 0;
     const char *card = NULL, *btrace = NULL; int trace = 0, kind = 0, gentle_cache = 0, kbs = 0, autooff = 0, review = 0, first = 0;
-    int partial = 0, seed = 0, other = 0;
+    int partial = 0, seed = 0, other = 0, odd = 0;
 
     for (i = 1; i < argc; i++) {
         const char *a = argv[i]; const char *n = i + 1 < argc ? argv[i + 1] : "";
@@ -159,6 +159,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--coherent")) gentle_cache = 1;
         else if (!strcmp(a, "--cut-partial")) partial = 1;
         else if (!strcmp(a, "--other-firmware")) other = 1;
+        else if (!strcmp(a, "--odd")) odd = 1;
         else if (!strcmp(a, "--trace")) trace = 1;
         else if (!strcmp(a, "--quiet")) quiet = 1;
         else { fprintf(stderr, "vcam: unknown option %s\n", a); return 2; }
@@ -166,7 +167,7 @@ int main(int argc, char **argv)
     if (!card) { fprintf(stderr, "vcam: --card DIR is needed\n"); return 2; }
     if (vc_init(&v, &t)) return 2;
     snprintf(v.card, sizeof v.card, "%s", card);
-    v.log = quiet ? NULL : stdout; v.trace = trace; v.cut_partial = partial; v.other_fw = other;
+    v.log = quiet ? NULL : stdout; v.trace = trace; v.cut_partial = partial; v.other_fw = other; v.odd = odd;
     if (kind) { v.short_reads = v.zero_reads = v.lazy_write = 0; }
     if (kind || gentle_cache) v.dma_invalidates = v.dma_cleans = 1;
     if (kbs) v.card_kbs = kbs;

@@ -1,8 +1,10 @@
 # Filmback for the EOS 5D.
 #
 #     make            the card (build/card), for the camera
-#     make test       everything that can be tested without a camera (six minutes)
-#     make host       only the computer programs: fbdev, vcam, the simulator
+#     make zip        the same with the installer, as it is published
+#     make test       everything that can be tested without a camera (eight minutes)
+#     make host       only the programs for the computer: fbdev and vcam
+#     make screens    takes the pictures in the documentation again
 #
 # Needs gcc, arm-none-eabi-gcc and python3; the tests also need numpy and
 # pillow. GPL-2.0-or-later.
@@ -22,7 +24,7 @@ LINK    := $(ARM)gcc -mcpu=arm946e-s -marm -nostdlib -Wl,--gc-sections
 ENGINE  := $(wildcard engine/*.c)
 ENGASM  := $(wildcard engine/arm/*.S)
 
-.PHONY: all card host test test-long clean
+.PHONY: all card zip host test test-long screens clean
 .SECONDARY:
 all: card
 
@@ -92,6 +94,15 @@ card: $(B)/AUTOEXEC.BIN $(B)/FILMBACK.BIN $(wildcard films/*)
 	cp films/*.FLM films/ORDER.TXT $(B)/card/FILMBACK/FILMS/
 	@echo "The card is in $(B)/card"
 
+NAME    := Filmback-5DC-$(VERSION)
+zip: card
+	rm -rf $(B)/$(NAME) $(B)/$(NAME).zip && mkdir -p $(B)/$(NAME)
+	cp -r $(B)/card $(B)/$(NAME)/card
+	cp install/READ-ME-FIRST.txt install/prepare-card.sh LICENSE $(B)/$(NAME)/
+	chmod +x $(B)/$(NAME)/prepare-card.sh
+	cd $(B) && find $(NAME) -type f | sort | zip -q -X $(NAME).zip -@
+	@echo "$(B)/$(NAME).zip"
+
 # stand-ins for the main program, to test the starter with
 STUBS := $(foreach b,good slow crash hang never,$(foreach v,1 2,$(B)/$(b)$(v).BIN))
 $(STUBS): $(B)/%.BIN: tests/stub.c app/app.ld tools/pack.py boot/starter.h $(B)/obj/boot/canon.o | $(B)/obj/stub/
@@ -116,6 +127,7 @@ TESTERS := $(B)/vcam $(B)/fbdev $(B)/fbdev-san $(B)/armbench $(B)/armtest $(B)/a
 export FB_OUT := $(abspath $(B))
 
 test: card $(TESTERS)
+	$(PY) tests/install.py
 	$(PY) tests/boot.py
 	$(PY) tests/starter.py
 	$(PY) tests/engine.py
@@ -126,6 +138,10 @@ test: card $(TESTERS)
 test-long: test
 	FB_FUZZ=2000 $(PY) tests/engine.py
 	$(PY) tests/trouble.py 1
+
+# the pictures in docs/, out of the virtual camera and the engine
+screens: card host
+	$(PY) tools/screens.py
 
 clean:
 	rm -rf $(B)

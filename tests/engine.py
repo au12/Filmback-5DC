@@ -5,7 +5,7 @@
   2. whole frames: the ARM build with assembly, the one without, and the
      computer's version must make the same picture, dot for dot
   3. what the numbers say: a gray card stays gray, brightness lands where it
-     should, more exposure makes brighter prints
+     should, more exposure makes brighter prints, grain is even
   4. damaged raws and recipes, under the address and overflow checkers
 
 GPL-2.0-or-later. Part of Filmback.
@@ -81,6 +81,32 @@ check(abs(gray(0.0625, "--ev", 1).mean() - mid.mean()) < 1.5, "one stop up is on
 check(abs(gray(0.25, "--ev", -1).mean() - mid.mean()) < 1.5, "one stop down is one stop down")
 warm = gray(0.125, gains=(1.3, 1.0, 2.6))
 check(abs(warm - warm.mean()).max() < 1.5, "lamp light is balanced away", warm)
+
+# grain must look like dust, not like cloth: the same across as down, and
+# without a rhythm
+for film in FILMS:
+    name = os.path.basename(film)
+    data, _ = mkraw.make_cr2(np.full((432, 640, 3), .125, np.float32), 50, seed=9, small_preview=True)
+    open(tmp("g.cr2"), "wb").write(data)
+    with_, without = [], []
+    for out, more in ((with_, []), (without, ["--no-grain"])):
+        sh(tool("fbdev"), film, tmp("g.cr2"), tmp("g.jpg"), "--quality", 98, *more)
+        out.append(picture(open(tmp("g.jpg"), "rb").read()).astype(float).mean(2)[24:408, 32:608])
+    g = with_[0] - without[0]
+    if b"GRAIN " not in open(film, "rb").read():
+        check(abs(g).max() < 1, f"{name}: no grain where the recipe has none")
+        continue
+    g -= g.mean()
+    f = np.fft.fft2(g)
+    c = np.fft.ifft2(abs(f) ** 2).real
+    c /= c[0, 0]
+    down, across = c[1:17, 0], c[0, 1:17]
+    check(abs(down - across).max() < .12, f"{name}: the grain is the same across as down", np.round([down[:6], across[:6]], 2))
+    check(abs(c[5:200, 0]).max() < .12 and abs(c[0, 5:300]).max() < .12, f"{name}: the grain has no rhythm",
+          np.round([abs(c[5:200, 0]).max(), abs(c[0, 5:300]).max()], 2))
+    rows, cols = abs(np.diff(g, axis=0)).mean(1), abs(np.diff(g, axis=1)).mean(0)
+    check(rows.max() < rows.mean() * 1.9 and cols.max() < cols.mean() * 1.9, f"{name}: no seams in the grain",
+          np.round([rows.max() / rows.mean(), cols.max() / cols.mean()], 2))
 mkraw.set_size(*keep)
 
 # ---- 4

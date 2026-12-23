@@ -47,7 +47,7 @@ int      FIO_WriteFile(int h, const void *buf, uint32_t n);
 int      FIO_SeekFile(int h, int32_t off, int whence);
 int      FIO_CloseFile(int h);
 int      FIO_RemoveFile(const char *path);
-int      FIO_GetFileSize(const char *path, uint32_t *size);     /* 0: it exists */
+int      FIO_GetFileSize(const char *path, uint32_t *size);     /* leaves size alone if there is no such file */
 int      FIO_CreateDirectory(const char *path);
 struct fio_file { uint16_t mode, pad; uint32_t size, time; char name[32]; uint8_t more[64]; };
 void    *FIO_FindFirstEx(const char *path, struct fio_file *f); /* a small number: nothing there */
@@ -82,9 +82,6 @@ void     BmpDDev_give(void);
 #define PALETTE_COPY(i) MEM(0x00029380u + 12u * (i) + 8u)  /* Canon's own idea of it */
 #define PALETTE_REG(i)  MEM(0xC0F14080u + 4u * (i))
 #define PALETTE_LATCH   MEM(0xC0F14078u)
-#define IN_PLAYBACK   MEM(0x000027D8u)
-#define IN_ERASE      MEM(0x00003D50u)
-#define IN_MENU       MEM(0x00004C48u)
 
 #define LED_BLUE      MEM(0xC02200F0u)
 #define LED_CARD      MEM(0xC02200A0u)

@@ -456,8 +456,7 @@ fb_tile_render_arm:
         .unreq  fb
 
         /* ---- brightness. Two groups of four at a time, one four rows below
-         *      the other, so that they can share a piece of grain: the lower
-         *      one takes it away where the upper one adds it. */
+         *      the other. */
 sh      .req r0
 nz      .req r2
 yp      .req r3
@@ -496,13 +495,15 @@ n1      .req r7
         str     r8, [yp], #4
         ldr     r9, [sh, #76]
         add     r11, r11, r10, lsl #16
-        str     r11, [yp, #28]
         ldr     r10, [gp, #140]
+        str     r11, [yp, #28]
+        ldr     n0, [nz, #1020]
         ldr     r11, [gp, #176]
+        ldr     n1, [nz, #1276]
         add     r10, r10, r9
-        sub     r10, r10, n0
+        add     r10, r10, n0
         add     r11, r11, r9
-        sub     r11, r11, n1
+        add     r11, r11, n1
         and     r8, mask, r10, lsl #1
         and     r9, mask, r10, lsr #15
         ldrsh   r8, [tone, r8]

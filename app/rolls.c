@@ -118,10 +118,8 @@ void rolls_look(void)
     }
     if (going_off) return;              /* half a look is worse than none */
     in_order(photo, photos);
-    for (i = jpeg_only = 0; i < jpegs; i++) {
-        int k = photo_after(jpeg[i]);
-        if (!k || photo[k - 1] != jpeg[i]) jpeg_only++;
-    }
+    /* JPEGs after the last raw: the camera isn't saving raws any more */
+    for (i = jpeg_only = 0; i < jpegs; i++) jpeg_only += !photos || jpeg[i] > photo[photos - 1];
     if (settle()) state_save();
     looks++;
     if (looks == 1 || st.set.detail) note("%d raws in %d folders, %d ms", photos, folders, (int)(now() - t));

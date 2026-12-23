@@ -47,6 +47,7 @@ int   put(char *out, int room, const char *f, ...) __attribute__((format(printf,
 int   put_list(char *out, int room, const char *f, va_list ap);
 int   len(const char *s);
 int   same(const char *a, const char *b);
+int   compare(const char *a, const char *b);      /* by the alphabet, whatever the case: <0, 0, >0 */
 void  copy(char *to, const char *s, int room);
 uint32_t crc32(const void *p, uint32_t n);
 void  cli_and(volatile uint32_t *v, uint32_t mask);     /* with interrupts off for a moment */
@@ -74,12 +75,13 @@ void  card_close(card_files *f);
 void  card_start(void);
 
 /* ---- state.c */
+#define FILE_NAME 25                    /* of a film: up to 24 letters    */
 enum { ROLL_LOADED = 1, ROLL_WAITING, ROLL_DONE };
 typedef struct {
     uint16_t number;                    /* 0: this slot is empty          */
     uint8_t  is, length;                /* ROLL_...; frames, 0: no limit  */
     int8_t   push;                      /* thirds of a stop               */
-    char     film[13];                  /* file name of its recipe        */
+    char     film[FILE_NAME];           /* file name of its recipe        */
     uint16_t frames, prints, failed;
     uint32_t from, to;                  /* photos after from, up to and with to; see rolls.c */
     uint32_t done;                      /* developed up to here           */
@@ -97,10 +99,10 @@ typedef struct {
     uint8_t no_blink;                   /* 1: no light when a roll is full */
     uint8_t length;                     /* the last roll's                */
     int8_t  push;
-    char    film[13];
+    char    film[FILE_NAME];
     uint8_t detail;                     /* 1: a detailed log              */
     uint8_t seen;                       /* 1: the welcome has been read   */
-    uint8_t spare[40];
+    uint8_t spare[28];
 } settings;
 
 typedef struct {
@@ -122,7 +124,7 @@ int   rolls_that_are(int is);           /* how many                       */
 extern uint32_t photo[PHOTOS];          /* every raw on the card, in order */
 extern int      photos;
 extern volatile int looks;              /* how often the card has been read */
-extern int      jpeg_only;              /* photos on the loaded roll that have no raw */
+extern int      jpeg_only;              /* photos after the newest raw that are JPEG only */
 void  rolls_look(void);                 /* reads the card's folders       */
 int   photo_after(uint32_t key);        /* index of the first one after   */
 void  photo_path(uint32_t key, char *out);          /* A:/DCIM/100EOS5D/IMG_0001.CR2 */
@@ -133,7 +135,7 @@ int   photos_loose(uint32_t *from);     /* raws that are on no roll       */
 
 /* ---- films.c */
 #define FILMS 40
-typedef struct { char file[13]; char name[FB_NAME_MAX], desc[FB_DESC_MAX]; uint8_t accent[3], contrast, color, grain, glow, bw; } film_card;
+typedef struct { char file[FILE_NAME]; char name[FB_NAME_MAX], desc[FB_DESC_MAX]; uint8_t accent[3], contrast, color, grain, glow, bw; } film_card;
 extern film_card film[FILMS];
 extern int films;
 void  films_load(void);
@@ -221,5 +223,6 @@ int   ui_dial(int clicks);
 extern const screen home, shelf, load_film, darkroom, rolls_list, prints, setup, help, welcome;
 extern int  shelf_for;                  /* the number of the roll that gets the film, or 0: a new one */
 extern int  prints_of;                  /* the number of the roll to look at */
+void  push_text(int push, char *t, int room);       /* +1 1/3 stops */
 
 #endif

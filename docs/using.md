@@ -1,0 +1,104 @@
+# Using Filmback
+
+Load a film. Take photos. Develop the roll. That's all there is to it; the
+rest of this page is detail.
+
+## Buttons
+
+| Button | While taking photos | In Filmback |
+|---|---|---|
+| Trash | opens Filmback | closes it |
+| MENU | opens Filmback too (can be changed) | one step back; from the first screen, Canon's menu |
+| Either dial, joystick | Canon's | choose |
+| SET | Canon's | do it |
+| INFO | Canon's | help |
+| PLAY | Canon's playback | Canon's playback |
+| Shutter, half pressed | | closes Filmback: the camera is ready at once |
+
+Whenever Canon shows something itself, such as playback, its menu or the photo
+you just took, all buttons are Canon's. So trash still erases in playback.
+
+## Load a film
+
+*Film* opens the shelf. Turn the dial through the films, press SET, choose:
+
+- **Length:** 12, 24, 36 or 72 frames, or no limit.
+- **Push or pull:** the whole roll lighter or darker, up to two stops either
+  way, in thirds.
+- **Starts with:** only there if the card holds raws that are on no roll yet.
+  They can go on this one.
+
+Choosing *Film* while a roll is in the camera changes that roll's film. The
+photos don't mind: they are raws, and no film has touched them yet.
+
+## Shoot
+
+Set Canon's *Quality* to RAW (or RAW + JPEG) and take photos as always.
+**Nothing of Filmback runs while you do.** It works out later which photos
+belong to which roll, from the files on the card.
+
+When a roll is full, a new one with the same film begins by itself. The blue
+light blinks a few times to tell you. Nothing is ever refused, and no frame is
+lost at the end of a roll.
+
+If the camera saves JPEG only, the first screen says so. There is nothing to
+develop in a JPEG.
+
+## Develop
+
+*Develop* takes the film out and develops it, along with every other roll that
+waits. Prints appear one after the other under the safelight.
+
+- Leave the camera on. It won't fall asleep while it develops.
+- **Half-press the shutter button at any time to take a photo.** Developing
+  waits in the middle of the frame and goes on when you open Filmback again.
+- SET stops it. Finished prints stay; Develop goes on later where it stopped.
+- If the battery runs out, you lose the frame it was working on and nothing
+  else.
+
+How long it takes is in [How it works](how-it-works.md#speed).
+
+## Where the prints are
+
+In `DCIM/ROLL0001`, `DCIM/ROLL0002` and so on, with the same numbers as the
+raws: `IMG_0042.CR2` becomes `IMG_0042.JPG`. They are ordinary JPEGs, 4368 x
+2912, with the shooting data in them, and the film, roll and frame in the
+description.
+
+Canon's playback doesn't look into those folders. Look at the prints in *Rolls*
+→ *Look at the prints* instead. Or set *Prints go* to *Beside the raws*, if you
+want them where the camera's own JPEGs would be. A JPEG that the camera made
+is never replaced.
+
+## Rolls
+
+*Rolls* lists them all, the newest first. SET on one:
+
+- **Look at the prints**
+- **Print it again on another film.** This makes a second roll out of the same
+  photos. The first one's prints stay.
+- **Delete its prints.** It asks first. The raws stay, always.
+- **Change its film**, **Take it out** (without developing it now)
+
+## Settings
+
+| Setting | |
+|---|---|
+| Prints | *Finest*, 2 to 4 MB each, or *Smaller files*, a third less. Hard to tell apart |
+| White balance | *The camera's*: as the camera was set. *The film's*: daylight film under a lamp turns orange, as it used to |
+| Even out brightness | Lifts dark photos and calms bright ones, frame by frame, the way a photo lab would. Off: every frame as exposed |
+| Grain, Glow around lights | Without them, if you like the colors but not that |
+| Prints go | In a folder for each roll, or beside the raws |
+| Light when a roll is full | The blue light |
+| MENU opens | Filmback, or Canon's menu as before |
+| Detailed log | For finding faults |
+| Help and faults | How it works, a report, a copy of the camera's ROM |
+
+Each setting is saved as you change it. They live on the card, not in the
+camera.
+
+## Leaving Filmback out
+
+- **Once:** tap the trash button a few times right after switching on.
+- **With another card:** any card without Filmback starts a plain 5D.
+- **For good:** [Getting rid of it](install.md#getting-rid-of-it).

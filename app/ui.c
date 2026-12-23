@@ -46,9 +46,9 @@ int ui_button(struct event *e)
     if (p < 0 || p > B_DOWN) return 0;                      /* not a button   */
 
     if (!ui_open) {
-        /* Canon's own places keep their buttons: erasing in playback, and
-         * right after a photo while it is being shown. */
-        if (IN_PLAYBACK || IN_MENU || IN_ERASE || DISPLAY_IS_ON) return 0;
+        /* While Canon shows something, the buttons are Canon's: erasing in
+         * playback, or right after a photo. */
+        if (DISPLAY_IS_ON) return 0;
         if (want == OPEN) return p == B_TRASH || p == B_MENU;
         if (p == B_TRASH || (p == B_MENU && !st.set.menu_is_canon)) {
             want = OPEN; key_out = key_in;
@@ -62,7 +62,7 @@ int ui_button(struct event *e)
     if (now() - alive > 6000) { ui_open = 0; return 0; }
     if (!DISPLAY_IS_ON) return 0;
 
-    if (p == B_PLAY) return 0;                              /* playback always works */
+    if (p == B_PLAY) { ui_open = 0; give_semaphore(wake); return 0; }       /* playback always works */
     if (p == B_TRASH) { want = LEAVE; give_semaphore(wake); return 1; }
     if (p < COUNT(k)) return post(k[p]);
     if (p == B_UP || p == B_UP_LEFT || p == B_UP_RIGHT) return post(K_UP);
@@ -178,8 +178,9 @@ static void ui_task(void)
         }
 
         w = want; want = NOTHING;
-        if (ui_open && (!DISPLAY_IS_ON || IN_PLAYBACK)) { closed(); continue; }
+        if (ui_open && !DISPLAY_IS_ON) closed();
         if (!ui_open) {
+            lab.hold = 1;
             key_out = key_in;
             if (w == OPEN) open();
             else blink_if_full();

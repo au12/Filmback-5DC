@@ -13,6 +13,14 @@ int same(const char *a, const char *b)
     return *a == *b;
 }
 
+static int up(int c) { return c >= 'a' && c <= 'z' ? c - 32 : c; }
+
+int compare(const char *a, const char *b)
+{
+    while (*a && up(*a) == up(*b)) { a++; b++; }
+    return up(*a) - up(*b);
+}
+
 void copy(char *to, const char *s, int room)
 {
     int i;

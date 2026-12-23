@@ -89,15 +89,14 @@ void fb_tile_green_c(fb_tile *t, const uint16_t *raw, int half)
 #define B_STEP ((int)sizeof(fb_node) * FB_NODES)
 #define R_STEP ((int)sizeof(fb_node))
 
-/* grain: the tile's piece of the film's grain, two samples to a word. The
- * lower four rows use the upper four's again, turned inside out. */
+/* grain: the tile's piece of the film's grain, two samples to a word. */
 void fb_tile_render_c(fb_tile *t, const uint32_t *grain)
 {
     int x, y, i;
 
     for (y = 0; y < 4; y++) for (x = 0; x < 8; x++) {
         const uint32_t *p = t->chroma + y * 10 + x, *g = t->green + y * 18 + x;
-        const uint32_t *n = grain + (y & 1) * FB_GRAIN_DIM + x;
+        const uint32_t *n = grain + y * FB_GRAIN_DIM + x;
         uint32_t *o = (uint32_t *)(void *)t->y + 16 * y + x;
         uint32_t z, two, eg, er, eb, cc, w; int32_t cs, m = 0; int f[3], step[3];
         const uint8_t *at;
@@ -145,9 +144,9 @@ void fb_tile_render_c(fb_tile *t, const uint32_t *grain)
         /* brightness: green, plus how much this color differs from a gray
          * of the same green, plus grain, through the film's tones */
         z = (uint32_t)((cs >> 5) + m) * 0x10001u;
-        w = g[0] + z + (y & 2 ? 0 - n[0] : n[0]);
+        w = g[0] + z + n[0];
         o[0] = ((uint32_t)t->tone[w >> 16] << 16) + (uint32_t)t->tone[w & 0xFFFF];
-        w = g[9] + z + (y & 2 ? 0 - n[FB_GRAIN_DIM / 2] : n[FB_GRAIN_DIM / 2]);
+        w = g[9] + z + n[FB_GRAIN_DIM / 2];
         o[8] = ((uint32_t)t->tone[w >> 16] << 16) + (uint32_t)t->tone[w & 0xFFFF];
     }
 }

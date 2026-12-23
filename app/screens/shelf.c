@@ -57,9 +57,9 @@ static void key(int k)
     else if (k == K_BACK || k == K_LEFT) ui_back();
     else if ((k == K_SET || k == K_RIGHT) && films) {
         roll r;
-        copy(st.set.film, film[at].file, 13);
+        copy(st.set.film, film[at].file, FILE_NAME);
         if (shelf_for && roll_get(shelf_for, &r)) {     /* the same roll on another film */
-            copy(r.film, film[at].file, 13);
+            copy(r.film, film[at].file, FILE_NAME);
             roll_put(&r); state_save();
             ui_back();
         } else ui_go(&load_film);

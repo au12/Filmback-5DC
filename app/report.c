@@ -107,7 +107,7 @@ void report_save(void)
     say("  started %s; starter version %d; %d s ago", how[MIN(boot->how, 2)], (int)boot->version, (int)(now() / 1000));
     if (boot->how) say("  LOOK HERE: the start before this one did not finish");
     if (!films) say("  LOOK HERE: no films in FILMBACK/FILMS");
-    if (jpeg_only) say("  LOOK HERE: %d photos on this roll have no raw; the camera is set to JPEG", jpeg_only);
+    if (jpeg_only) say("  LOOK HERE: the last %d photos have no raw; the camera is set to JPEG", jpeg_only);
     if (lab.ended) say("  LOOK HERE: the last developing ended with: %s", fb_error(lab.ended));
     say("  %d raws on the card, %d films, %d frames waiting", photos, films, lab_waiting());
     if (roll_get(0, &r)) say("  loaded: roll %d, %s, %d of %d frames", r.number, r.film, r.frames, r.length);

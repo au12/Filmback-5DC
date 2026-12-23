@@ -107,6 +107,7 @@ typedef struct vcam {
     int      fail_open, fail_write;      /* the Nth from now fails          */
     int      cut_at_op;                  /* pull the battery at this card op*/
     int      cut_partial;                /* files keep what was written     */
+    int      odd;                        /* where nobody knows what a function returns, the other possible answer */
     uint32_t rng;
 
     /* Canon's side of the screen */

@@ -304,6 +304,7 @@ static void fio_open(vcam *v, int create)
     if (card_op(v)) return;
     if (!card_ok(v) || map_path(v, cam, path, sizeof path)) goto out;
     if (v->fail_open && !--v->fail_open) { vc_note(v, "open refused: %s", cam); goto out; }
+    if (v->odd) for (i = 0; i < VC_MAX_FILES; i++) if (v->f[i].used && !strcmp(v->f[i].path, path)) goto out;   /* only once at a time */
     for (i = 0; i < VC_MAX_FILES; i++) if (!v->f[i].used) break;
     if (i == VC_MAX_FILES) { died(v, "too many open files (%s)", cam); goto out; }
     memset(&v->f[i], 0, sizeof v->f[i]);
@@ -421,7 +422,7 @@ static void fio_find_first(vcam *v)
     if (card_op(v)) return;
     for (i = 0; i < 8; i++) if (!g_find[i].used) break;
     if (i == 8) { died(v, "directory searches left open"); return; }
-    if (card_ok(v) && !map_path(v, cam, path, sizeof path)) {
+    if (card_ok(v) && !map_path(v, cam, path, sizeof path) && !(v->odd && cam[0] && cam[strlen(cam) - 1] == '/')) {
         g_find[i].d = opendir(path);
         if (g_find[i].d) {
             snprintf(g_find[i].dir, sizeof g_find[i].dir, "%s", path);
@@ -1005,6 +1006,7 @@ void vc_hle(vcam *v, uint32_t pc)
         if (card_op(v)) return;
         R(0) = 0xFFFFFFFFu;
         if (card_ok(v) && !map_path(v, s, path, sizeof path) && !unlink(path)) R(0) = 0;
+        if (v->odd) R(0) = !R(0);
         if (v->trace) vc_note(v, "remove %s -> %d", s, (int)R(0));
         block(v, T_SLEEP, io_cycles(v, 2048)); return; }
     case 0xFFAE5B54u: fio_read(v); return;
@@ -1035,13 +1037,14 @@ void vc_hle(vcam *v, uint32_t pc)
                 if (v->f[i].used && v->f[i].wr && !strcmp(v->f[i].path, path)) n = 0;
             cpu_poke32(&v->c, out, (uint32_t)n); R(0) = 0;
         }
+        if (v->odd) R(0) = !R(0);
         block(v, T_SLEEP, io_cycles(v, 512)); return; }
     case 0xFFAE5D7Cu: {
         char path[512]; gets_cam(v, R(0), s, sizeof s);
         settle_all(v);
         if (card_op(v)) return;
         R(0) = 0xFFFFFFFFu;
-        if (card_ok(v) && !map_path(v, s, path, sizeof path) && (!mkdir(path, 0777) || errno == EEXIST)) R(0) = 0;
+        if (card_ok(v) && !map_path(v, s, path, sizeof path) && (!mkdir(path, 0777) || (errno == EEXIST && !v->odd))) R(0) = 0;
         block(v, T_SLEEP, io_cycles(v, 8192)); return; }
     case 0xFFAE5F8Cu: fio_find_first(v); return;
     case 0xFFAE6018u: fio_find_next(v); return;

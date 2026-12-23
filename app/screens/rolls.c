@@ -58,12 +58,14 @@ static void draw(void)
     if (!n) d_wrap(24, 76, 660, F_BODY, MIST, "No rolls yet. Load a film and take some photos in raw.", 3);
     for (i = 0; i < n; i++) {
         const roll *r = &st.r[i]; int f = film_find(r->film);
-        put(a, sizeof a, "%d   %s", r->number, f >= 0 ? film[f].name : r->film);
         if (r->is == ROLL_DONE) put(b, sizeof b, "%d prints", r->prints);
         else if (r->is == ROLL_WAITING) put(b, sizeof b, "%d to develop", MAX(r->frames - r->prints - r->failed, 0));
         else if (r->length) put(b, sizeof b, "%d of %d", r->frames, r->length);
         else put(b, sizeof b, "%d frames", r->frames);
-        list_row(&l, i, a, b, r->is == ROLL_DONE ? GRAY : r->is == ROLL_WAITING ? AMBER : GREEN);
+        if (!list_row(&l, i, "", b, r->is == ROLL_DONE ? GRAY : r->is == ROLL_WAITING ? AMBER : GREEN)) continue;
+        put(a, sizeof a, "%d", r->number);
+        d_right(80, LIST_Y + (i - l.top) * LIST_STEP + 18, F_BODY, GRAY, a);
+        d_text(98, LIST_Y + (i - l.top) * LIST_STEP + 18, F_BODY, i == l.at ? WHITE : MIST, f >= 0 ? film[f].name : r->film);
     }
     d_text(24, 226, F_SMALL, GRAY, "SET shows what you can do with a roll.");
 }

@@ -19,10 +19,10 @@ static int each(void *ctx, const struct fio_file *f)
 {
     int n = len(f->name), i;
     (void)ctx;
-    if ((f->mode & 0x10) || n < 5 || n > 12 || films == FILMS) return 1;
-    if (memcmp(f->name + n - 4, ".FLM", 4) && memcmp(f->name + n - 3, ".FS", 3)) return 1;
-    for (i = 0; i < films; i++) if (same(film[i].file, f->name)) return 1;
-    copy(film[films].file, f->name, 13);
+    if ((f->mode & 0x10) || n < 5 || n >= FILE_NAME || f->name[0] == '.' || films == FILMS) return 1;
+    if (compare(f->name + n - 4, ".FLM") && compare(f->name + n - 3, ".FS")) return 1;
+    for (i = 0; i < films; i++) if (!compare(film[i].file, f->name)) return 1;
+    copy(film[films].file, f->name, FILE_NAME);
     film[films].name[0] = 0;
     films++;
     return 1;
@@ -69,25 +69,21 @@ void films_load(void)
 
     /* by name ... */
     for (i = 1; i < films; i++)
-        for (k = i; k > 0; k--) {
-            const char *a = film[k - 1].file, *b = film[k].file; char t[13];
-            while (*a && *a == *b) { a++; b++; }
-            if (*a <= *b) break;
-            memcpy(t, film[k].file, 13); memcpy(film[k].file, film[k - 1].file, 13); memcpy(film[k - 1].file, t, 13);
+        for (k = i; k > 0 && compare(film[k - 1].file, film[k].file) > 0; k--) {
+            char t[FILE_NAME];
+            memcpy(t, film[k].file, FILE_NAME); memcpy(film[k].file, film[k - 1].file, FILE_NAME); memcpy(film[k - 1].file, t, FILE_NAME);
         }
     /* ... but first the ones in ORDER.TXT */
     n = card_read(FOLDER "ORDER.TXT", text, sizeof text - 1);
     for (i = 0; i < n; ) {
-        char want[13]; int m = 0;
-        for (; i < n && text[i] != '\n'; i++) {
-            char ch = text[i];
-            if (ch >= 'a' && ch <= 'z') ch = (char)(ch - 32);
-            if (ch > ' ' && m < 12) want[m++] = ch;
-        }
+        char want[FILE_NAME]; int m = 0;
+        for (; i < n && text[i] != '\n'; i++) if ((text[i] > ' ' || (m && text[i] == ' ')) && m < FILE_NAME - 1) want[m++] = text[i];
+        while (m && want[m - 1] == ' ') m--;
         i++; want[m] = 0;
-        for (k = placed; m && k < films; k++) if (same(film[k].file, want)) {
-            for (; k > placed; k--) memcpy(film[k].file, film[k - 1].file, 13);
-            memcpy(film[placed++].file, want, 13);
+        for (k = placed; m && k < films; k++) if (!compare(film[k].file, want)) {
+            memcpy(want, film[k].file, FILE_NAME);
+            for (; k > placed; k--) memcpy(film[k].file, film[k - 1].file, FILE_NAME);
+            memcpy(film[placed++].file, want, FILE_NAME);
             break;
         }
     }
@@ -96,7 +92,7 @@ void films_load(void)
         int line = 0, rc = film_read(film[i].file, &f, &line);
         if (rc) {
             note("%s left out: %s, line %d", film[i].file, fb_error(rc), line);
-            for (k = i; k < films - 1; k++) memcpy(film[k].file, film[k + 1].file, 13);
+            for (k = i; k < films - 1; k++) memcpy(film[k].file, film[k + 1].file, FILE_NAME);
             films--;
             continue;
         }
@@ -112,6 +108,6 @@ void films_load(void)
 int film_find(const char *file)
 {
     int i;
-    for (i = 0; i < films; i++) if (same(film[i].file, file)) return i;
+    for (i = 0; i < films; i++) if (!compare(film[i].file, file)) return i;
     return -1;
 }

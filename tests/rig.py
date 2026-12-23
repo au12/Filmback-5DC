@@ -157,8 +157,8 @@ class State:
         self.settings = d[:66]
         self.rolls = []
         self.proven = struct.unpack_from("<I", d, 68)[0] if d else 0
-        for at in range(72, len(d), 40):
-            r = dict(zip(self.FIELDS, struct.unpack_from("<HBBb13sHHHIIII", d, at)))
+        for at in range(72, len(d), 52):
+            r = dict(zip(self.FIELDS, struct.unpack_from("<HBBb25sHHHIIII", d, at)))
             r["film"] = r["film"].split(b"\0")[0].decode()
             if r["number"]:
                 self.rolls.append(r)

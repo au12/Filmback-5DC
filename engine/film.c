@@ -2,7 +2,7 @@
  * film.c - reads a film recipe.
  *
  * A recipe is a text file: one KEY and its values a line, # for comments.
- * Filmback's own films (.film) and Soup Engine's (.fs) use the same words,
+ * Filmback's own films (.FLM) and Soup Engine's (.fs) use the same words,
  * so either kind can be dropped on the card. docs/films.md lists the keys.
  *
  * GPL-2.0-or-later. Part of Filmback.

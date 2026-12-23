@@ -51,7 +51,7 @@ static void draw(void)
     }
     put(t, sizeof t, "DCIM/ROLL%04d", r.number);
     d_text(24, 206, F_BODY, MIST, t);
-    d_text(24, 226, F_SMALL, GRAY, "Dial: next print. This is a small copy; the file has all 12.7 megapixels.");
+    d_text(24, 226, F_SMALL, GRAY, "The dial turns to the next. The file itself has all 12.7 megapixels.");
 }
 
 static void key(int k)

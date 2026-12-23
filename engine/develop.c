@@ -43,7 +43,7 @@ typedef struct {
     fb_huff   huff;
     uint16_t  chan[3][4096];            /* raw sample -> working scale    */
     uint32_t  gline[MAX_MCU * 16], cline[MAX_MCU * 16], spare[32];
-    uint32_t  no_grain[FB_GRAIN_DIM / 2 * 4];
+    uint32_t  no_grain[FB_GRAIN_DIM / 2 * 8];
     int16_t   dcs[2][MAX_MCU * 2], dcc[2][MAX_MCU];
     uint16_t  glow_edge[2][MAX_MCU + 1];
     uint16_t  glow[GLOW_W * GLOW_H];
@@ -251,33 +251,52 @@ static void glow_tile(piece *t, const fb_tables *f, int a, int b, int c, int d)
     }
 }
 
+/* One finished row, and the ones up to the next if the picture has fewer
+ * pieces than the copy has rows. */
+static void view_out(uint8_t *q, uint32_t *sum, int w, int rows)
+{
+    int x;
+    for (x = 0; x < w; x++) {
+        uint32_t n = sum[x] >> 16, t = sum[x] & 0xFFFF;
+        q[x] = n ? (uint8_t)FB_MIN(t / (n * 8), 255u) : x ? q[x - 1] : 0;
+        sum[x] = 0;
+    }
+    for (; rows > 1; rows--, q += w) memcpy(q + w, q, (size_t)w);
+}
+
 /* Adds a row of pieces to a small copy. */
 static void view_row(const work *k, view *v, int my, int cols, int rows)
 {
-    int half, x, c, w = v->w, h = v->h;
+    int half, x, c, w = v->w, h = v->h, ty, next;
     for (half = 0; half < 2; half++) {
-        int by = my * 2 + half, ty = by * h / (rows * 2);
+        int by = my * 2 + half;
+        ty = by * h / (rows * 2); next = (by + 1) * h / (rows * 2);
         for (x = 0; x < cols * 2; x++) v->sum[x * w / (cols * 2)] += (uint32_t)(k->dcs[half][x] * k->ql.q[0] + 1024) + 0x10000u;
-        if ((by + 1) * h / (rows * 2) == ty) continue;
-        for (x = 0; x < w; x++) {
-            uint32_t n = v->sum[x] >> 16, t = v->sum[x] & 0xFFFF;
-            v->y[ty * w + x] = (uint8_t)FB_MIN(t / (n ? n * 8 : 8), 255u);
-            v->sum[x] = 0;
-        }
+        if (next > ty) view_out(v->y + ty * w, v->sum, w, next - ty);
     }
-    {
-        int ty = my * (h / 2) / rows;
-        for (c = 0; c < 2; c++) {
-            uint8_t *q = v->c[c] + ty * (w / 2);
-            for (x = 0; x < cols; x++) v->sumc[c][x * (w / 2) / cols] += (uint32_t)(k->dcc[c][x] * k->qc.q[0] + 1024) + 0x10000u;
-            if ((my + 1) * (h / 2) / rows == ty) continue;
-            for (x = 0; x < w / 2; x++) {
-                uint32_t n = v->sumc[c][x] >> 16, t = v->sumc[c][x] & 0xFFFF;
-                q[x] = (uint8_t)FB_MIN(t / (n ? n * 8 : 8), 255u);
-                v->sumc[c][x] = 0;
-            }
-        }
+    w /= 2; h /= 2;
+    ty = my * h / rows; next = (my + 1) * h / rows;
+    for (c = 0; c < 2; c++) {
+        for (x = 0; x < cols; x++) v->sumc[c][x * w / cols] += (uint32_t)(k->dcc[c][x] * k->qc.q[0] + 1024) + 0x10000u;
+        if (next > ty) view_out(v->c[c] + ty * w, v->sumc[c], w, next - ty);
     }
+}
+
+/* --------------------------------------------------------------- grain */
+
+static uint32_t mixed(uint32_t x) { x *= 2654435761u; x ^= x >> 15; x *= 0x85EBCA6Bu; return x ^ x >> 13; }
+
+/* The piece of the film's grain for one tile, 16 across and 8 down. There
+ * are 128 x 128 dots of it. The picture is laid with patches about as big,
+ * each from a random place in there, and with ragged edges: straight ones
+ * could show in a plain sky. */
+static const uint32_t *grain_at(const fb_tables *t, uint32_t across, uint32_t down, uint32_t seed)
+{
+    uint32_t salt = seed * 2246822519u;
+    uint32_t y = (down + (mixed(across + salt) & 7)) >> 4;
+    uint32_t x = (across + (mixed(y - salt) & 7) + (mixed(down ^ salt) & 3)) >> 3;
+    uint32_t q = mixed(y * 1024 + x + salt);
+    return t->grain + ((q + down * 8) & 127) * (FB_GRAIN_DIM / 2) + (((q >> 7) + across) & 7) * 8;
 }
 
 /* ------------------------------------------------- the packed raw data */
@@ -503,19 +522,10 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
                 tl->gline = mx < 0 ? k->spare : k->gline + mx * 16;
                 tl->cline = mx < 0 ? k->spare + 16 : k->cline + mx * 16;
                 for (up = 0; up < 2; up++) {
-                    const uint32_t *g = k->no_grain;
                     fb_tile_green(tl, at + up * 8 * FB_STRIDE, up);
                     if (mx < 0 || my < 0) continue;
                     tl->y = pc->y + up * 128; tl->c = pc->c + up * 64;
-                    if (grain) {
-                        /* Eight tiles side by side share one unbroken strip
-                         * of the grain, from a random place in it. */
-                        uint32_t strip = (uint32_t)(my * 2 + up) * 2654435761u + o->seed * 2246822519u;
-                        uint32_t n = (uint32_t)mx + (strip >> 29), q = (strip + (n >> 3)) * 2654435761u;
-                        q ^= q >> 15; q *= 0x85EBCA6Bu; q ^= q >> 13;
-                        g = t->grain + (q & 127) * (FB_GRAIN_DIM / 2) + ((n + (q >> 7)) & 7) * 8;
-                    }
-                    fb_tile_render(tl, g);
+                    fb_tile_render(tl, grain ? grain_at(t, (uint32_t)mx, (uint32_t)(my * 2 + up), o->seed) : k->no_grain);
                 }
                 if (glow && mx >= 0 && my >= 0) {
                     const uint16_t *a = k->glow_edge[0] + mx, *b = k->glow_edge[1] + mx;

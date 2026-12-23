@@ -131,13 +131,19 @@ static const look_glyph *glyph(int font, int ch)
 
 int d_text(int x, int y, int font, int c, const char *s)
 {
-    int at = x * 4;
+    int at = x * 4; const char *start = s;
     for (; *s; s++) {
         const look_glyph *g = glyph(font, *s);
         stamp(look_bits + g->at, g->w, g->h, (at >> 2) + g->left, y - g->top, c);
         at += g->adv4;
     }
-    return (at + 3) >> 2;
+    at = (at + 3) >> 2;
+    if (x < 0 || at > W) {              /* a slip of ours: the tests look for this */
+        static const char *told;
+        if (told != start) note("text runs off the screen: %s", start);
+        told = start;
+    }
+    return at;
 }
 
 static int width_of(int font, const char *s, int n)

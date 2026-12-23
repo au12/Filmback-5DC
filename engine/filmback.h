@@ -63,7 +63,7 @@ typedef struct {
     uint8_t  bw;                    /* 1: black and white through bw_mix  */
 } fb_film;
 
-/* Reads recipe text: Filmback's own .film files and Soup Engine's .fs
+/* Reads recipe text: Filmback's own .FLM files and Soup Engine's .fs
  * files. Unknown keys are skipped. Returns FB_OK, or FB_E_RECIPE with the
  * line number in *bad_line. */
 int fb_film_parse(const char *text, uint32_t len, fb_film *f, int *bad_line);
@@ -87,7 +87,7 @@ typedef struct {
 typedef struct {
     uint32_t axis_d[FB_AXIS_N];         /* color difference / 4 -> node, below zero in the upper half */
     uint32_t axis_g[1024];              /* green level -> node            */
-    uint32_t grain[(FB_GRAIN_DIM + 4) * FB_GRAIN_DIM / 2];    /* in pairs; on a cache line */
+    uint32_t grain[(FB_GRAIN_DIM + 8) * FB_GRAIN_DIM / 2];    /* in pairs; on a cache line */
     fb_node  node[FB_NODES * FB_NODES * FB_NODES];    /* [G][B-G][R-G]    */
     int16_t  tone[FB_TONE_N];           /* print brightness x8, -1024=0   */
     int16_t  hal_y, hal_cb, hal_cr;     /* the glow's color              */

@@ -296,7 +296,7 @@ static void grain_tile(const fb_film *f, float slope, uint32_t *out)
     amp = (float)f->grain * 0.115f / FB_MAX(slope, 0.05f) / FB_MAX(sum, 1.0f);
     for (i = 0; i < D * D; i++) g[i] = (int16_t)FB_CLAMP(round_i((float)g[i] * amp), -127, 127);
     for (i = 0; i < D * D / 2; i++) out[i] = ((uint32_t)g[2 * i + 1] << 16) + (uint32_t)g[2 * i];
-    for (i = 0; i < 4 * D / 2; i++) out[D * D / 2 + i] = out[i];
+    for (i = 0; i < 8 * D / 2; i++) out[D * D / 2 + i] = out[i];
 }
 
 int fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], fb_tables *t)

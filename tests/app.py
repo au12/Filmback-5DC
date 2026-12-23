@@ -117,6 +117,20 @@ check(c.names("DCIM/ROLL0001") == [] and len(c.names("DCIM/ROLL0002")) == 5 and 
 r = go(c, OPEN + "press right 1\npress set\nwait 200\npress set\nwait 200\npress down 2\npress set\nwait 200\npress down\nwait 1500", "thinking better of it")
 check(len(c.names("DCIM/ROLL0002")) == 5, "one press deletes nothing")
 
+# ---------- where nobody knows what a Canon function returns: the other answer
+c = fresh_card()
+os.rename(c.path("FILMBACK/FILMS/" + HONEY), c.path("FILMBACK/FILMS/My golden film.flm"))
+c.put("FILMBACK/FILMS/ORDER.TXT", b"mint400.flm\r\nMY GOLDEN FILM.FLM\r\n")
+r = go(c, load_film(2, 36, True), "odd answers: loading a film", "--odd")
+s = State(c)
+check(len(s.rolls) == 1 and s.rolls[0]["film"] == "ALPINE50.FLM", "odd answers: ORDER.TXT leaves the rest by name", s.rolls)
+r = go(c, OPEN + "press set\nwait 200\npress wheel-up 1\npress set\nwait 300\n" + CLOSE, "a film with a long name", "--odd")
+r = go(c, shots(3) + "wait 1000\n" + OPEN + "press set\n" + wait_for_prints("ROLL0001", "IMG_0003"), "odd answers: a roll", "--odd")
+s = State(c).roll(1)
+check(s["is_"] == 3 and s["prints"] == 3, "odd answers: a roll is developed all the same", s)
+r = go(c, OPEN + "press right 1\npress set\nwait 200\npress set\nwait 200\npress down 2\npress set\nwait 200\npress set\nwait 2500", "odd answers: deleting prints", "--odd")
+check(c.names("DCIM/ROLL0001") == [], "odd answers: the prints can be deleted", c.names("DCIM/ROLL0001"))
+
 # --------------------------------------------------- which photo is where
 c = started(1, 12)
 go(c, shots(14) + "wait 1500\n" + OPEN + CLOSE, "fourteen frames on rolls of twelve")
@@ -154,12 +168,8 @@ go(c, OPEN + "press set\n" + wait_for_prints("ROLL0001", "IMG_0005"), "one erase
 check(len(c.names("DCIM/ROLL0001")) == 4 and State(c).roll(1)["is_"] == 3, "an erased photo is no trouble")
 
 c = started(1, 36)                      # RAW + JPEG, with the prints beside the raws
-st = bytearray(c.read("FILMBACK/STATE1.DAT"))
-for i in range(2):
-    shutil.copy(small(i), os.path.join(c.dir, "x.cr2"))
 canon_jpeg = b"\xff\xd8canon's own" + bytes(5000)
 open(os.path.join(OUT, "canon.jpg"), "wb").write(canon_jpeg)
-c.remove("x.cr2")
 go(c, OPEN + "press wheel-down 2\npress set\nwait 200\npress wheel-down 5\npress set\nwait 300\npress trash\nwait 500", "prints beside the raws")
 go(c, f"shoot {small(0)} {OUT}/canon.jpg\nwait 300\nshoot {small(1)}\nwait 1000\n" + OPEN + "press set\nuntil-file DCIM/100EOS5D/IMG_0002.JPG 60000\nwait 1500",
    "RAW + JPEG")
@@ -251,6 +261,36 @@ check(r.ours == 1 and State(c).roll(1)["is_"] == 2, "a full card stops the devel
 check(all(picture(c.read("DCIM/ROLL0001/" + x)) is not None for x in c.names("DCIM/ROLL0001")), "no half print is left on a full card", c.names("DCIM/ROLL0001"))
 go(c, OPEN + "press set\n" + wait_for_prints("ROLL0001", "IMG_0004"), "with room again")
 check(len(c.names("DCIM/ROLL0001")) == 4, "with room again the rest follows")
+
+# ------------------------------------------- every screen, every text on it
+REPORT = "press trash\nwait 600\npress trash\nwait 700\npress info\nwait 200\npress wheel-down\npress set\nwait 3000"
+
+
+def fits(card, script, what, *options):
+    """Filmback notes it when a text doesn't fit the screen."""
+    go(card, script + "\n" + REPORT, what, *options)
+    d = (card.read("FILMBACK/REPORT.TXT") or b"").decode("latin-1")
+    off = [x for x in d.splitlines() if "runs off" in x]
+    check("LOG" in d and not off, f"{what}: every text fits the screen", off)
+    card.remove("FILMBACK/REPORT.TXT")
+
+
+c = fresh_card()
+fits(c, OPEN + "press set\nwait 200\n" + "press wheel-down\nwait 60\n" * 14 + "press set\nwait 100\npress down\n" + "press right\nwait 60\n" * 5
+     + "press down\n" + "press right\nwait 60\n" * 12 + "press left 5\npress up 2\npress set\nwait 500", "the shelf and a new roll")
+fits(c, shots(3) + "wait 500\n" + OPEN + "press right 2\npress set\nwait 200\npress set\nwait 200\npress down 3\nwait 100\npress menu\nwait 100\npress menu\nwait 200\n"
+     "press right 1\npress set\n" + "wait 60\npress set\nwait 60\npress set\nwait 60\npress wheel-down\n" * 9 + "wait 100", "a loaded roll and the settings")
+fits(c, OPEN + "press info\nwait 200\npress wheel-down 2\nwait 100\npress wheel-up 2\npress set\n" + "wait 60\npress wheel-down\n" * 5, "the help", "--first-number", 4)
+fits(c, OPEN + "press set\nwait 700\npress set\nwait 200\npress wheel-down\n" + wait_for_prints("ROLL0001", "IMG_0003") + "wait 1000\npress set\nwait 200\n"
+     "press right 1\npress set\nwait 100\npress set\nwait 100\npress down 2\npress set\nwait 100\npress down\npress up 3\npress set\nwait 300\npress wheel-down 3\nwait 100",
+     "the darkroom, a developed roll and its prints", "--first-number", 4)
+c = fresh_card()
+go(c, OPEN + "press menu\nwait 200\n" + CLOSE + shots(1), "a raw before any film")
+fits(c, OPEN + "wait 200\npress set\nwait 200\npress set\nwait 100\npress up\nwait 100\npress right\nwait 100\npress set 2\nwait 300",
+     "photos that are on no roll", "--first-number", 2)
+c = started(1, 36)
+c.put("DCIM/100EOS5D/IMG_0001.JPG", canon_jpeg)
+fits(c, OPEN + "wait 300", "JPEG only", "--first-number", 2)
 
 # --------------------------------------------------------------- the tools
 c = started(1, 36)

@@ -11,9 +11,9 @@
 typedef struct { const char *name, *about; uint8_t *v; const char *how[3]; } item;
 
 static const item items[] = {
-    { "Prints", "Finest: about 5 MB each. Smaller: about 3 MB, hard to tell apart.", &st.set.quality, { "Finest", "Smaller files" } },
+    { "Prints", "About 3 MB a print, or about 2. Hard to tell apart.", &st.set.quality, { "Finest", "Smaller files" } },
     { "White balance", "The film" S_QUOTE "s: daylight film turns lamps orange, as it did.", &st.set.wb, { "The camera" S_QUOTE "s", "The film" S_QUOTE "s" } },
-    { "Even out brightness", "Lifts dark photos and calms bright ones, as a photo lab would.", &st.set.even, { "Off", "On" } },
+    { "Even out brightness", "Lifts dark photos, calms bright ones, as photo labs did.", &st.set.even, { "Off", "On" } },
     { "Grain", "", &st.set.no_grain, { "On", "Off" } },
     { "Glow around lights", "Only some films have it.", &st.set.no_glow, { "On", "Off" } },
     { "Prints go", "Beside the raws, Canon" S_QUOTE "s own playback can find them.", &st.set.beside, { "In a folder for each roll", "Beside the raws" } },

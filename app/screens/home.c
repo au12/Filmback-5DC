@@ -63,7 +63,7 @@ static void draw(void)
     if (have) {
         put(t, sizeof t, "ROLL %d", r.number);
         d_text(24, 22, F_SMALL, GRAY, t);
-        if (r.push) { put(t, sizeof t, "%s%d/3 stop", r.push > 0 ? "+" : S_MINUS, r.push > 0 ? r.push : -r.push); d_right(696, 22, F_SMALL, GRAY, t); }
+        if (r.push) { push_text(r.push, t, sizeof t); d_right(696, 22, F_SMALL, GRAY, t); }
         d_text(24, 52, F_TITLE, WHITE, i >= 0 ? film[i].name : r.film);
         if (i >= 0) d_text(24, 70, F_SMALL, MIST, film[i].desc);
     } else {
@@ -83,7 +83,7 @@ static void draw(void)
         else if (r.length) put(t, sizeof t, "Roll full, ready to develop");
         else put(t, sizeof t, r.frames == 1 ? "frame taken" : "frames taken");
         d_text(x, 157, F_BODY, WHITE, t);
-        if (jpeg_only) { d_text(x, 176, F_SMALL, AMBER, "The camera saves JPEG only. Set Quality to RAW."); }
+        if (jpeg_only) { d_text(x, 176, F_SMALL, AMBER, "JPEG only. Set Quality to RAW."); }
         else if (waiting) { put(t, sizeof t, waiting == 1 ? "1 more roll waits, %d frames" : "%d more rolls wait, %d frames", waiting == 1 ? ready - r.frames : waiting, ready - r.frames); d_text(x, 176, F_SMALL, MIST, t); }
     } else if (ready) {
         put(t, sizeof t, "%d", ready);
@@ -93,7 +93,7 @@ static void draw(void)
         put(t, sizeof t, "%d", loose);
         x = d_text(22, 178, F_BIG, WHITE, t);
         d_text(MAX(x + 26, 130), 157, F_BODY, WHITE, loose == 1 ? "raw on the card is on no roll" : "raws on the card are on no roll");
-        d_text(MAX(x + 26, 130), 176, F_SMALL, MIST, "Load a film to put them on one.");
+        d_text(MAX(x + 26, 130), 176, F_SMALL, MIST, loose == 1 ? "Load a film to put it on one." : "Load a film to put them on one.");
     }
     dock(191);
 }

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<title>Filmback</title>
+<rect x="0" y="0" width="512" height="512" fill="#18181B" rx="116"/>
+<rect x="226" y="134" width="198" height="104" fill="#F6F0E2"/>
+<rect x="240" y="144" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="240" y="215" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="272" y="144" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="272" y="215" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="304" y="144" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="304" y="215" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="336" y="144" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="336" y="215" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="368" y="144" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="368" y="215" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="400" y="144" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="400" y="215" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="226" y="278" width="134" height="104" fill="#F6F0E2"/>
+<rect x="240" y="288" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="240" y="359" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="272" y="288" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="272" y="359" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="304" y="288" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="304" y="359" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="336" y="288" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="336" y="359" width="16" height="13" fill="#18181B" rx="4"/>
+<rect x="144" y="78" width="56" height="40" fill="#D5D3CC" rx="9"/>
+<rect x="112" y="108" width="120" height="322" fill="#F5B126"/>
+<rect x="132" y="134" width="16" height="268" fill="#FFE0A0"/>
+<rect x="218" y="134" width="14" height="268" fill="#B97A0C"/>
+<rect x="100" y="104" width="144" height="30" fill="#D5D3CC" rx="8"/>
+<rect x="100" y="402" width="144" height="30" fill="#D5D3CC" rx="8"/>
+</svg>

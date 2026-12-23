@@ -33,10 +33,10 @@ static void sane(void)
     if (st.set.quality > 1) st.set.quality = 0;
     if (st.set.wb > 1) st.set.wb = 0;
     if (st.set.push < -9 || st.set.push > 9) st.set.push = 0;
-    st.set.film[12] = 0;
+    st.set.film[FILE_NAME - 1] = 0;
     for (i = k = 0; i < ROLLS; i++) {
         roll *r = &st.r[i];
-        r->film[12] = 0;
+        r->film[FILE_NAME - 1] = 0;
         if (!r->number || r->number > 9999 || r->is < ROLL_LOADED || r->is > ROLL_DONE) continue;
         if (r->push < -9 || r->push > 9) r->push = 0;
         if (k != i) st.r[k] = *r;
