@@ -86,6 +86,12 @@ battery
 access to the card, let the card be slow, and answer the way Canon's functions
 might where nobody knows (`--odd`).
 
+It is stricter than the real one. It stops the program at once when it writes
+over itself, or to any memory that isn't its own and isn't on the short list of
+Canon's in `may_write()`, reads or writes at an odd address, frees something
+twice, or touches the camera's flash. A real camera would carry on, and nobody
+would know.
+
 What it can't tell you is where it is wrong. It was built from other people's
 notes, and its speed from Soup Engine's times on a real camera. When a real 5D
 does something else, teach it to the virtual one first, then fix Filmback.

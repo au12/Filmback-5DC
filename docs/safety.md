@@ -14,16 +14,17 @@ the virtual camera gets wrong about the real one.
 
 | | |
 |---|---|
-| Canon's firmware | Never written. Filmback doesn't contain a function that could. |
+| Canon's firmware | Never written. Filmback doesn't know a function that could. |
 | Canon's settings memory | Never written. Filmback's own settings are a file on the card. |
 | The start-up switch | Not touched by Filmback. Magic Lantern's installer turns it on once, when you ask it to. |
 | Your raws | Opened for reading only. |
 | The camera's own JPEGs | Never replaced, never deleted. |
 | Everything else | Lives in memory, and is gone when you switch off. |
 
-There is one exception to "nothing that a 5D hasn't seen before": the setting
-*Stay awake to develop*. It sends the camera a message that is only known from
-later models. It is off until you turn it on.
+Everything Filmback asks of Canon's firmware, other programs have asked of real
+5Ds before. There is one exception, and it is off until you turn it on: *Stay
+awake to develop* sends the camera a message that is only known from later
+models.
 
 A bricked camera is one whose own firmware is damaged. For that, something has
 to write to it. The only programs in this story that write to the camera at
