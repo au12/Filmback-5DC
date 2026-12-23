@@ -1,0 +1,7 @@
+build/
+__pycache__/
+*.pyc
+# a copy of the camera's own firmware is Canon's, and can hold your name
+ROM*.BIN
+*.CR2
+*.cr2
