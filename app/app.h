@@ -38,6 +38,7 @@
 extern fb_starter *boot;
 extern volatile int going_off;          /* switched off, or falling asleep: leave the card alone */
 int   false_alarm(void);                /* 1: it wasn't, and going_off is 0 again */
+int   intact(void);                     /* 0: something has written over the program */
 extern volatile int new_photos;         /* taken since the last look at the card */
 extern volatile uint32_t last_photo;    /* now() of it                    */
 uint32_t now(void);                     /* milliseconds                   */
@@ -102,7 +103,10 @@ typedef struct {
     char    film[FILE_NAME];
     uint8_t detail;                     /* 1: a detailed log              */
     uint8_t seen;                       /* 1: the welcome has been read   */
-    uint8_t spare[28];
+    uint8_t awake;                      /* 1: no falling asleep while developing */
+    uint8_t at_work;                    /* a roll is being developed. Still 1 after a start: it was cut off */
+    uint8_t fault, fault_photo[4];      /* the last photo that couldn't be developed: why, and which */
+    uint8_t spare[21];
 } settings;
 
 typedef struct {

@@ -89,6 +89,12 @@ struct cpu {
     /* told of every write to a system register; may be NULL */
     void     (*cp15_w)(void *ctx, uint32_t crn, uint32_t crm, uint32_t op2, uint32_t v);
 
+    uint32_t keep_lo, keep_hi;           /* RAM that nobody may write to     */
+    /* Asked about every write unless it is NULL: 0 stops the program. When it
+     * says yes, it may leave the range that the yes is good for in may[]. */
+    int      (*may_write)(void *ctx, uint32_t a, uint32_t pc);
+    struct { uint32_t lo, n; } may[2];
+
     int      stop;
     char     fault[160];
 

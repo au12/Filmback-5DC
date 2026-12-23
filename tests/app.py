@@ -2,7 +2,8 @@
 """app.py - Filmback itself, used the way people use it, in the virtual 5D.
 
 Every check also looks at what must always hold: nothing crashes, nothing
-kept in the camera changes, no raw changes, and no memory stays taken.
+kept in the camera changes, no raw changes, and no memory stays taken. A write
+to memory that isn't Filmback's counts as a crash (vcam/canon.c, may_write).
 
 GPL-2.0-or-later. Part of Filmback.
 """
@@ -16,7 +17,7 @@ import numpy as np
 
 import photos
 from rig import (CARD, CLOSE, OPEN, OUT, PHOTOS, Card, Checks, State, fresh_card, hashes, key, load_film, picture, run,
-                 shots, small)
+                 shots, small, symbols)
 
 check = Checks("app")
 photos.make()
@@ -31,8 +32,10 @@ def go(card, script, what, *options, keep=True, tail="wait 300"):
     check(not r.crashed, f"{what}: no crash", r.why)
     check(r.nvram == 0 and r.flash == 0, f"{what}: nothing kept in the camera changed")
     check(r.unknown == 0, f"{what}: only known Canon functions are called")
+    check(r.stack >= 40, f"{what}: plenty of stack is left", r.stack)
     if keep:
         check(all(after.get(k) == v for k, v in before.items()), f"{what}: the raws are untouched")
+    check(len(r.at) == script.count("\nat ") and all(a == b for a, b in r.at), f"{what}: every step leads where it should", r.at)
     return r
 
 
@@ -200,8 +203,13 @@ r = go(c, shots(4) + "wait 500\n" + OPEN + "wait 200\nwait 100000\nshow late", "
 check(r.dead == 1, "left alone, the camera falls asleep as always")
 c = started(1, 36)
 go(c, "".join(f"shoot {PHOTOS}/full.cr2\nwait 200\n" for _ in range(3)), "three full-size shots")
-r = go(c, OPEN + "press set\n" + wait_for_prints("ROLL0001", "IMG_0003", 90000), "developing for longer than that", "--auto-off", 30)
-check(r.dead == 0 and len(c.names("DCIM/ROLL0001")) == 3, "but not while it develops")
+r = go(c, OPEN + "press set\n" + wait_for_prints("ROLL0001", "IMG_0003", 90000), "developing for longer than that", "--auto-off", 30, "--first-number", 4)
+n = len([x for x in c.names("DCIM/ROLL0001") if picture(c.read("DCIM/ROLL0001/" + x)) is not None])
+check(r.dead == 1 and 0 < n < 3 and State(c).settings[37] == 0 and State(c).settings[38] == 1, "while it develops as well, unless told otherwise", (n, State(c).settings[36:40]))
+go(c, OPEN + "wait 500\npress wheel-down 3\npress set\nwait 200\npress wheel-down 7\npress set\nwait 500\n" + CLOSE, "telling it otherwise", "--first-number", 4)
+check(State(c).settings[37] == 1, "staying awake is switched on")
+r = go(c, OPEN + "press set\n" + wait_for_prints("ROLL0001", "IMG_0003", 90000), "going on", "--auto-off", 20, "--first-number", 4)
+check(r.dead == 0 and len(c.names("DCIM/ROLL0001")) == 3 and State(c).settings[38] == 0, "now it stays awake, and the roll is finished", c.names("DCIM/ROLL0001"))
 p = picture(c.read("DCIM/ROLL0001/IMG_0001.JPG"))
 check(p is not None and p.shape == (2912, 4368, 3), "a print has all 12.7 megapixels")
 
@@ -219,6 +227,20 @@ r = go(c, OPEN + "press set\n" + wait_for_prints("ROLL0001", "IMG_0007"), "damag
 s = State(c).roll(1)
 check(s["is_"] == 3 and s["prints"] + s["failed"] == 7 and s["failed"] >= 4, "damaged raws are left out, the others are developed", s)
 check(picture(c.read("DCIM/ROLL0001/IMG_0007.JPG") or b"") is not None and picture(c.read("DCIM/ROLL0001/IMG_0001.JPG") or b"") is not None, "the good ones are fine")
+SAVE = OPEN + "press info\nwait 200\npress wheel-down\npress set\nwait 4000"
+go(c, SAVE, "a report the next day", "--first-number", 8)
+d = (c.read("FILMBACK/REPORT.TXT") or b"").decode("latin-1")
+top, _, rest = d.partition("ROLLS")
+check(f"roll 1: {s['failed']} frames could not be developed" in top and "the last photo with a fault was IMG_0006: not a Canon raw" in top,
+      "its summary says how many had a fault, and why the last one had", top)
+check("IMG_0002" in rest.partition("THE TIME BEFORE")[2], "and the log of the time before is in it", rest[-600:])
+
+# ------------------------------------------ something writes over the program
+c = started(1, 36)
+at = symbols()["look_bits"] + 4000
+r = go(c, f"poke {at:X} DEADBEEF\npress trash\nwait 600\npress trash\npress menu\nwait 500", "the program in memory is damaged")
+check(r.ours == 0 and r.menu == 1 and r.buttons == 2, "it is not opened, and the buttons are Canon's again", (r.ours, r.menu, r.buttons))
+r = go(c, OPEN + "at home", "and the next start")
 
 c = started(1, 36)
 go(c, shots(2), "two shots")
@@ -276,21 +298,30 @@ def fits(card, script, what, *options):
 
 
 c = fresh_card()
-fits(c, OPEN + "press set\nwait 200\n" + "press wheel-down\nwait 60\n" * 14 + "press set\nwait 100\npress down\n" + "press right\nwait 60\n" * 5
-     + "press down\n" + "press right\nwait 60\n" * 12 + "press left 5\npress up 2\npress set\nwait 500", "the shelf and a new roll")
-fits(c, shots(3) + "wait 500\n" + OPEN + "press right 2\npress set\nwait 200\npress set\nwait 200\npress down 3\nwait 100\npress menu\nwait 100\npress menu\nwait 200\n"
-     "press right 1\npress set\n" + "wait 60\npress set\nwait 60\npress set\nwait 60\npress wheel-down\n" * 9 + "wait 100", "a loaded roll and the settings")
-fits(c, OPEN + "press info\nwait 200\npress wheel-down 2\nwait 100\npress wheel-up 2\npress set\n" + "wait 60\npress wheel-down\n" * 5, "the help", "--first-number", 4)
-fits(c, OPEN + "press set\nwait 700\npress set\nwait 200\npress wheel-down\n" + wait_for_prints("ROLL0001", "IMG_0003") + "wait 1000\npress set\nwait 200\n"
-     "press right 1\npress set\nwait 100\npress set\nwait 100\npress down 2\npress set\nwait 100\npress down\npress up 3\npress set\nwait 300\npress wheel-down 3\nwait 100",
+fits(c, OPEN + "at welcome\npress set\nwait 200\nat shelf\n" + "press wheel-down\nwait 60\n" * 14 + "press set\nwait 100\nat load_film\npress down\n"
+     + "press right\nwait 60\n" * 5 + "press down\n" + "press right\nwait 60\n" * 12 + "press left 5\nat load_film\npress up 2\npress set\nwait 500\nat home",
+     "the shelf and a new roll")
+fits(c, shots(3) + "wait 500\n" + OPEN + "at home\npress right 2\npress set\nwait 200\nat rolls_list\npress set\nwait 200\npress down 3\nwait 100\n"
+     "press menu\nwait 100\nat rolls_list\npress menu\nwait 200\nat home\npress right 1\npress set\nwait 100\nat setup\n"
+     + "wait 60\npress set\nwait 60\npress set\nwait 60\npress wheel-down\n" * 10 + "wait 100\nat setup\npress set\nwait 100\nat help", "a loaded roll and the settings")
+fits(c, OPEN + "press info\nwait 200\nat help\npress wheel-down 2\nwait 100\npress wheel-up 2\npress set\n" + "wait 60\npress wheel-down\n" * 6 + "wait 100\nat help",
+     "the help", "--first-number", 4)
+fits(c, OPEN + "press set\nwait 700\nat darkroom\npress set\nwait 200\npress wheel-down\n" + wait_for_prints("ROLL0001", "IMG_0003") + "wait 1000\nat darkroom\n"
+     "press set\nwait 200\nat home\npress right 2\npress set\nwait 100\nat rolls_list\npress set\nwait 100\npress down 2\npress set\nwait 100\npress down\nwait 100\n"
+     "press up 2\nwait 100\npress set\nwait 300\nat prints\npress wheel-down 3\nwait 100\nat prints",
      "the darkroom, a developed roll and its prints", "--first-number", 4)
 c = fresh_card()
-go(c, OPEN + "press menu\nwait 200\n" + CLOSE + shots(1), "a raw before any film")
-fits(c, OPEN + "wait 200\npress set\nwait 200\npress set\nwait 100\npress up\nwait 100\npress right\nwait 100\npress set 2\nwait 300",
+go(c, OPEN + "press menu\nwait 200\nat home\n" + CLOSE + shots(1), "a raw before any film")
+fits(c, OPEN + "wait 200\nat home\npress set\nwait 200\npress set\nwait 100\nat load_film\npress up\nwait 100\npress right\nwait 100\npress set 2\nwait 300",
      "photos that are on no roll", "--first-number", 2)
 c = started(1, 36)
 c.put("DCIM/100EOS5D/IMG_0001.JPG", canon_jpeg)
-fits(c, OPEN + "wait 300", "JPEG only", "--first-number", 2)
+fits(c, OPEN + "wait 300\nat home", "JPEG only", "--first-number", 2)
+c = started(1, 36)
+go(c, shots(3) + "wait 500", "three shots")
+go(c, OPEN + "press set\nuntil-file DCIM/ROLL0001/IMG_0001.JPG 60000\nwait 300\noff", "switched off while developing", "--first-number", 4)
+fits(c, OPEN + "wait 300\nat home", "after that, the first screen", "--first-number", 4)
+check(State(c).settings[38] == 1, "it remembers that it was cut off")
 
 # --------------------------------------------------------------- the tools
 c = started(1, 36)

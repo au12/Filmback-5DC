@@ -57,7 +57,8 @@ typedef struct {                        /* the first 64 bytes of the main file *
     void   (*entry)(fb_starter *s);
     uint32_t bss, bss_end;
     char     version[24];
-    uint32_t unused[3];
+    uint32_t fixed_end;                 /* nothing before this ever changes; 0: unknown */
+    uint32_t unused[2];
 } fb_main;
 
 /* START.DAT: which version was being started, and which one is known to

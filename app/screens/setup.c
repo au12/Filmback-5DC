@@ -18,6 +18,7 @@ static const item items[] = {
     { "Glow around lights", "Only some films have it.", &st.set.no_glow, { "On", "Off" } },
     { "Prints go", "Beside the raws, Canon" S_QUOTE "s own playback can find them.", &st.set.beside, { "In a folder for each roll", "Beside the raws" } },
     { "Light when a roll is full", "The blue light blinks after the last frame.", &st.set.no_blink, { "On", "Off" } },
+    { "Stay awake to develop", "New on this camera, so off at first. See the help.", &st.set.awake, { "Off", "On" } },
     { "MENU opens", "From Filmback, MENU always goes on to Canon" S_QUOTE "s menu.", &st.set.menu_is_canon, { "Filmback", "Canon" S_QUOTE "s menu" } },
     { "Detailed log", "For finding faults. Writes to the card more often.", &st.set.detail, { "Off", "On" } },
 };

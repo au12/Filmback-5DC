@@ -49,7 +49,7 @@ static void draw(void)
             d_round(24, y, 672, 29, 6, ask ? RED : i == act ? ACCENT : COAL);
             d_text(44, y + 20, F_BODY, ask ? WHITE : i == act ? BLACK : MIST, ask ? "Really delete them? SET again: yes" : name[what[i]]);
         }
-        if (sure) d_text(24, 226, F_SMALL, GRAY, "The raws stay, so the roll can be printed again. Any other button: keep.");
+        if (sure) d_text(24, 226, F_SMALL, GRAY, "The raws stay in any case. Any other button keeps the prints.");
         return;
     }
     put(a, sizeof a, "%d raws on this card", photos);

@@ -118,6 +118,10 @@ static void draw(void)
 
 static void open(void)
 {
+    if (!intact()) {                    /* no telling what it would do: a plain 5D it is */
+        boot->button = NULL; boot->dial = NULL;
+        return;
+    }
     press_menu();
     if (!wait_for(1, 2000)) { note("the screen did not come on"); return; }
     lab.hold = 0;

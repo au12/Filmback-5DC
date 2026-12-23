@@ -8,8 +8,10 @@
 static const char *const pages[][2] = {
     { "Shoot", "Set the camera" S_QUOTE "s Quality to RAW and take photos as always. Nothing of Filmback runs while you do.\n"
       "Every raw taken after you load a film is a frame on that roll." },
-    { "Develop", "Develop turns the whole roll into full-size JPEGs, one after the other. It can run for a while: leave this screen on.\n"
+    { "Develop", "Develop turns the whole roll into full-size JPEGs, one after the other.\n"
       "Half-press the shutter button to take a photo. Developing waits, and goes on when you open Filmback again." },
+    { "Falling asleep", "Developing takes a while. In Canon" S_QUOTE "s menu, set Auto power off to Off first, or the camera falls asleep in the middle. Nothing is lost: it goes on where it was.\n"
+      "Stay awake to develop, in the settings, may do it for you. It has never been tried on a 5D." },
     { "Your files", "Raws are never changed. The prints are in DCIM, in a folder for each roll.\n"
       "Formatting the card in the camera removes Filmback as well: copy its files back, or keep a card for it." },
     { "Without Filmback", "Take the card out, or use one without Filmback, and the camera is a plain 5D.\n"
@@ -39,7 +41,7 @@ static void draw(void)
     if (asked == LAB_ROM && lab.doing == LAB_ROM) put(t, sizeof t, "%d %%", lab.rows ? lab.row * 100 / lab.rows : 0);
     else put(t, sizeof t, "%s", asked == LAB_ROM ? lab.result ? "Failed" : "Saved" : "");
     list_row(&l, ROM, "Copy the camera" S_QUOTE "s ROM", t, GRAY);
-    if (l.at == HOW) d_text(24, 150, F_BODY, MIST, "Five short pages.");
+    if (l.at == HOW) d_text(24, 150, F_BODY, MIST, "Six short pages.");
     if (l.at == REPORT) d_wrap(24, 150, 668, F_BODY, MIST, "Writes FILMBACK/REPORT.TXT: how the camera and Filmback are doing. Nothing personal goes in.", 3);
     if (l.at == ROM) d_wrap(24, 150, 668, F_BODY, MIST, "Only reads it, and writes FILMBACK/ROM1.BIN, 8 MB. It is Canon" S_QUOTE "s, and can hold your name and the serial number: don" S_QUOTE "t publish it.", 4);
 }

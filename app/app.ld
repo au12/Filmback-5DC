@@ -6,7 +6,10 @@ SECTIONS
     .image 0x00984000 :
     {
         KEEP(*(.header))
-        *(.text .text.*) *(.rodata .rodata.*) *(.data .data.*)
+        *(.text .text.*) *(.rodata .rodata.*)
+        . = ALIGN(32);
+        _fixed_end = .;                 /* nothing up to here ever changes */
+        *(.data .data.*)
         . = ALIGN(4);
         _image_end = .;
     }

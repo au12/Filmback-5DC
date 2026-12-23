@@ -88,11 +88,11 @@ sudo chmod 644 "$T/old" 2>/dev/null
 mark "$T/old" "$T/new"
 if cmp -s "$T/old" "$T/new"; then echo "It was marked already."
 else
-    sudo dd if="$T/new" of="$RAW" bs=512 count=1 2>/dev/null || die "the card can't be marked"
+    sudo dd if="$T/new" of="$RAW" bs=512 count=1 conv=notrunc 2>/dev/null || die "the card can't be marked"
     sync
     sudo dd if="$RAW" of="$T/check" bs=512 count=1 2>/dev/null
     if ! cmp -s "$T/new" "$T/check"; then
-        sudo dd if="$T/old" of="$RAW" bs=512 count=1 2>/dev/null
+        sudo dd if="$T/old" of="$RAW" bs=512 count=1 conv=notrunc 2>/dev/null
         die "the mark did not stay; the sector is as it was"
     fi
 fi

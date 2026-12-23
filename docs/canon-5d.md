@@ -1,0 +1,136 @@
+# What is known about the camera
+
+Notes for whoever works on the camera's side of Filmback. Nearly all of this
+was found by other people. Where something comes from is said each time, because
+some of it is wrong in places, and the next person will need to know what to
+doubt.
+
+- **ML**: [Magic Lantern](https://magiclantern.fm), its notes for the 5D
+  (`platform/5DC.111`) and its build of 2012 for that camera
+- **SE**: [Soup Engine](https://github.com/jiijii0/soup-engine), read off the
+  ROM and tried on a real 5D
+- **files**: the raw files themselves, and programs that read them (dcraw,
+  LibRaw, ExifTool)
+
+No code of Canon's is in this repository, only addresses. Please keep it that
+way: ROM dumps belong to Canon and can hold the owner's name.
+
+## The machine
+
+| | |
+|---|---|
+| Processor | DIGIC II, an ARM946E-S, ARMv5TE. No floating point unit |
+| Clock | about 133 MHz, inferred from timings; the report measures it |
+| Caches | taken as 4 KB each for data and instructions. The report reads the real sizes |
+| Memory | 32 MB at 0; the same past the cache at 0x10000000 (SE) |
+| ROM | 8 MB at 0xFF800000 |
+| Operating system | VxWorks |
+| Raw | 4476 x 2954 samples of 12 bits, 4368 x 2912 of them picture |
+
+## Starting
+
+With the start-up switch on, Canon's start-up code looks at the card's first
+sector. For FAT16, `EOS_DEVELOP` at byte 43 and `BOOTDISK` at 64; for FAT32, at
+71 and 92. If they are there it loads `AUTOEXEC.BIN` to 0x800000 and jumps to
+it. (ML) If the file is missing, it waits for ever, until the card is out.
+
+`boot/start.S` then does what Canon's start-up does, call for call, with one
+change: Canon's memory pool ends at 0x980000 instead of 0xA00000. The 512 KB
+above are Filmback's: 16 KB for the starter, the rest for the main program.
+`tests/boot-2012.txt` is a recording of the same sequence in ML's build.
+
+Coming out of standby is a complete restart. (SE)
+
+## Buttons and dials
+
+Canon's button task can't be hooked, so it is replaced by a copy of its loop
+that looks at each event first. (ML) The rear dial calls a function through a
+pointer at 0xF654; that is hooked too.
+
+| Event | Number |
+|---|---|
+| Main dial | 0 back, 1 on |
+| SET, MENU, INFO, JUMP, PLAY, trash | 2, 3, 4, 5, 6, 7 |
+| Zoom in, zoom out | 8, 0xA |
+| Joystick | 0xF up, then up-right, up-left, right, left, down-right, down-left, 0x16 down |
+
+`GUI_Control(button, 0, mark, 0)` puts a press into Canon's queue. Filmback's
+own carry a mark, so that it doesn't take them for a person's.
+
+## The back screen
+
+| | |
+|---|---|
+| The overlay | address at 0x29328. 720 x 240 shown, 4 bits a dot, the left dot in the low half |
+| Shape of a dot | 2.25 times taller than wide |
+| Palette | 16 registers from 0xC0F14080, written through with 1 to 0xC0F14078. Canon keeps a copy from 0x29380, 12 bytes an entry |
+| Screen on | the word at 0xFCA0 |
+| Overlay ready | the word at 0xF3A8 (SE) |
+
+- Never switch the screen on or off directly. Press MENU on Canon's behalf and
+  draw over its menu.
+- Never put Canon's old palette back. Canon makes a new one each time the
+  screen goes on. (ML)
+- `BmpDDev_take` and `BmpDDev_give` go around changes to the palette.
+- Canon redraws its menu now and then. Filmback copies its page over it four
+  times a second.
+- The screen is a TV signal in there: black is 16, white 235.
+
+## Files
+
+- **Reads can come back short, or empty,** while the card is busy. (SE) An
+  empty one doesn't mean the end of the file. `read_at()` tries for a while.
+- **The card reads and writes memory behind the cache.** What the processor
+  has in its cache must go out before a write, and be forgotten before a read.
+  (SE) Filmback gives the card buffers past the cache or cleans them line by
+  line.
+- **Writes come back before everything is written.** The buffer must stay as
+  it is until the next call on that file.
+- `FIO_FindNextEx` is at 0xFFAE6018. ML's notes have a wrong address for it.
+  (SE)
+- `FIO_FindFirstEx` returns a small number (1 or 5) when there is nothing, not
+  -1. (SE)
+- What `FIO_GetFileSize`, `FIO_RemoveFile` and `FIO_CreateDirectory` return is
+  not known for certain. Filmback doesn't look.
+- A file that is being written has size 0 until it is closed.
+- No card access from the button task.
+- Canon ignores folders in `DCIM` whose names don't begin with a number from
+  100 to 999. That is why prints go into `ROLL0001`.
+
+## Properties
+
+Canon's word for settings and events that tasks tell each other about. Some are
+stored for good when they change. Filmback listens to two and changes none:
+
+| Property | |
+|---|---|
+| 0x02010002 | the number of the last photo |
+| 0x80010001 | 0: asked to switch off |
+
+Another, 0x80030024, resets the auto power off timer on later cameras. It is
+sent only if *Stay awake to develop* is on. Nobody has written down whether the
+5D knows it.
+
+## Raw files
+
+- Two slices, each 2238 samples wide: first the whole left half, then the whole
+  right half, in one lossless JPEG. (files)
+- Canon says the picture begins at 100, 39 in the sensor's frame. Filmback
+  starts one row higher, so that a row with red comes first. What is left of it
+  and above is covered, and tells what black is.
+- White is 3692 for every ISO. (files)
+- White balance is in Canon's maker note, tag 0x4001: as shot at word 63, then
+  the camera's own settings, daylight first, at 78 and every five words.
+  (ExifTool)
+- There is a small uncompressed picture, 384 x 256, in the sensor's own
+  colors. The engine meters the light by it.
+
+## Not known yet
+
+A copy of a real 5D's ROM would answer most of these.
+
+- How much memory is free while Filmback runs. Developing needs about 800 KB.
+- Whether 0x80030024 keeps it awake.
+- Whether a file may be open twice. Filmback reads the two halves of a raw
+  through a handle each, and makes do with one if it must.
+- How fast the memory and the card really are.

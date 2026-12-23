@@ -8,10 +8,12 @@ ROM, with its arguments, recorded in the virtual 5D. Filmback must do the
 same, in the same order. The only differences allowed are addresses of its
 own and of things on its stack.
 
-Also checked: which places in Canon's ROM the programs know at all.
+Also checked: which places in Canon's ROM the programs know at all, and that
+each of them has been used on real 5Ds before (proven.txt).
 
 GPL-2.0-or-later. Part of Filmback.
 """
+import glob
 import os
 import re
 import struct
@@ -48,12 +50,21 @@ known = {int(a, 16): n for n, a in re.findall(r"^\s+AT\s+(\w+),\s*0x([0-9A-F]+)"
 start = open(os.path.join(src, "start.S")).read()
 known.update({int(a, 16): "start-up" for a in re.findall(r"0x(FF[0-9A-F]{6})", start)})
 known.update({int(a, 16): "version check" for a in re.findall(r"\{0x(FF[0-9A-F]{6})", open(os.path.join(src, "starter.c")).read())})
+proven = {}
+for line in open(os.path.join(HERE, "proven.txt")):
+    if line.strip() and not line.startswith("#"):
+        a, who, what = line.split(None, 2)
+        proven[int(a, 16)] = (who, what.strip())
+for a, n in known.items():
+    if n not in ("start-up", "version check"):
+        check(proven.get(a, ("",))[0] in ("2012", "soup"), f"{n} has been called on a real 5D before", f"{a:08X}")
 # what must never be in there: writing the start-up switch, and changing it
 # through Canon's firmware
 FORBIDDEN = {0xFFFF89F0: "write_bootflag", 0xFFFF8AE0: "read_bootflag", 0xFFFF4074: "write_card_bootflag",
              0xFF8B7E18: "EnableBootDisk", 0xFF8B7E30: "DisableBootDisk"}
 # the engine (fb_...) calls nothing of Canon's, and pictures of letters can look like anything
 DATA = re.compile(r"^fb_|look_|neutral|crc|marks")
+asked = set()
 for elf in ("starter.elf", "filmback.elf"):
     text = subprocess.run(["arm-none-eabi-objdump", "-d", os.path.join(OUT, elf)], capture_output=True, text=True, check=True).stdout
     name, words, seen = "", 0, set()
@@ -70,6 +81,11 @@ for elf in ("starter.elf", "filmback.elf"):
         if w in FORBIDDEN:
             check(False, f"{elf} knows {FORBIDDEN[w]}", name)
         # code words can look like anything; only constants are of interest
+        if ".word" in line and re.match(r"8000|8001|8002|8003|8004|8005|0201|0204|0205", f"{w:08X}"):
+            who, what = proven.get(w, ("nobody", ""))
+            check(who != "nobody", f"{elf}: {name} uses property {w:08X}, which is on the list")
+            if who == "asked":
+                asked.add(name)
         if ".word" in line and 0xFF800000 <= w < 0xFFFE0000:
             seen.add(w)
             check(w in known, f"{elf}: 0x{w:08X} in {name} is a known place")
@@ -77,4 +93,9 @@ for elf in ("starter.elf", "filmback.elf"):
     for bad, what in FORBIDDEN.items():
         check(struct.pack("<I", bad) not in data, f"{elf} does not contain the address of {what}")
     check(words > 500 and len(seen) > 20, f"{elf} was really looked at", f"{words} words, {len(seen)} places")
+check(asked <= {"tick"}, "what was never tried is in one place only", asked)
+lab = open(os.path.join(HERE, "..", "app", "lab.c")).read()
+check(re.search(r"if \(st\.set\.awake && [^\n]*\n\s*uint32_t again = 3;\n\s*prop_request_change\(PROP_AUTO_OFF", lab) is not None
+      and sum(open(f).read().count("prop_request_change(") for f in glob.glob(os.path.join(HERE, "..", "app", "**", "*.c"), recursive=True)) == 1,
+      "and only runs when it was switched on")
 check.done()

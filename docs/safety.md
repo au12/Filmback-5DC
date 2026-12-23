@@ -1,0 +1,110 @@
+# What can go wrong, and what then
+
+The short version: Filmback never writes to Canon's firmware and never writes
+to the camera's settings memory. Take the card out and you have the 5D you
+always had. What is left is the one start-up switch, and that has been turned
+on and off on this camera since 2012.
+
+**None of this has run on a real camera yet.** It has run in a
+[virtual 5D](development.md#the-virtual-5d) several thousand times, with
+batteries pulled and cards refusing. That finds a lot, but it can't find what
+the virtual camera gets wrong about the real one.
+
+## What it does to the camera
+
+| | |
+|---|---|
+| Canon's firmware | Never written. Filmback doesn't contain a function that could. |
+| Canon's settings memory | Never written. Filmback's own settings are a file on the card. |
+| The start-up switch | Not touched by Filmback. Magic Lantern's installer turns it on once, when you ask it to. |
+| Your raws | Opened for reading only. |
+| The camera's own JPEGs | Never replaced, never deleted. |
+| Everything else | Lives in memory, and is gone when you switch off. |
+
+There is one exception to "nothing that a 5D hasn't seen before": the setting
+*Stay awake to develop*. It sends the camera a message that is only known from
+later models. It is off until you turn it on.
+
+A bricked camera is one whose own firmware is damaged. For that, something has
+to write to it. The only programs in this story that write to the camera at
+all are Canon's updater and Magic Lantern's installer, and the second flips
+one switch.
+
+## The one real risk
+
+Step 2 of [installing](install.md#2-turn-the-cameras-start-up-switch-on-once),
+the start-up switch. It writes to the camera's flash memory, for a moment, in
+the place that Canon made for this switch. That is why the instructions want a
+full battery and no grip. You need it once in the camera's life, and not at
+all if Magic Lantern or Soup Engine already starts.
+
+Filmback has no installer of its own, on purpose. It would be new code in the
+one place where a mistake can't be undone. Magic Lantern's has been used on
+this camera for fourteen years.
+
+## What happens if ...
+
+| If | then |
+|---|---|
+| the card is taken out | the camera starts as a plain 5D |
+| another card is in | a plain 5D |
+| `FILMBACK.BIN` is missing | a plain 5D |
+| `FILMBACK.BIN` is damaged | it is checked before it runs. The previous version starts, or a plain 5D |
+| Filmback crashes while starting | take the battery out. The next start is a plain 5D by itself; the one after that uses the previous version, if there is one |
+| a new version doesn't start | the same: the third time you switch on, the old one is back |
+| it misbehaves later on | battery out. Tap the trash button while it starts to leave it out once, or use another card |
+| its screens hang | after six seconds the buttons are Canon's again |
+| something writes over Filmback in memory | it notices before it opens or develops, and gives the buttons back to Canon until the next start |
+| the camera has other firmware than 1.1.1 | Filmback notices before it touches anything, and starts Canon's |
+| the battery dies while a roll develops | that one frame is done again. The others are safe, and so are the raws |
+| the battery dies while it saves its own state | there are two copies, written in turn |
+| the card is full | developing stops and says so. No half print is left |
+| a raw is damaged | it is left out and counted; the others are developed |
+| you press the shutter button while it develops | the camera takes the photo. Developing waits |
+| the card is formatted in the camera | Filmback is gone from it. The camera is a plain 5D with that card |
+| `AUTOEXEC.BIN` is deleted but the card is still marked | the camera stays dark with that card. Take it out, and it starts |
+
+The last one isn't a fault of Filmback's but how Canon's switch works. It
+looks worse than it is.
+
+## How the start works
+
+1. Canon's start-up code finds the switch on and the card marked. It loads
+   `AUTOEXEC.BIN`, the *starter*, 5 KB.
+2. The starter checks for firmware 1.1.1. If not, it jumps to Canon's normal
+   start at once.
+3. It starts Canon's firmware the way Canon does, with half a megabyte of
+   memory set aside. The instructions for this are those that Magic Lantern's
+   build has used all these years; a test compares every step of the two.
+4. When the camera is up, it reads `FILMBACK.BIN` and checks it. It writes down
+   on the card that a start has begun (`START.DAT`), starts the program, and
+   removes the note once the program reports that all is well.
+5. If that note is still there at the next start, the last one failed, and the
+   program is left alone.
+
+Versions that have started well twice are kept as `PREVIOUS.BIN`.
+
+The starter is meant never to change. Updates replace the program only.
+
+## What the tests look at
+
+Every one of them checks that nothing kept in the camera was written, that no
+raw changed, and that Filmback wrote only to memory of its own and to the few
+places of Canon's that it has to touch: the picture on the screen, its
+colors, the two lights and the hooks for the buttons. Beyond that:
+
+- the start-up, step by step, against Magic Lantern's 2012 build
+- which places in Canon's firmware the two programs know. Each of the 38
+  functions that Filmback calls has been called on real 5Ds before: 35 by
+  Magic Lantern's 2012 build, 3 by Soup Engine. The
+  [list](../tests/proven.txt) is part of the test. Anything that isn't on it
+  fails, and so does anything that has to do with the start-up switch.
+- starts that crash, hang, or are cut off, at every moment
+- the battery pulled at every single step of developing a roll, and every read
+  and write refused once. In the end the roll has to be whole.
+- somebody who presses every button at random, takes photos and pulls the
+  battery
+- two thousand damaged raws, under a memory checker
+
+What remains is in [the first-run list](first-run.md): the things only a real
+5D can answer.

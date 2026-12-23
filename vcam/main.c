@@ -26,6 +26,7 @@
  *     show NAME               a line with who has the screen, for tests
  *     stats                   processor and card use so far
  *     peek ADDRESS [COUNT]    words of memory, as the program sees them
+ *     poke ADDRESS WORD       somebody writes to memory
  *     regs TASK               a task's registers
  *
  * The last line of output is RESULT, with what a test wants to know. The
@@ -115,6 +116,24 @@ static int log_says(vcam *v, const char *logfile, const char *text)
 static void run_ms(vcam *v, double ms)
 {
     vc_run(v, v->c.cyc + (uint64_t)(ms * (double)VCAM_HZ / 1000.0));
+}
+
+/* How much of its stack the busiest of Filmback's tasks has left, in percent. */
+static int stack_left(vcam *v)
+{
+    int i, least = 100;
+    for (i = 0; i < VC_MAX_TASKS; i++) {
+        const vc_task *t = &v->t[i];
+        if (t->state == T_FREE || (strncmp(t->name, "Filmback", 8) && strcmp(t->name, "GuiMainTask"))) continue;
+        if (t->stack_hi > t->stack_lo) {
+            uint32_t a = t->stack_lo; int n;
+            while (a < t->stack_hi && cpu_peek32(&v->c, a) == 0xEEEEEEEEu) a += 4;
+            n = (int)((a - t->stack_lo) * 100 / (t->stack_hi - t->stack_lo));
+            if (n < least) least = n;
+            if (v->trace) printf("  stack of %s: %u of %u used\n", t->name, t->stack_hi - a, t->stack_hi - t->stack_lo);
+        }
+    }
+    return least;
 }
 
 static void stats(vcam *v)
@@ -228,6 +247,7 @@ int main(int argc, char **argv)
             for (k = 0; k < n; k++) printf("%s%08X", k & 7 ? " " : k ? "\n  " : "  ", cpu_peek32(&v.c, at + 4 * (uint32_t)k));
             printf("\n");
         }
+        else if (!strcmp(cmd, "poke")) cpu_poke32(&v.c, (uint32_t)strtoul(a1, NULL, 16), (uint32_t)strtoul(a2, NULL, 16));
         else if (!strcmp(cmd, "regs")) {
             int k, t;
             for (t = 0; t < VC_MAX_TASKS; t++) if (v.t[t].state != T_FREE && !strcmp(v.t[t].name, a1)) {
@@ -240,9 +260,9 @@ int main(int argc, char **argv)
         fflush(stdout);
     }
     print_profile(&v, plines);
-    printf("RESULT crashed=%d dead=%d canon=%d nvram=%ld flash=%ld ops=%ld unknown=%ld display=%d menu=%d play=%d ours=%d buttons=%d heap=%d leds=%d t=%.2f %s\n",
+    printf("RESULT crashed=%d dead=%d canon=%d nvram=%ld flash=%ld ops=%ld unknown=%ld display=%d menu=%d play=%d ours=%d buttons=%d heap=%d leds=%d stack=%d t=%.2f %s\n",
            v.crashed, v.dead, v.exits, v.nvram_writes, v.flash_writes, v.card_ops, v.unknown_calls,
-           v.display_on, v.in_menu, v.in_play, vc_painted_over(&v), v.buttons, vc_heap_kb(&v), v.leds, vc_seconds(&v), v.crashed ? v.why : "");
+           v.display_on, v.in_menu, v.in_play, vc_painted_over(&v), v.buttons, vc_heap_kb(&v), v.leds, stack_left(&v), vc_seconds(&v), v.crashed ? v.why : "");
     i = v.crashed;
     if (v.boot_trace) fclose(v.boot_trace);
     vc_free(&v);

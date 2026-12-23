@@ -62,6 +62,11 @@ class Run:
         last = [x for x in text.splitlines() if x.startswith("RESULT")]
         self.r = dict(re.findall(r"(\w+)=(\S+)", last[-1])) if last else {}
         self.why = last[-1].split("t=", 1)[1].split(" ", 1)[1] if last else text[-400:]
+        # (the screen that should be open, the one that is)
+        self.at = []
+        for want, depth, stack in re.findall(r"^AT (\w+)\n\s*(\w+)\n\s*((?:\w{8}\s?)+)", text, re.M):
+            top = int(stack.split()[int(depth, 16) - 1], 16)
+            self.at.append((want, next((n for n, a in symbols().items() if a == top), hex(top))))
 
     def __getattr__(self, name):
         try:
@@ -70,8 +75,23 @@ class Run:
             raise AttributeError(name) from None
 
 
+def symbols():
+    if not symbols.known:
+        for line in open(os.path.join(OUT, "filmback.nm")):
+            a, _, n = line.split()
+            symbols.known[n] = int(a, 16)
+    return symbols.known
+
+
+symbols.known = {}
+
+
 def run(card, script, *options, timeout=600):
-    """Switches the camera on with this card and carries out the script."""
+    """Switches the camera on with this card and carries out the script. A
+    line "at NAME" in it looks which of Filmback's screens is open."""
+    if "\nat " in script:
+        s = symbols()
+        script = re.sub(r"(?m)^at (\w+)$", lambda m: f"say AT {m[1]}\npeek {s['depth']:X} 1\npeek {s['stack']:X} 8", script)
     p = subprocess.run([VCAM, "--card", card.dir, *map(str, options)], input=script + "\n", text=True,
                        capture_output=True, timeout=timeout)
     if p.returncode == 2:

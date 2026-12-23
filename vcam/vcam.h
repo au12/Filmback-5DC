@@ -145,7 +145,7 @@ typedef struct vcam {
     int      gui_ours;                   /* Canon's button task was replaced */
     int      buttons;                    /* presses that reached Canon      */
     int      adobe;                      /* files are called _MG_ instead   */
-    struct { uint32_t a, n; } heap[256];
+    struct { uint32_t a, n, want; } heap[256];     /* want: what was asked for; 0: Canon's own */
     int      nheap;
     uint32_t brk;                        /* malloc() region                 */
     uint32_t init_entry;                 /* Canon's own init task           */

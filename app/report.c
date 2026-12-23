@@ -3,7 +3,10 @@
  *
  * The log lives in memory. It goes to the card, to LOG1.TXT and LOG2.TXT in
  * turn, only at moments that matter: after a start, while developing, when
- * something failed, and with "detailed log" on every few seconds.
+ * something failed. Each file begins with the number of the save, so that
+ * the newer one can be told. What was in them when the camera was switched
+ * on, the end of the time before, goes to LOGOLD.TXT before it is written
+ * over: if something went wrong, it is in there.
  *
  * GPL-2.0-or-later. Part of Filmback.
  */
@@ -11,8 +14,13 @@
 
 #define LOG_SIZE 12288
 
-static char text[LOG_SIZE + 256];
-static int used, saves, unsaved;
+#define HEAD 16                         /* "save 123" and spaces           */
+#define OLD DIR "/LOGOLD.TXT"
+
+static char file[HEAD + LOG_SIZE + 256];
+#define text (file + HEAD)
+static int used, unsaved;
+static int number, times;               /* of the last save; saves since switching on */
 static struct semaphore *mine;
 
 /* One line, with the time since switching on in front. */
@@ -39,12 +47,24 @@ void note(const char *f, ...)
     give_semaphore(mine);
 }
 
+static const char *log_file(int n) { return n & 1 ? DIR "/LOG1.TXT" : DIR "/LOG2.TXT"; }
+
 void log_save(void)
 {
+    int k, n, i;
     if (!unsaved || going_off) return;
     unsaved = 0;
-    saves++;
-    card_write(saves & 1 ? DIR "/LOG1.TXT" : DIR "/LOG2.TXT", text, (uint32_t)used);
+    if (!times) for (k = 1; k <= 2; k++) {      /* go on counting where the last time ended */
+        char b[HEAD];
+        if (!card_peek(log_file(k), b, HEAD) || memcmp(b, "save ", 5)) continue;
+        for (n = 0, i = 5; i < HEAD && b[i] >= '0' && b[i] <= '9'; i++) n = n * 10 + b[i] - '0';
+        if ((n & 1) == (k & 1) && n > number) number = n;
+    }
+    if (times == 1) card_copy(log_file(number + 1), OLD);
+    number = number < 99999999 ? number + 1 : 1; times++;
+    put(file, HEAD, "save %d              ", number);
+    file[HEAD - 2] = '\r'; file[HEAD - 1] = '\n';
+    card_write(log_file(number), file, (uint32_t)(HEAD + used));
 }
 
 /* ----------------------------------------------------------- the report */
@@ -62,7 +82,7 @@ static void say(const char *f, ...)
 {
     va_list ap;
     va_start(ap, f);
-    if (at < ROOM - LOG_SIZE - 600) at += put_list(page + at, 190, f, ap);
+    if (at < ROOM - 2 * LOG_SIZE - 1600) at += put_list(page + at, 190, f, ap);
     va_end(ap);
     page[at++] = '\r'; page[at++] = '\n';
 }
@@ -100,15 +120,26 @@ void report_save(void)
 {
     static const char *const how[] = { "as usual", "after a start that failed", "with the previous version" };
     uint32_t all = 0, left = 0; int i; roll r;
+    while (times < 2 && !going_off) { unsaved = 1; log_save(); }   /* the time before is in LOGOLD.TXT now */
     at = 0;
     say("Filmback %s for the EOS 5D", VERSION);
     say("%s", "");
     say("SUMMARY");
     say("  started %s; starter version %d; %d s ago", how[MIN(boot->how, 2)], (int)boot->version, (int)(now() / 1000));
     if (boot->how) say("  LOOK HERE: the start before this one did not finish");
+    if (!intact()) say("  LOOK HERE: something has written over the program in memory. Switch off and on");
     if (!films) say("  LOOK HERE: no films in FILMBACK/FILMS");
     if (jpeg_only) say("  LOOK HERE: the last %d photos have no raw; the camera is set to JPEG", jpeg_only);
     if (lab.ended) say("  LOOK HERE: the last developing ended with: %s", fb_error(lab.ended));
+    if (st.set.at_work && !lab_busy()) say("  LOOK HERE: the camera went off while a roll was being developed");
+    for (i = 0; i < ROLLS; i++) if (st.r[i].number && st.r[i].failed)
+        say("  LOOK HERE: roll %d: %d frames could not be developed", st.r[i].number, st.r[i].failed);
+    if (st.set.fault) {
+        uint32_t key; char name[9];
+        memcpy(&key, st.set.fault_photo, 4);
+        photo_name(key, name);
+        say("  the last photo with a fault was %s: %s", name, fb_error(st.set.fault));
+    }
     say("  %d raws on the card, %d films, %d frames waiting", photos, films, lab_waiting());
     if (roll_get(0, &r)) say("  loaded: roll %d, %s, %d of %d frames", r.number, r.film, r.frames, r.length);
     say("  last developing: %d prints, %d not, %d ms a frame", lab.prints, lab.failed, lab.ms);
@@ -136,6 +167,10 @@ void report_save(void)
     take_semaphore(mine, 0);
     memcpy(page + at, text, (size_t)used); at += used;
     give_semaphore(mine);
+    say("%s", "");
+    say("THE TIME BEFORE");
+    i = card_read(OLD, page + at, LOG_SIZE + 512);
+    if (i > 0) at += i; else say("  nothing");
     lab.result = card_write(DIR "/REPORT.TXT", page, (uint32_t)at) ? FB_OK : FB_E_WRITE;
     unsaved = 1; log_save();
 }

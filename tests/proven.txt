@@ -1,0 +1,49 @@
+# Everything of Canon's that Filmback calls or listens to has been called or
+# listened to on real 5Ds before. boot.py holds it to that.
+#
+#   2012   by Magic Lantern's build of 2012 for this camera: read off its own
+#          branch instructions and tables
+#   soup   by Soup Engine, on its author's 5D
+#   asked  by nobody that we know of; only used when somebody switches it on
+
+FFB187F4 2012  msleep
+FFB18B40 2012  task_create
+FFB19700 2012  QueryTaskByName
+FFB18D44 2012  DeleteTask
+FFB58DE4 soup  tickGet
+FFB17EA0 2012  create_named_semaphore
+FFB1828C 2012  take_semaphore
+FFB18430 2012  give_semaphore
+FFB16D84 2012  msg_queue_create
+FFB1757C 2012  msg_queue_post
+FFB170FC 2012  msg_queue_receive
+FFB2F664 2012  AllocateMemory
+FFB2F680 2012  FreeMemory
+FFB2F750 2012  GetMemoryInformation
+FFAE5B1C 2012  FIO_OpenFile
+FFAE5B2C 2012  FIO_CreateFile
+FFAE5B3C 2012  FIO_RemoveFile
+FFAE5B54 2012  FIO_ReadFile
+FFAE5B60 soup  FIO_SeekFile
+FFAE5B6C 2012  FIO_WriteFile
+FFAE5B78 2012  FIO_CloseFile
+FFAE5B90 2012  FIO_GetFileSize
+FFAE5D7C 2012  FIO_CreateDirectory
+FFAE5F8C 2012  FIO_FindFirstEx
+FFAE6018 soup  FIO_FindNextEx
+FFAE6070 2012  FIO_FindClose
+FF8190D0 2012  GUI_Control
+FF81800C 2012  gui_massive_event_loop
+FF818D98 2012  gui_massive_event_loop2
+FF818B7C 2012  GUI_ChangeMode
+FF818F70 2012  other_gui_post_event
+FFB167C0 2012  unknown_gui_function
+FF814618 2012  bindGUISwitchCBR
+FFB09E84 2012  BmpDDev_take
+FFB09EA8 2012  BmpDDev_give
+FFAB3B88 2012  prop_register_slave
+FFAB3CD4 2012  prop_cleanup
+FFAB3D44 2012  prop_request_change
+02010002 2012  property: the last photo's number
+80010001 2012  property: switching off
+80030024 asked property: start counting to auto power off again

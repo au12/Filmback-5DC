@@ -49,14 +49,29 @@ develop in a JPEG.
 *Develop* takes the film out and develops it, along with every other roll that
 waits. Prints appear one after the other under the safelight.
 
-- Leave the camera on. It won't fall asleep while it develops.
+- **Set Canon's *Auto power off* to *Off* first**, or the camera falls asleep
+  in the middle. Nothing is lost when it does: *Develop* goes on where it was.
+  See [staying awake](#staying-awake).
 - **Half-press the shutter button at any time to take a photo.** Developing
   waits in the middle of the frame and goes on when you open Filmback again.
-- SET stops it. Finished prints stay; Develop goes on later where it stopped.
+- SET stops it, after asking. Finished prints stay; Develop goes on later where it stopped.
 - If the battery runs out, you lose the frame it was working on and nothing
   else.
 
 How long it takes is in [How it works](how-it-works.md#speed).
+
+### Staying awake
+
+A camera that nobody touches switches itself off, after a minute as it comes
+from Canon, and developing a roll takes longer than that. There are two ways
+around it:
+
+- *Auto power off* → *Off* in Canon's menu. This always works.
+- *Stay awake to develop* in Filmback's settings. It tells the camera every
+  few seconds that somebody is still there. Magic Lantern does this on later
+  Canons. Whether a 5D listens to it, nobody has written down, so it is off
+  until you turn it on. If you try it, please
+  [say what happened](https://github.com/au12/Filmback-5DC/issues).
 
 ## Where the prints are
 
@@ -90,6 +105,7 @@ is never replaced.
 | Grain, Glow around lights | Without them, if you like the colors but not that |
 | Prints go | In a folder for each roll, or beside the raws |
 | Light when a roll is full | The blue light |
+| Stay awake to develop | See [above](#staying-awake) |
 | MENU opens | Filmback, or Canon's menu as before |
 | Detailed log | For finding faults |
 | Help and faults | How it works, a report, a copy of the camera's ROM |

@@ -104,6 +104,7 @@ static void ctx_load(vcam *v, int i)
     memcpy(v->c.r, t->r, sizeof t->r);
     cpu_set_cpsr(&v->c, t->cpsr);
     v->cur = i;
+    v->c.may[0].n = v->c.may[1].n = 0;
     v->c.cyc += 250;                       /* a context switch */
     {
         int k; for (k = 0; k < 16; k++) v->c.ready[k] = v->c.cyc;
@@ -135,6 +136,8 @@ static int task_new(vcam *v, const char *name, int prio, uint32_t stack,
     v->t[i].r[15] = entry;
     v->t[i].cpsr  = 0x13;
     v->t[i].stack_min = v->t[i].stack_hi;
+    /* as VxWorks does, so that one can see later how far down it was used */
+    { uint32_t a; for (a = v->t[i].stack_lo; a < v->t[i].stack_hi; a += 4) cpu_poke32(&v->c, a, 0xEEEEEEEEu); }
     return i;
 }
 
@@ -347,6 +350,7 @@ static void fio_read(vcam *v)
         else cpu_clean_range(&v->c, buf, n, 1);
         p = cpu_dma(&v->c, buf, n);
         if (!p) { died(v, "card read into 0x%08X, not RAM", buf); return; }
+        if ((buf & 0x0FFFFFFFu) < v->c.keep_hi && (buf & 0x0FFFFFFFu) + n > v->c.keep_lo) { died(v, "card read over the program, into 0x%08X", buf); return; }
         fseek(f->f, f->pos, SEEK_SET);
         got = fread(p, 1, n, f->f);
         f->pos += (long)got;
@@ -720,7 +724,7 @@ static void heap_boot(vcam *v, uint32_t top)
     size_t i; v->nheap = 0;
     for (i = 0; i < 3; i++) {
         v->heap[v->nheap].a = POOL_LO + used[i].off * 1024;
-        v->heap[v->nheap].n = used[i].kb * 1024; v->nheap++;
+        v->heap[v->nheap].n = used[i].kb * 1024; v->heap[v->nheap].want = 0; v->nheap++;
     }
     v->heap[v->nheap].a = top; v->heap[v->nheap].n = 0; v->nheap++;
     v->heap_used_kb = 4600;
@@ -728,7 +732,7 @@ static void heap_boot(vcam *v, uint32_t top)
 
 static uint32_t heap_alloc(vcam *v, uint32_t n)
 {
-    int i;
+    int i; uint32_t want = n;
     n = (n + 31) & ~31u;
     for (i = 0; i + 1 < v->nheap; i++) {
         uint32_t lo = v->heap[i].a + v->heap[i].n, hi = v->heap[i + 1].a;
@@ -736,6 +740,8 @@ static uint32_t heap_alloc(vcam *v, uint32_t n)
             if (v->nheap == 256) return 0;
             memmove(&v->heap[i + 2], &v->heap[i + 1], (size_t)(v->nheap - i - 1) * sizeof *v->heap);
             v->heap[i + 1].a = lo + 16; v->heap[i + 1].n = n;   /* 16: odd on purpose */
+            v->heap[i + 1].want = want;
+            v->c.may[0].n = v->c.may[1].n = 0;
             v->nheap++;
             return lo + 16;
         }
@@ -751,6 +757,7 @@ static void heap_free(vcam *v, uint32_t a)
         if (v->heap[i].a == a && v->heap[i].n) {
             memmove(&v->heap[i], &v->heap[i + 1], (size_t)(v->nheap - i - 1) * sizeof *v->heap);
             v->nheap--;
+            v->c.may[0].n = v->c.may[1].n = 0;
             return;
         }
     died(v, "FreeMemory(0x%08X): never allocated, from 0x%08X", a, R(14));
@@ -810,6 +817,40 @@ static void io_write(void *ctx, uint32_t a, uint32_t x, int size)
     if (a == 0xC0F14078u) { memcpy(v->pal_latched, v->pal, sizeof v->pal); return; }
     if ((a & ~3u) == 0xC02200A0u) { v->leds = (v->leds & ~1) | ((x & 0xFF) == 0x46); return; }
     if ((a & ~3u) == 0xC02200F0u) { v->leds = (v->leds & ~2) | (((x & 0xFF) == 0x46) << 1); return; }
+}
+
+/* Filmback may write to memory of its own, and to the few places of Canon's
+ * that it is known to touch. Everything else is a stray write, and on a real
+ * camera nobody would ever know what it did. */
+static int may_write(void *ctx, uint32_t a, uint32_t pc)
+{
+    static const struct { uint32_t lo, n; } canons[] = {
+        {0x00029380u, 192},              /* its copy of the palette          */
+        {0x00001BCCu, 4}, {0x0000F654u, 4},      /* the button task's, the dial's */
+        {0xC0F14078u, 4}, {0xC0F14080u, 64}, {0xC02200A0u, 4}, {0xC02200F0u, 4}   /* palette, lights */
+    };
+    vcam *v = ctx; const vc_task *t; uint32_t lo, n; size_t i;
+    static int turn;
+    if (v->cur < 0 || pc < 0x980000u || pc >= 0xA00000u) return 1;
+    t = &v->t[v->cur];
+    if (!strcmp(t->name, "boot") || !strcmp(t->name, "tRoot")) return 1;       /* Canon's own start-up */
+    lo = 0x980000u; n = 0x80000u;
+    if (a - lo < n) goto yes;
+    lo = t->stack_lo; n = t->stack_hi - t->stack_lo;
+    if (a - lo < n) goto yes;
+    /* one of its tasks may hand another something on its stack */
+    for (i = 0; i < VC_MAX_TASKS; i++) if (v->t[i].state != T_FREE && !strncmp(v->t[i].name, "Filmback", 8)) {
+        lo = v->t[i].stack_lo; n = v->t[i].stack_hi - lo;
+        if (a - lo < n) goto yes;
+    }
+    for (i = 0; i < (size_t)v->nheap; i++) { lo = v->heap[i].a; n = v->heap[i].want; if (a - lo < n) goto yes; }
+    lo = cpu_peek32(&v->c, A_VRAM) & 0x0FFFFFFFu; n = 720 / 2 * 240;
+    if (a - lo < n) goto yes;
+    for (i = 0; i < sizeof canons / sizeof *canons; i++) if (a - canons[i].lo < canons[i].n) return 1;
+    return 0;
+yes:
+    turn ^= 1; v->c.may[turn].lo = lo; v->c.may[turn].n = n;
+    return 1;
 }
 
 /* -------------------------------------------------------- the ROM itself */
@@ -900,6 +941,11 @@ void vc_hle(vcam *v, uint32_t pc)
             v->init_entry = entry;
             vc_note(v, "Canon's start-up task created");
             ret(v, 0); return;
+        }
+        /* The main program says which part of it never changes. */
+        if (entry >= 0x984000u && entry < 0xA00000u && !v->c.keep_hi) {
+            uint32_t end = cpu_peek32(&v->c, 0x984000u + 52);
+            if (cpu_peek32(&v->c, 0x984000u) == 0x314D4246u && end > 0x984000u && end < 0xA00000u) { v->c.keep_lo = 0x984000u; v->c.keep_hi = end; }
         }
         i = task_new(v, s, (int)R(1), R(2), entry, arg);
         vc_note(v, "task %s: entry 0x%08X, priority %d, stack %d", s, entry, (int)R(1), (int)R(2));
@@ -1129,7 +1175,7 @@ int vc_init(vcam *v, const cpu_timing *t)
     int i;
     memset(v, 0, sizeof *v);
     if (cpu_init(&v->c, t)) return -1;
-    v->c.io_r = io_read; v->c.io_w = io_write; v->c.io_ctx = v; v->c.cp15_w = cp15_write_seen;
+    v->c.io_r = io_read; v->c.io_w = io_write; v->c.io_ctx = v; v->c.cp15_w = cp15_write_seen; v->c.may_write = may_write;
     v->cur = -1; v->card_in = 1;
     v->short_reads = 7; v->zero_reads = 23; v->lazy_write = 1 << 30;
     v->card_kbs = 6500; v->card_us = 400; v->card_free_kb = -1;

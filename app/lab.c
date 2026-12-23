@@ -78,7 +78,10 @@ static int tick(void *ctx, int done, int total)
         while (lab.hold && !lab.stop && !going_off) msleep(100);
         held_ms += now() - t;
     }
-    if (now() - awake_at > 15000) {     /* the camera would fall asleep */
+    /* The camera would fall asleep. Magic Lantern keeps later cameras awake
+     * like this; nobody has said that it works on a 5D, so it has to be
+     * switched on. */
+    if (st.set.awake && now() - awake_at > 15000) {
         uint32_t again = 3;
         prop_request_change(PROP_AUTO_OFF, &again, 4);
         awake_at = now();
@@ -206,7 +209,10 @@ static int one_roll(roll *r)
             if (rc) lab.failed++;
             lab.ms = n == 1 && !lab.ms ? (int)took : (lab.ms * 3 + (int)took) / 4;
         }
-        if (rc) note("%s: %s", lab.name, fb_error(rc));
+        if (rc) {
+            note("%s: %s", lab.name, fb_error(rc));
+            st.set.fault = (uint8_t)rc; memcpy(st.set.fault_photo, &key, 4);
+        }
         r->done = key; r->seconds += took / 1000;
         if (i + 1 == photos || photo[i + 1] > r->to) r->is = ROLL_DONE;
         roll_put(r);
@@ -234,12 +240,16 @@ static void develop(void)
     }
     lab.total = lab_waiting();
     lab.ended = FB_OK;
-    if (!lab.total && !next_roll(&r)) return;
+    if (!lab.total && !next_roll(&r)) { st.set.at_work = 0; return; }
     note("developing %d frames", lab.total);
     awake_at = now();
+    if (!intact()) { lab.result = lab.ended = FB_E_MEMORY; return; }
     if (!bench_make()) { lab.result = lab.ended = FB_E_MEMORY; return; }
+    st.set.at_work = 1;
+    state_save();
     while (rc == FB_OK && next_roll(&r)) rc = one_roll(&r);
     bench_free();
+    if (!going_off) { st.set.at_work = 0; state_save(); }
     lab.result = lab.ended = rc;
     note("developing ended: %s; %d prints, %d not", fb_error(rc), lab.prints, lab.failed);
     log_save();

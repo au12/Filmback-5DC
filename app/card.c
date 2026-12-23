@@ -18,6 +18,9 @@
 static uint8_t bounce[2 * PIECE] __attribute__((aligned(32)));
 static struct semaphore *mine;          /* one small file at a time       */
 
+/* One half of it or the other, as Canon and the card see it. */
+static uint8_t *half(int n) { return (uint8_t *)((uint32_t)(bounce + (n & 1) * PIECE) | UNCACHED); }
+
 /* Reads n bytes at off. to: whole cache lines, read past the cache. */
 static int read_at(int h, uint32_t off, void *to, uint32_t n)
 {
@@ -47,7 +50,7 @@ int card_size(const char *path)
 
 int card_read(const char *path, void *to, uint32_t room)
 {
-    int n = card_size(path), h, ok = 1; uint32_t at, k; uint8_t *b = (uint8_t *)((uint32_t)bounce | UNCACHED);
+    int n = card_size(path), h, ok = 1; uint32_t at, k; uint8_t *b = half(0);
     if (n < 0 || (uint32_t)n > room) return -1;
     h = FIO_OpenFile(path, 0);
     if (h == -1) return -1;
@@ -64,7 +67,7 @@ int card_read(const char *path, void *to, uint32_t room)
 
 int card_peek(const char *path, void *to, uint32_t n)
 {
-    uint8_t *b = (uint8_t *)((uint32_t)bounce | UNCACHED); int h, ok;
+    uint8_t *b = half(0); int h, ok;
     if (card_size(path) < (int)n || n > PIECE) return 0;
     h = FIO_OpenFile(path, 0);
     if (h == -1) return 0;
@@ -78,16 +81,16 @@ int card_peek(const char *path, void *to, uint32_t n)
 
 int card_write(const char *path, const void *p, uint32_t n)
 {
-    int h, ok = 1; uint32_t at, k; uint8_t *b = (uint8_t *)((uint32_t)bounce | UNCACHED);
+    int h, ok = 1, turn = 0; uint32_t at, k;
     if (going_off) return 0;
     h = FIO_CreateFile(path);
     if (h == -1) return 0;
     take_semaphore(mine, 0);
     for (at = 0; at < n && ok; at += k) {
+        uint8_t *b = half(turn++);
         k = MIN(n - at, PIECE);
         memcpy(b, (const uint8_t *)p + at, k);
         ok = FIO_WriteFile(h, b, k) == (int)k;
-        b = (uint8_t *)((uint32_t)b ^ PIECE);
     }
     FIO_CloseFile(h);
     give_semaphore(mine);
@@ -96,7 +99,7 @@ int card_write(const char *path, const void *p, uint32_t n)
 
 int card_copy(const char *from, const char *to)
 {
-    int n = card_size(from), h, g, ok = 1, at, k; uint8_t *b = (uint8_t *)((uint32_t)bounce | UNCACHED);
+    int n = card_size(from), h, g, ok = 1, turn = 0, at, k;
     if (n <= 0) return 0;
     h = FIO_OpenFile(from, 0);
     if (h == -1) return 0;
@@ -104,9 +107,9 @@ int card_copy(const char *from, const char *to)
     if (g != -1) {
         take_semaphore(mine, 0);
         for (at = 0; at < n && ok; at += k) {
+            uint8_t *b = half(turn++);
             k = MIN(n - at, PIECE);
             ok = read_at(h, (uint32_t)at, b, (uint32_t)k) == k && FIO_WriteFile(g, b, (uint32_t)k) == k;
-            b = (uint8_t *)((uint32_t)b ^ PIECE);
         }
         FIO_CloseFile(g);
         give_semaphore(mine);

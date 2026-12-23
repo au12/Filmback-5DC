@@ -1,0 +1,122 @@
+# Development
+
+## Building
+
+On Linux, or a Mac with the same tools:
+
+```sh
+sudo apt install gcc make gcc-arm-none-eabi binutils-arm-none-eabi python3-numpy python3-pil zip
+make                # the card: build/card
+make test           # everything, about eight minutes
+make zip            # what gets published
+```
+
+`make host` builds two programs for the computer: `build/fbdev` develops a raw
+with a film, and `build/vcam` is the virtual 5D.
+
+## What is where
+
+| | |
+|---|---|
+| `boot/` | The starter, `AUTOEXEC.BIN`, and where Canon's functions are. Meant to never change |
+| `engine/` | Raw in, film print out. Knows nothing about cameras' insides |
+| `engine/arm/` | The loops that matter, in assembly |
+| `app/` | The main program: rolls, the darkroom, the card, the screens |
+| `app/screens/` | One file a screen |
+| `films/` | The recipes |
+| `vcam/` | The virtual 5D |
+| `tools/` | Sample raws, letters and icons, packing, the pictures for these pages |
+| `tests/` | |
+| `install/` | The card script and the note that goes into the zip |
+
+## Adding things
+
+**A film:** a text file in `films/`, and a line in `films/ORDER.TXT`.
+[The keys.](films.md#your-own)
+
+**A setting:** a field in `settings` in `app/app.h` (take it from `spare`, so
+that old state files still fit), a line in the table in
+`app/screens/setup.c`, and the code that looks at it.
+
+**A screen:** a file in `app/screens/` with `enter`, `draw` and `key`, and its
+name in `app/app.h`. `ui_go(&it)` opens it. Everything is drawn on a page in
+memory with the `d_...` functions; the page is 720 x 240, with dots 2.25 times
+taller than wide.
+
+**A key for recipes:** a field in `fb_film` in `engine/filmback.h`, a line in
+`engine/film.c`, and the arithmetic in `film_color()` in `engine/bake.c`. If it
+can go into the tables, it costs nothing per frame.
+
+**Something that takes a while:** a `LAB_...` job in `app/lab.c`. It runs below
+everything of Canon's.
+
+Text that doesn't fit the screen is noted in the log, and a test looks for
+that.
+
+## Three rules
+
+1. **Nothing is ever written to the camera.** No flash, no stored settings. The
+   tests know the functions that could and fail if one turns up.
+2. **When in doubt, plain Canon.** A missing file, a wrong checksum, a start
+   that didn't finish: leave the camera alone.
+3. **Raws are read, never written.** Every test compares them afterwards.
+
+## The virtual 5D
+
+`vcam/` runs the real files from the card. It is an ARM processor with caches,
+memory and a cost for everything, and stand-ins for the parts of Canon's
+firmware that Filmback uses. There is no Canon code in it.
+
+```sh
+build/vcam --card DIR < script
+```
+
+`DIR` is the memory card. A script is one command a line:
+
+```
+wait 2500
+press trash
+wait 700
+screen home.png
+shoot IMG_0001.CR2
+battery
+```
+
+`vcam/main.c` lists them all. It can refuse writes, cut the power at the nth
+access to the card, let the card be slow, and answer the way Canon's functions
+might where nobody knows (`--odd`).
+
+What it can't tell you is where it is wrong. It was built from other people's
+notes, and its speed from Soup Engine's times on a real camera. When a real 5D
+does something else, teach it to the virtual one first, then fix Filmback.
+
+`make screens` takes the pictures in these pages again.
+
+## The tests
+
+| | |
+|---|---|
+| `install.py` | The card script marks a card's first sector and nothing else |
+| `boot.py` | The start-up, step by step; which places in Canon's ROM the programs know |
+| `starter.py` | Good, crashing, hanging, damaged main programs; the battery out at every moment |
+| `engine.py` | Assembly against C against the computer, dot for dot; gray, exposure, grain; damaged files |
+| `app.py` | Filmback used the way people use it. Every screen, every text |
+| `trouble.py` | The battery out, writes and reads refused, a monkey at the buttons |
+
+`make test-long` tries every single moment instead of every twelfth, and two
+thousand damaged files. It takes about an hour.
+
+## Another camera
+
+`engine/` is meant to move. For another Canon it needs the camera's raw layout
+in `engine/cr2.c` and its color matrix, and nothing else, as long as the raw is
+of the same kind and no wider than 4,400 dots. Wider ones need a longer
+`FB_STRIDE`.
+
+`boot/` and `vcam/` are about the first 5D only. `app/` is in between: most of
+it would work anywhere that Magic Lantern does.
+
+## Releases
+
+A release is a commit on `main` that changes `VERSION` and `CHANGELOG.md`. The
+workflow runs the tests, builds the zip, makes the tag and the release.

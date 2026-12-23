@@ -99,6 +99,7 @@ zip: card
 	rm -rf $(B)/$(NAME) $(B)/$(NAME).zip && mkdir -p $(B)/$(NAME)
 	cp -r $(B)/card $(B)/$(NAME)/card
 	cp install/READ-ME-FIRST.txt install/prepare-card.sh LICENSE $(B)/$(NAME)/
+	cp docs/OFL.txt $(B)/$(NAME)/LICENSE-letters.txt
 	chmod +x $(B)/$(NAME)/prepare-card.sh
 	cd $(B) && find $(NAME) -type f | sort | zip -q -X $(NAME).zip -@
 	@echo "$(B)/$(NAME).zip"
@@ -126,7 +127,7 @@ $(B)/obj/plain/arm_main.o: tests/arm_main.c | $(B)/obj/plain/
 TESTERS := $(B)/vcam $(B)/fbdev $(B)/fbdev-san $(B)/armbench $(B)/armtest $(B)/arm-fast.elf $(B)/arm-plain.elf $(STUBS)
 export FB_OUT := $(abspath $(B))
 
-test: card $(TESTERS)
+test: card $(TESTERS) $(B)/filmback.nm
 	$(PY) tests/install.py
 	$(PY) tests/boot.py
 	$(PY) tests/starter.py

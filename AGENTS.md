@@ -1,0 +1,68 @@
+# Working on Filmback for the EOS 5D
+
+Read `docs/development.md` first: what is where, how to build, how to test.
+
+**The goal:** the first EOS 5D as a film camera. Shoot raw at full speed,
+develop whole rolls in the camera, at full size, fast. Speed and dependability
+come before everything else. It has to be simple to use without a manual.
+
+The app is called **Filmback**. This repository is `Filmback-5DC` because other
+cameras may get one of their own, so keep `engine/` free of anything about the
+5D's insides.
+
+## Never
+
+- **Never write to the camera:** no flash, no stored settings, no change of a
+  property that isn't in `tests/proven.txt`. The start-up switch is Magic
+  Lantern's installer's business. The risk of bricking has to stay essentially
+  zero; that comes before any feature.
+- **Never write to a raw,** and never replace or delete a file that Filmback
+  didn't make.
+- **Never call a function of Canon's that hasn't been called on a real 5D
+  before,** unless it is behind a setting that is off, and says so. Add it to
+  `tests/proven.txt` with who called it.
+- **Never commit Canon's code:** no ROM dump, no part of one, no firmware file.
+  They can hold the owner's name and serial number too.
+- **Never commit people's photos.** The ones in `docs/photos` are free to use,
+  and `docs/photos/README.md` says why.
+- **No Magic Lantern code at run time.** Knowledge from it is welcome, with
+  credit. It is GPL, and so is this.
+- Don't change `boot/start.S`. If it seems to need a change, it probably
+  doesn't.
+
+## How it should stay
+
+- Filmback opens over Canon's menu and never switches the screen itself.
+- The button and property hooks take a note and leave.
+- Nothing runs while photos are taken. Developing stops when the screen closes.
+- Assembly has a C version beside it that gives the same bits.
+- Prints from the camera and from `fbdev` are the same, dot for dot.
+- A setting takes its byte from `spare`, so that old state files still fit.
+- No Move up and Move down. Films are ordered by `ORDER.TXT`.
+- Text on the screens, in the docs and in comments is short and plain, and says
+  what it means for the person holding the camera.
+
+## Before a push
+
+`make test`. It takes about eight minutes and CI doesn't run on a push. After a
+change to `boot/`, `app/card.c`, `app/state.c` or `app/lab.c`, also
+`make test-long` before the next release. After a change to a screen or a film,
+`make screens`.
+
+When a real 5D does something that the virtual one doesn't, teach the virtual
+one first, then fix Filmback. Write it down in `docs/canon-5d.md`, with who saw
+it.
+
+## Releases
+
+A commit on `main` that changes `VERSION` and adds a `## vX.Y.Z — YYYY-MM-DD`
+section to `CHANGELOG.md`. CI tests, builds the zip, and makes the tag and the
+release. 0.x are marked as test versions. 1.0 is the first one that has done
+many rolls in real cameras.
+
+## Adam's to decide
+
+- The icon. The one in use is the first of four that were drawn.
+- Whether *Stay awake to develop* should be on from the start, once a real 5D
+  has shown that it works.
+- What comes after the first real run: see `ROADMAP.md`.

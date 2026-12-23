@@ -51,10 +51,12 @@ static void dock(int y)
     }
 }
 
+static const char asleep[] = "Fell asleep? Set Auto power off to Off.";
+
 static void draw(void)
 {
     roll r; char t[80]; int have = roll_get(0, &r), i = have ? film_find(r.film) : -1, x, waiting = rolls_that_are(ROLL_WAITING);
-    uint32_t from; int loose = photos_loose(&from), ready = lab_waiting();
+    uint32_t from; int loose = photos_loose(&from), ready = lab_waiting(), cut = st.set.at_work && waiting && !lab_busy();
     if (have && new_photos) { r.frames = (uint16_t)(r.frames + new_photos); ready += new_photos; }
     if (i >= 0) d_accent(film[i].accent);
     if (at < 0) at = ready ? DEVELOP : FILM;
@@ -83,12 +85,14 @@ static void draw(void)
         else if (r.length) put(t, sizeof t, "Roll full, ready to develop");
         else put(t, sizeof t, r.frames == 1 ? "frame taken" : "frames taken");
         d_text(x, 157, F_BODY, WHITE, t);
-        if (jpeg_only) { d_text(x, 176, F_SMALL, AMBER, "JPEG only. Set Quality to RAW."); }
+        if (cut) d_text(x, 176, F_SMALL, AMBER, asleep);
+        else if (jpeg_only) { d_text(x, 176, F_SMALL, AMBER, "JPEG only. Set Quality to RAW."); }
         else if (waiting) { put(t, sizeof t, waiting == 1 ? "1 more roll waits, %d frames" : "%d more rolls wait, %d frames", waiting == 1 ? ready - r.frames : waiting, ready - r.frames); d_text(x, 176, F_SMALL, MIST, t); }
     } else if (ready) {
         put(t, sizeof t, "%d", ready);
         x = d_text(22, 178, F_BIG, WHITE, t);
         d_text(MAX(x + 26, 130), 157, F_BODY, WHITE, ready == 1 ? "frame waits to be developed" : "frames wait to be developed");
+        if (cut) d_text(MAX(x + 26, 130), 176, F_SMALL, AMBER, asleep);
     } else if (loose) {
         put(t, sizeof t, "%d", loose);
         x = d_text(22, 178, F_BIG, WHITE, t);

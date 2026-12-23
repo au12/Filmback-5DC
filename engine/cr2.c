@@ -16,14 +16,15 @@ typedef struct {
     int err;
 } rdr;
 
-static const uint8_t none[16];
+/* What a failed read gives: as long as the longest piece anybody asks for. */
+static const uint8_t none[256];
 
 /* n bytes of the file at off. Valid until the next call. */
 static const uint8_t *get(rdr *r, uint32_t off, uint32_t n)
 {
     fb_job j;
     if (off >= r->off && n <= r->len && off - r->off <= r->len - n) return r->view + (off - r->off);
-    if (n > FB_CHUNK - 512 || off > 0x7FFFFFFFu) { r->err = FB_E_NOTRAW; return none; }
+    if (n > sizeof none || off > 0x7FFFFFFFu) { r->err = FB_E_NOTRAW; return none; }
     memset(&j, 0, sizeof j);
     j.file = FB_FILE_RAW; j.buf = r->buf; j.off = off & ~511u; j.len = FB_CHUNK;
     r->io->start(r->io->ctx, &j); r->io->finish(r->io->ctx, &j);

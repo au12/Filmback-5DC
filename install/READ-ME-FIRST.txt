@@ -1,0 +1,28 @@
+FILMBACK FOR THE CANON EOS 5D (2005)
+
+This is a test version. It has run in a virtual 5D several thousand times,
+and in a real one not yet.
+
+The full instructions, with what to do when something goes wrong:
+
+    https://github.com/au12/Filmback-5DC/blob/main/docs/install.md
+
+In short:
+
+1. You need the first EOS 5D with firmware 1.1.1 (Canon's menu shows it),
+   and a memory card that you formatted in the camera.
+
+2. Put Filmback on the card.
+   Mac or Linux:  sh prepare-card.sh /Volumes/EOS_DIGITAL
+   Windows:       copy everything inside "card" to the memory card, then
+                  use EOScard to tick EOS_DEVELOP and BOOTDISK, and save.
+
+3. Only once per camera, and not if Magic Lantern or Soup Engine already
+   starts on yours: turn on the camera's start-up switch with Magic
+   Lantern's installer. The instructions have each step.
+
+4. Switch on. The trash button opens Filmback.
+
+Taking the card out always gives you the plain 5D back.
+
+Formatting the card in the camera removes Filmback from it.

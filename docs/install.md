@@ -31,7 +31,7 @@ Do step 1 and leave out step 2.
 ## 1. Prepare a card
 
 Format the card in the camera. That erases everything on it. Then download
-the zip from the [newest release](https://github.com/au12/filmback-5dc/releases)
+the zip from the [newest release](https://github.com/au12/Filmback-5DC/releases)
 and unzip it.
 
 **On a Mac or on Linux**, open a terminal in the unzipped folder:
@@ -68,10 +68,10 @@ Filmback that does it. Magic Lantern's installer has done this on 5Ds since
    [Magic Lantern's forum](https://www.magiclantern.fm/forum/index.php?topic=1010.0).
    The first link there is dead. A moderator's note next to it has one that
    works.
-2. From its zip, copy **only** `5dc.111.ML_INSTALL.fir` to the top level of
-   the card you just prepared. Leave its `autoexec.bin` alone: it has the
-   same name as Filmback's and would replace it. There may be only one `.fir`
-   file on the card.
+2. Put the card you just prepared back into the computer. From Magic Lantern's
+   zip, copy **only** `5dc.111.ML_INSTALL.fir` to its top level. Leave the
+   `autoexec.bin` alone: it has the same name as Filmback's and would replace
+   it. There may be only one `.fir` file on the card.
 3. Card in, full battery in, mode dial on P. MENU, *Firmware Ver.*, SET, and
    say OK.
 4. Watch the blue light.

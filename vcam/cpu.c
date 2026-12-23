@@ -166,6 +166,13 @@ static inline uint32_t ld(cpu *c, uint32_t a, int size, uint32_t pc)
 static inline void st(cpu *c, uint32_t a, uint32_t v, int size, uint32_t pc)
 {
     if (UNLIKELY(a & (uint32_t)(size - 1))) { fault(c, "unaligned write", a, pc); return; }
+    if (UNLIKELY((a & 0x0FFFFFFFu) - c->keep_lo < c->keep_hi - c->keep_lo) && a >> 28 <= 1) { fault(c, "the program writes over itself at", a, pc); return; }
+    if (c->may_write) {
+        uint32_t m = a >> 28 <= 1 ? a & 0x0FFFFFFFu : a;
+        if (UNLIKELY(m - c->may[0].lo >= c->may[0].n && m - c->may[1].lo >= c->may[1].n) && !c->may_write(c->io_ctx, m, pc)) {
+            fault(c, "a write where the program has no business, at", a, pc); return;
+        }
+    }
     if (LIKELY(a < VCAM_RAM_BYTES)) {
         cpu_dline *l = dc_find(c, a);
         if (l) {
