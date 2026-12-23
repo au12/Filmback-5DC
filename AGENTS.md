@@ -43,6 +43,9 @@ cameras may get one of their own, so keep `engine/` free of anything about the
 - No Move up and Move down. Films are ordered by `ORDER.TXT`.
 - Text on the screens, in the docs and in comments is short and plain, and says
   what it means for the person holding the camera.
+- The icon is the back of a 5D in front of the scene on its screen. Adam picked
+  it. Change `icon.svg`, then `rsvg-convert -w 512 -h 512 icon.svg -o icon.png`.
+  No name or logo of Canon's on it.
 
 ## Before a push
 
@@ -67,7 +70,6 @@ every line break in the notes of a release.
 
 ## Adam's to decide
 
-- The icon. The one in use is the first of four that were drawn.
 - Whether *Stay awake to develop* should be on from the start, once a real 5D
   has shown that it works.
 - What comes after the first real run: see `ROADMAP.md`.
