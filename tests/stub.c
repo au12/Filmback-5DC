@@ -13,7 +13,7 @@
 extern uint32_t _app_bss, _app_bss_end;
 void app_start(fb_starter *s);
 __attribute__((section(".header"), used)) static const fb_main head = {
-    MAIN_MAGIC, MAIN_AT, 0, 0, app_start, (uint32_t)&_app_bss, (uint32_t)&_app_bss_end, VERSION, {0, 0, 0} };
+    MAIN_MAGIC, MAIN_AT, 0, 0, app_start, (uint32_t)&_app_bss, (uint32_t)&_app_bss_end, VERSION, 0, {0, 0} };
 
 static int count;                       /* so that there is something to clear */
 

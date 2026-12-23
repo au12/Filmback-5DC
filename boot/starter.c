@@ -11,28 +11,43 @@
  *     after that uses the previous version, if there is one.
  *   - the trash button, pressed while the camera starts: plain Canon.
  *   - a camera with other firmware than 1.1.1: plain Canon, before anything
- *     of Canon's has been touched.
+ *     of Canon's has been called.
  *
  * GPL-2.0-or-later. Part of Filmback.
  */
 #include "starter.h"
 
-/* -------------------------------------------------- is this 1.1.1? */
+/* -------------------------------------------------- is this 1.1.1?
+ * Two signs, from two sources, each made of places that are somewhere else in
+ * any other version. Either is enough, and a slip or two in the notes doesn't
+ * matter: a camera that isn't recognized would never start Filmback. Runs
+ * during start-up, before Canon's system does. */
 
-/* Instructions at known places deep in Canon's operating system, from Magic
- * Lantern's notes. In any other version they are somewhere else. Runs from
- * where Canon loads AUTOEXEC.BIN, before anything has been moved. */
-static const uint32_t marks[][2] __attribute__((section(".head.data"))) = {
+typedef struct { uint32_t at, is; } mark;
+
+/* Instructions in the system's cache routines, from Magic Lantern's notes. */
+static const mark marks_cache[8] = {
     {0xFFB40350, 0xEE070F3A}, {0xFFB40368, 0xEE070F5A}, {0xFFB4038C, 0xEE070F16}, {0xFFB40394, 0xEE070F36},
     {0xFFB403A0, 0xEE070F15}, {0xFFB403AC, 0xEE070F35}, {0xFFB403D8, 0xEE070F5E}, {0xFFB403FC, 0xEE070F3E}
 };
+/* Calls from Canon's start-up into the system, from Magic Lantern's build of
+ * 2012, which has a copy of that code. A call holds the distance to what it
+ * calls, so these also say that nothing in between has moved. */
+static const mark marks_calls[16] = {
+    {0xFF8110A8, 0xEB0CDD9E}, {0xFF8110AC, 0xEB0C6818}, {0xFF8110B0, 0xEB0BFF2C}, {0xFF8110C4, 0xEB0C7940},
+    {0xFF8110C8, 0xEB0C1D66}, {0xFF8110D0, 0xEB0C71CF}, {0xFF8110E8, 0xEB0C0ED5}, {0xFF811100, 0xEB0C0971},
+    {0xFF811110, 0xEB0C0F95}, {0xFF811134, 0xEB0BFFE0}, {0xFF811160, 0xEB0C3CF3}, {0xFF811180, 0xEB0C725B},
+    {0xFF811194, 0xEB0C16FA}, {0xFF8111D4, 0xEB0C1E59}, {0xFF811208, 0xEB029AE8}, {0xFF811218, 0xEB0C445D}
+};
 
-__attribute__((section(".head.code"), used)) int rom_is_111(void)
+static int right(const mark *m, int n)
 {
-    int i, right = 0;
-    for (i = 0; i < 8; i++) right += MEM(marks[i][0]) == marks[i][1];
-    return right >= 6;                  /* the notes could have a slip in them */
+    int i, k = 0;
+    for (i = 0; i < n; i++) k += MEM(m[i].at) == m[i].is;
+    return k;
 }
+
+int rom_is_111(void) { return right(marks_cache, 8) >= 6 || right(marks_calls, 16) >= 12; }
 
 /* ---------------------------------------------------------------------- */
 
@@ -45,6 +60,8 @@ static volatile int going_off;          /* switched off, or falling asleep  */
 
 /* Canon's own loop, as Magic Lantern found it, with a look at each button
  * first. It replaces Canon's task because that one can't be hooked. */
+static void gui_task(void) __attribute__((used));
+TASK(gui_task)
 static void gui_task(void)
 {
     for (;;) {
@@ -105,7 +122,7 @@ static void hook_buttons(void)
     while (MEM(MEM(GUI_SEM) + 8) != 1 || MEM(MEM(GUI_QUEUE) + 0x18) != 0) msleep(100);
     take_semaphore((struct semaphore *)MEM(GUI_SEM), 0);
     DeleteTask(task);
-    task_create(name, 0x17, 0x2000, gui_task, 0);
+    task_create(name, 0x17, STACK, gui_task_begins, 0);
     MEM(GUI_CBR) = (uint32_t)gui_switch;
     give_semaphore((struct semaphore *)MEM(GUI_SEM));
 }
@@ -212,14 +229,19 @@ static int guard_write(fb_guard *g)
     return ok;
 }
 
-/* The new program is data so far. Out of the data cache, and whatever the
- * instruction cache remembers of that place away. */
-static void code_ready(uint32_t from, uint32_t to)
+/* Out of the data cache, and into memory. */
+static void flush(uint32_t from, uint32_t to)
 {
     uint32_t a;
     for (a = from & ~31u; a < to; a += 32) __asm__ volatile ("mcr p15, 0, %0, c7, c14, 1" : : "r"(a));
     __asm__ volatile ("mcr p15, 0, %0, c7, c10, 4" : : "r"(0));
-    __asm__ volatile ("mcr p15, 0, %0, c7, c5, 0" : : "r"(0));
+}
+
+/* The new program is data so far. */
+static void code_ready(uint32_t from, uint32_t to)
+{
+    flush(from, to);
+    __asm__ volatile ("mcr p15, 0, %0, c7, c5, 0" : : "r"(0));     /* forget old instructions */
 }
 
 /* The sign of a switch-off was found by watching, not from a manual: if the
@@ -273,7 +295,10 @@ static void start_main(int hooked_at)
     us.main_check = c;
     m.entry(&us);
 
-    for (i = 0; i < 200 && !us.well && !going_off; i++) msleep(50);
+    for (i = 0, was = us.pulse; i < 200 && !us.well && !going_off; i++) {
+        msleep(50);
+        if (us.pulse != was) { was = us.pulse; i = 0; }
+    }
     if (!us.well && !going_off) return; /* the next start will know */
     g.starting = 0;
     if (us.well && g.failed == c) g.failed = 0;
@@ -282,13 +307,15 @@ static void start_main(int hooked_at)
 
 void starter(void)
 {
-    void *lent; int hooked_at;
+    void *lent; int hooked_at; uint32_t a;
     msleep(200);
     hook_buttons();
     hooked_at = (int)tickGet();
     lent = AllocateMemory(PIECE + 64);
     if (!lent) return;
-    bounce = (uint8_t *)((((uint32_t)lent + 31) & ~31u) | UNCACHED);
+    a = ((uint32_t)lent + 31) & ~31u;
+    flush(a, a + PIECE);                /* whoever had it before may have left things in the cache */
+    bounce = (uint8_t *)(a | UNCACHED);
     start_main(hooked_at);
     FreeMemory(lent);
 }

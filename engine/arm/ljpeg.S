@@ -98,8 +98,8 @@ v       .req r12
         .type   fb_run_arm, %function
         .balign 32
 fb_run_arm:
-        stmfd   sp!, {r4-r11, lr}
-        ldrd    t0, [sp, #36]
+        stmfd   sp!, {r3-r11, lr}       @ r3 only to keep the stack even
+        ldrd    t0, [sp, #40]
         subs    left, left, #6
         blt     8f
         stmfd   sp!, {r0, r1, r2, r3}   @ b and h, for later
@@ -146,7 +146,7 @@ fb_run_arm:
         strd    t0, [sp, #-8]!
         bl      fb_run_c
         add     sp, sp, #8
-9:      ldmfd   sp!, {r4-r11, pc}
+9:      ldmfd   sp!, {r3-r11, pc}
 
         BIG     1, pa
         BIG     2, pb

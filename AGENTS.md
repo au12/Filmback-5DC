@@ -20,7 +20,9 @@ cameras may get one of their own, so keep `engine/` free of anything about the
   didn't make.
 - **Never call a function of Canon's that hasn't been called on a real 5D
   before,** unless it is behind a setting that is off, and says so. Add it to
-  `tests/proven.txt` with who called it.
+  `tests/proven.txt` with who called it. The same goes for how it is called:
+  no larger stack, no other order. If nobody knows what the camera does, there
+  has to be a way out for each answer, and a test for each.
 - **Never commit Canon's code:** no ROM dump, no part of one, no firmware file.
   They can hold the owner's name and serial number too.
 - **Never commit people's photos.** The ones in `docs/photos` are free to use,
@@ -59,6 +61,9 @@ A commit on `main` that changes `VERSION` and adds a `## vX.Y.Z — YYYY-MM-DD`
 section to `CHANGELOG.md`. CI tests, builds the zip, and makes the tag and the
 release. 0.x are marked as test versions. 1.0 is the first one that has done
 many rolls in real cameras.
+
+In the changelog, keep each paragraph and each bullet on one line. GitHub shows
+every line break in the notes of a release.
 
 ## Adam's to decide
 

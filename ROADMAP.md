@@ -38,5 +38,7 @@ memory is free, and whether *Stay awake to develop* works.
 
 ## Shipped
 
+- **v0.1.1** Asks nothing of the camera that hasn't been asked of a real 5D
+  before, or has a way out.
 - **v0.1.0** Rolls, the darkroom, thirteen films, a start that looks after
   itself, the virtual 5D.

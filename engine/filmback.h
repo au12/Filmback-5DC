@@ -171,6 +171,7 @@ typedef struct {
     uint8_t  wb;                        /* 0 as the camera measured, 1 as the film is made for */
     uint8_t  auto_ev;                   /* 1: set each print's brightness */
     uint8_t  no_grain, no_glow;
+    uint8_t  no_thumb;                  /* 1: write the file from top to bottom and never go back */
     uint32_t seed;                      /* grain                          */
     const char *software;               /* for the print's EXIF           */
     const char *note;                   /* "ROLL 3 FRAME 12 PORTRA"       */

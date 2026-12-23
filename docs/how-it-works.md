@@ -15,7 +15,7 @@ A raw from the 5D holds 13 million numbers of 12 bits, one color each. A
 print needs three colors for each of its 12.7 million dots, a film's idea of
 them, grain, and all of it packed as a JPEG. The camera has a 133 MHz
 processor without a floating point unit, 4 KB of fast memory for data, and
-less than a megabyte to spare.
+about 2 MB to spare.
 
 1. **Read and meter.** The shooting data, the white balance, and a small
    picture inside the raw that shows where the bright lights are.
@@ -48,9 +48,9 @@ size, 4368 x 2912:
 
 | | |
 |---|---|
-| One frame, with card and screen | 14 to 16.5 seconds |
+| One frame, with card and screen | 15 to 17 seconds |
 | of that, waiting for the card | 0.4 seconds |
-| A roll of 36 | about 9 minutes |
+| A roll of 36 | 9 to 10 minutes |
 | The same frame without the assembly | twice as long |
 
 **A real 5D will probably be slower than that,** by a third or a half.

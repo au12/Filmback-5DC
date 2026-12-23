@@ -21,6 +21,9 @@ static struct semaphore *mine;          /* one small file at a time       */
 /* One half of it or the other, as Canon and the card see it. */
 static uint8_t *half(int n) { return (uint8_t *)((uint32_t)(bounce + (n & 1) * PIECE) | UNCACHED); }
 
+/* The card has done something. The starter waits for as long as it does. */
+static void moving(void) { boot->pulse++; }
+
 /* Reads n bytes at off. to: whole cache lines, read past the cache. */
 static int read_at(int h, uint32_t off, void *to, uint32_t n)
 {
@@ -31,7 +34,7 @@ static int read_at(int h, uint32_t off, void *to, uint32_t n)
         got = FIO_ReadFile(h, (uint8_t *)to + have, n - have);
         if (got < 0 || (uint32_t)got > n - have) return -1;
         have += (uint32_t)got;
-        if (got) { idle = 0; continue; }
+        if (got) { idle = 0; moving(); continue; }
         if (++idle > 50) return (int)have;  /* that is all there is */
         msleep(4 + idle);
     }
@@ -45,6 +48,7 @@ int card_size(const char *path)
     uint32_t n = ~0u;
     if (going_off) return -1;
     FIO_GetFileSize(path, &n);
+    moving();
     return n > 0x7FFFFFFF ? -1 : (int)n;
 }
 
@@ -91,6 +95,7 @@ int card_write(const char *path, const void *p, uint32_t n)
         k = MIN(n - at, PIECE);
         memcpy(b, (const uint8_t *)p + at, k);
         ok = FIO_WriteFile(h, b, k) == (int)k;
+        moving();
     }
     FIO_CloseFile(h);
     give_semaphore(mine);
@@ -134,12 +139,24 @@ int card_list(const char *folder, card_each fn, void *ctx)
         if ((uint32_t)d < 0x10000) return -1;
     }
     do {
-        n++;
+        n++; moving();
         e.room[511] = 0;
         if (!fn(ctx, &e.f)) break;
     } while (!going_off && !FIO_FindNextEx(d, &e.f));
     FIO_FindClose(d);
     return n;
+}
+
+/* Looks first, as Magic Lantern does. Nobody has written down what Canon
+ * thinks of making a folder that is there. */
+void card_folder(const char *path)
+{
+    static union { struct fio_file f; uint8_t room[512]; } e;
+    void *d;
+    if (going_off) return;
+    d = FIO_FindFirstEx(path, &e.f);
+    if ((uint32_t)d < 0x10000) FIO_CreateDirectory(path); else FIO_FindClose(d);
+    moving();
 }
 
 /* ------------------------------------------------- the engine's transfers */
@@ -171,6 +188,8 @@ static void carry_out(card_files *f, fb_job *j)
     if (j->got > 0) f->moved += (uint32_t)j->got;
 }
 
+static void card_task(void) __attribute__((used));
+TASK(card_task)
 static void card_task(void)
 {
     for (;;) {
@@ -229,5 +248,5 @@ void card_start(void)
     orders = msg_queue_create("FbOrders", 8);
     /* the starter cleared this through the cache; the card writes behind it */
     cache_drop(bounce, sizeof bounce);
-    task_create("FilmbackCard", 0x1C, 0x2000, card_task, 0);
+    task_create("FilmbackCard", 0x1C, STACK, card_task_begins, 0);
 }

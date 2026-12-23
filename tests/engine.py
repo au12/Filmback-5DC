@@ -55,6 +55,10 @@ for i, film in enumerate(FILMS):
     p, q = picture(d[0]), picture(d[2])
     check(p is not None and p.shape == (432, 640, 3), f"{name}: the print is a whole JPEG")
     check(q is not None and (p == q).all(), f"{name}: the camera and the computer make the same picture")
+    if i < 3:                           # without going back to the top at the end
+        sh(tool("fbdev"), film, raw, tmp("once.jpg"), "--no-thumb")
+        once = open(tmp("once.jpg"), "rb").read()
+        check(len(once) == len(d[2]) and (picture(once) == q).all() and once[16384:] == d[2][16384:], f"{name}: the same without a thumbnail")
 
 # ---- 3
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))

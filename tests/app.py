@@ -13,7 +13,10 @@ import shutil
 import subprocess
 import sys
 
+from io import BytesIO
+
 import numpy as np
+from PIL import ExifTags, Image
 
 import photos
 from rig import (CARD, CLOSE, OPEN, OUT, PHOTOS, Card, Checks, State, fresh_card, hashes, key, load_film, picture, run,
@@ -32,7 +35,7 @@ def go(card, script, what, *options, keep=True, tail="wait 300"):
     check(not r.crashed, f"{what}: no crash", r.why)
     check(r.nvram == 0 and r.flash == 0, f"{what}: nothing kept in the camera changed")
     check(r.unknown == 0, f"{what}: only known Canon functions are called")
-    check(r.stack >= 40, f"{what}: plenty of stack is left", r.stack)
+    check(r.stack >= 4096, f"{what}: half of every stack is left for Canon's functions", r.stack)
     if keep:
         check(all(after.get(k) == v for k, v in before.items()), f"{what}: the raws are untouched")
     check(len(r.at) == script.count("\nat ") and all(a == b for a, b in r.at), f"{what}: every step leads where it should", r.at)
@@ -41,6 +44,21 @@ def go(card, script, what, *options, keep=True, tail="wait 300"):
 
 def wait_for_prints(folder, name, ms=120000):
     return f"until-file DCIM/{folder}/{name}.JPG {ms}\nwait 1500\n"
+
+
+def as_on_pc(data, i, film):
+    """Is this print of photo i, dot for dot, what the computer makes?"""
+    out = os.path.join(OUT, "pc.jpg")
+    subprocess.run([os.path.join(OUT, "fbdev"), os.path.join(CARD, "FILMBACK/FILMS", film), small(i), out,
+                    "--seed", str(key(100, i + 1))], check=True, capture_output=True)
+    a, b = picture(data or b""), picture(open(out, "rb").read())
+    return a is not None and a.shape == b.shape and (a == b).all()
+
+
+def thumbnail(data):
+    """The size of the small picture inside a print, or None."""
+    at, n = (Image.open(BytesIO(data)).getexif().get_ifd(ExifTags.IFD.IFD1).get(k) for k in (0x201, 0x202))
+    return Image.open(BytesIO(data[at + 12:at + 12 + n])).size if at and n else None
 
 
 def started(down=1, length=36):
@@ -59,6 +77,14 @@ check(State(c).ok, "a first start writes the state")
 check(c.read("FILMBACK/PREVIOUS.BIN") is None, "one good start is not enough to keep a version")
 go(c, "", "a second start")
 check(c.read("FILMBACK/PREVIOUS.BIN") == c.read("FILMBACK/FILMBACK.BIN"), "after two good starts the version is kept")
+
+s = fresh_card()                        # ten seconds are not enough for this one
+os.makedirs(s.path("DCIM/100EOS5D"))
+for i in range(1500):
+    open(s.path(f"DCIM/100EOS5D/IMG_{i + 1:04d}.JPG"), "wb").close()
+go(s, "wait 45000", "a slow card with 1500 photos", "--card-us", 160000)
+check(s.read("FILMBACK/START.DAT") is None, "a slow, full card doesn't look like a failed start")
+s.close()
 
 # ---------------------------------------------------------------- buttons
 r = go(c, OPEN, "opening")
@@ -95,11 +121,8 @@ check(s["is_"] == 3 and s["prints"] == 5 and s["failed"] == 0 and s["done"] == k
 check(len(c.names("FILMBACK/PROOFS/ROLL0001")) == 5, "a small copy of each")
 for i in range(5):
     cam = c.read(f"DCIM/ROLL0001/IMG_{i + 1:04d}.JPG")
-    out = os.path.join(OUT, "pc.jpg")
-    subprocess.run([os.path.join(OUT, "fbdev"), os.path.join(CARD, "FILMBACK/FILMS", HONEY), small(i), out,
-                    "--seed", str(key(100, i + 1))], check=True, capture_output=True)
-    a, b = picture(cam), picture(open(out, "rb").read())
-    check(a is not None and a.shape == b.shape and (a == b).all(), f"print {i + 1} is, dot for dot, what the computer makes")
+    check(as_on_pc(cam, i, HONEY), f"print {i + 1} is, dot for dot, what the computer makes")
+    check(thumbnail(cam) == (160, 108), f"print {i + 1} has a thumbnail", thumbnail(cam))
 check(b"Honey 200" in cam[:4096] and b"Roll 1, frame 5" in cam[:4096] and b"Canon EOS 5D" in cam[:4096], "the print says what it is")
 
 # printing it again on another film, and deleting prints
@@ -133,6 +156,18 @@ s = State(c).roll(1)
 check(s["is_"] == 3 and s["prints"] == 3, "odd answers: a roll is developed all the same", s)
 r = go(c, OPEN + "press right 1\npress set\nwait 200\npress set\nwait 200\npress down 2\npress set\nwait 200\npress set\nwait 2500", "odd answers: deleting prints", "--odd")
 check(c.names("DCIM/ROLL0001") == [], "odd answers: the prints can be deleted", c.names("DCIM/ROLL0001"))
+
+# ... and whether the top of a file can be written again. A print's thumbnail
+# goes there last, and whatever comes of that, the print must be whole.
+for back, what, given_up in ((1, "is refused", 0), (2, "cuts off the rest", 1), (3, "goes to the end", 1)):
+    c = started(1, 12)
+    r = go(c, shots(3) + "wait 1000\n" + OPEN + "press set\n" + wait_for_prints("ROLL0001", "IMG_0003"), f"going back {what}", "--go-back", back)
+    s = State(c)
+    check(s.roll(1)["prints"] == 3 and s.roll(1)["failed"] == 0 and s.settings[44] == given_up, f"going back {what}: the roll is done", s.roll(1))
+    for i in range(3):
+        cam = c.read(f"DCIM/ROLL0001/IMG_{i + 1:04d}.JPG")
+        check(as_on_pc(cam, i, HONEY) and thumbnail(cam) is None, f"going back {what}: print {i + 1} is whole, without a thumbnail")
+    c.close()
 
 # --------------------------------------------------- which photo is where
 c = started(1, 12)

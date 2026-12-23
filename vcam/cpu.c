@@ -716,9 +716,10 @@ int cpu_run(cpu *c, uint64_t until)
             if (!(in & (1u << 23))) off = 0u - off;
             a = pre ? base + off : base;
             if (!L && sh >= 2) {                  /* LDRD, STRD */
-                /* Only word alignment is needed: Soup Engine's program does
-                 * this on the camera with its stack at an odd word. */
-                if (a & 3) { fault(c, "unaligned double", a, pc); return CPU_FAULT; }
+                /* The architecture wants an even word here. Soup Engine's
+                 * program gets away with an odd one on the camera; that is
+                 * nothing to rely on. */
+                if (a & 7) { fault(c, "double word at an odd address", a, pc); return CPU_FAULT; }
                 c->cyc += 2;
                 if (sh == 2) {
                     uint32_t v0 = ld(c, a, 4, pc), v1 = ld(c, a + 4, 4, pc);

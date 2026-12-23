@@ -18,7 +18,8 @@ Without the mark, a card is an ordinary card and the camera an ordinary 5D.
 - The first EOS 5D, from 2005. No other camera, not a 5D Mark II either.
 - **Firmware 1.1.1.** With the mode dial on P, press MENU and look for
   *Firmware Ver.* in the yellow tabs. If yours is older, it has to be updated
-  first. Canon has taken the file off its site; in
+  first, with a card of 2 GB or less: older versions may not read a larger one.
+  Canon has taken the file off its site; in
   [this thread on Canon's own forum](https://community.usa.canon.com/t5/Camera-Software/Looking-for-latest-firmware-for-Canon-EOS-5D-Classic-MkI/m-p/365598)
   people compare the copies that are still around. On any other version
   Filmback notices, and leaves the camera alone.
@@ -48,7 +49,9 @@ sector first, changes 19 bytes and reads them back.
 **On Windows**, copy everything that is *inside* the folder `card` to the top
 level of the memory card. Then mark it with
 [EOScard](https://www.softpedia.com/get/System/System-Miscellaneous/EOScard.shtml):
-choose the card, tick *EOS_DEVELOP* and *BOOTDISK*, press *Save*.
+choose the card, tick *EOS_DEVELOP* and *BOOTDISK*, press *Save*. Without
+EOScard: Magic Lantern's zip from step 2 also has `5dc.111.card_bootable.fir`.
+Run in the camera the same way as the installer there, it marks the card.
 
 The card now holds:
 

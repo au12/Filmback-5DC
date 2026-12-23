@@ -102,7 +102,23 @@ static void make_folder(const roll *r)
 {
     char path[24];
     put(path, sizeof path, "A:/DCIM/ROLL%04d", r->number);
-    FIO_CreateDirectory(path);
+    card_folder(path);
+}
+
+/* Is the whole print on the card? Its thumbnail goes into the top of the file
+ * when the rest is done, and nobody has written down whether a 5D keeps the
+ * rest of a file then. 1: yes. 0: it has another size. -1: there is none. */
+static int complete(const char *print)
+{
+    int i, n = -1;
+    for (i = 0; i < 10 && !going_off; i++) {
+        n = card_size(print);
+        if (n == (int)result.bytes) return 1;
+        msleep(50);
+    }
+    if (going_off) return 1;            /* no telling any more: it isn't the thumbnail's fault */
+    note("%s: %d bytes on the card, %d written", lab.name, n, (int)result.bytes);
+    return n < 0 ? -1 : 0;
 }
 
 static int frame(const roll *r, uint32_t key, int number)
@@ -134,9 +150,18 @@ static int frame(const roll *r, uint32_t key, int number)
 
     for (i = 0; i < 2; i++) {           /* a read that fails gets a second chance */
         proof_rows = 0; lab.picture++; lab.row = 0; lab.exposure[0] = 0; lab.news++;
+        o.no_thumb = st.set.no_thumb;
         rc = card_open(&files, raw, print) ? fb_develop(&bench.work, &io, bench.tables, &o, &result)
            : files.raw[0] == -1 ? FB_E_READ : FB_E_WRITE;
         card_close(&files);
+        if (rc == FB_OK || rc == FB_E_DAMAGED) {
+            int all = complete(print);
+            if (all < 0) rc = FB_E_WRITE;
+            if (!all && !st.set.no_thumb) {     /* again without, and so are all that follow */
+                st.set.no_thumb = 1; i = -1;
+                continue;
+            }
+        }
         if (rc != FB_E_READ || lab.stop || going_off) break;
         msleep(500);
     }
@@ -190,9 +215,9 @@ static int one_roll(roll *r)
         note("%s baked in %d ms", r->film, (int)(now() - t));
     }
     if (!st.set.beside) make_folder(r);
-    FIO_CreateDirectory(DIR "/PROOFS");
+    card_folder(DIR "/PROOFS");
     put(path, sizeof path, DIR "/PROOFS/ROLL%04d", r->number);
-    FIO_CreateDirectory(path);
+    card_folder(path);
 
     for (i = first; i < photos && photo[i] <= r->to; i++) {
         uint32_t key = photo[i], took;
@@ -345,6 +370,8 @@ static void rom_copy(void)
 
 /* ------------------------------------------------------------ the task */
 
+static void lab_task(void) __attribute__((used));
+TASK(lab_task)
 static void lab_task(void)
 {
     for (;;) {
@@ -378,5 +405,5 @@ void lab_do(int what)
 void lab_start(void)
 {
     bell = create_named_semaphore("FbLab", 0);
-    task_create("FilmbackLab", 0x1F, 0xC000, lab_task, 0);
+    task_create("FilmbackLab", 0x1F, STACK, lab_task_begins, 0);
 }

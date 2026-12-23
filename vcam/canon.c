@@ -38,7 +38,7 @@
 #define A_PLAY_ERASE   0x00003D50u
 #define A_MENU         0x00004C48u
 
-#define VRAM_AT        0x005890C0u
+#define VRAM_AT        0x0058919Cu
 #define EVENTS_AT      0x00041000u
 #define OBJS_AT        0x00042000u
 #define PROPBUF_AT     0x00043000u
@@ -131,7 +131,7 @@ static int task_new(vcam *v, const char *name, int prio, uint32_t stack,
     v->t[i].wake  = FOREVER;
     snprintf(v->t[i].name, sizeof v->t[i].name, "%s", name);
     v->t[i].r[0]  = arg;
-    v->t[i].r[13] = v->t[i].stack_hi - 16;
+    v->t[i].r[13] = v->t[i].stack_hi - 20;   /* an odd word: nobody promises an even one */
     v->t[i].r[14] = RET_TASK;
     v->t[i].r[15] = entry;
     v->t[i].cpsr  = 0x13;
@@ -139,6 +139,13 @@ static int task_new(vcam *v, const char *name, int prio, uint32_t stack,
     /* as VxWorks does, so that one can see later how far down it was used */
     { uint32_t a; for (a = v->t[i].stack_lo; a < v->t[i].stack_hi; a += 4) cpu_poke32(&v->c, a, 0xEEEEEEEEu); }
     return i;
+}
+
+int vc_stack_left(vcam *v, int task)
+{
+    uint32_t a = v->t[task].stack_lo;
+    while (a < v->t[task].stack_hi && cpu_peek32(&v->c, a) == 0xEEEEEEEEu) a += 4;
+    return (int)(a - v->t[task].stack_lo);
 }
 
 static int task_by_id(const vcam *v, uint32_t id)
@@ -497,7 +504,7 @@ static void prop_pump(vcam *v)
     slave = v->pq[v->pq_head].slave; id = v->pq[v->pq_head].id;
     v->pq_head = (v->pq_head + 1) % 256;
     memset(t->r, 0, sizeof t->r);
-    t->r[13] = t->stack_hi - 32; t->r[14] = RET_CALL; t->cpsr = 0x13;
+    t->r[13] = t->stack_hi - 36; t->r[14] = RET_CALL; t->cpsr = 0x13;
     if (id == 0) {                             /* hand over the token */
         t->r[0] = 0x00045000u + (uint32_t)slave * 16;
         t->r[15] = v->sl[slave].token;
@@ -711,6 +718,11 @@ static void cam_format(vcam *v, char *out, size_t n, uint32_t fmt, uint32_t ap)
 #undef PUT
 }
 
+/* What Magic Lantern's 2012 build asks for while the camera starts: nine
+ * tasks, none with more than 8 KB. */
+#define MOST_STACK 0x2000u
+#define ALL_STACKS 57344u
+
 /* --------------------------------------------------------------- memory */
 
 #define POOL_LO 0x00280000u
@@ -776,12 +788,20 @@ static uint32_t io_read(void *ctx, uint32_t a, int size)
     if (a == 0xFFFF89F0u) return 0xE92D41F0u;   /* boot-switch routines      */
     if (a == 0xFFFF4074u) return 0xE92D4010u;
     if (a == 0xFF810FF4u) return 0xFF811080u;   /* a string pointer it loads */
-    if (a >= 0xFFB40350u && a < 0xFFB40400u && !v->other_fw) {  /* 1.1.1's cache routines */
-        static const uint32_t w[][2] = {
+    if ((a >= 0xFFB40350u && a < 0xFFB40400u) || (a >= 0xFF8110A8u && a < 0xFF81121Cu)) {
+        /* What marks firmware 1.1.1: the system's cache routines, and calls
+         * into the system. The first so many of each are there. */
+        static const uint32_t cache[][2] = {
             {0xFFB40350, 0xEE070F3A}, {0xFFB40368, 0xEE070F5A}, {0xFFB4038C, 0xEE070F16}, {0xFFB40394, 0xEE070F36},
             {0xFFB403A0, 0xEE070F15}, {0xFFB403AC, 0xEE070F35}, {0xFFB403D8, 0xEE070F5E}, {0xFFB403FC, 0xEE070F3E} };
+        static const uint32_t calls[][2] = {        /* from, to */
+            {0xFF8110A8, 0xFFB48728}, {0xFF8110AC, 0xFFB2B114}, {0xFF8110B0, 0xFFB10D68}, {0xFF8110C4, 0xFFB2F5CC},
+            {0xFF8110C8, 0xFFB18668}, {0xFF8110D0, 0xFFB2D814}, {0xFF8110E8, 0xFFB14C44}, {0xFF811100, 0xFFB136CC},
+            {0xFF811110, 0xFFB14F6C}, {0xFF811134, 0xFFB110BC}, {0xFF811160, 0xFFB20534}, {0xFF811180, 0xFFB2DAF4},
+            {0xFF811194, 0xFFB16D84}, {0xFF8111D4, 0xFFB18B40}, {0xFF811208, 0xFF8B7DB0}, {0xFF811218, 0xFFB22394} };
         int i;
-        for (i = 0; i < 8; i++) if (w[i][0] == a) return w[i][1];
+        for (i = 0; i < v->marks_cache; i++) if (cache[i][0] == a) return cache[i][1];
+        for (i = 0; i < v->marks_calls; i++) if (calls[i][0] == a) return 0xEB000000u | (((calls[i][1] - a - 8) >> 2) & 0xFFFFFFu);
         return 0xE1A00000u;
     }
     if (a >= 0xC0F14080u && a < 0xC0F140C0u) {
@@ -890,6 +910,7 @@ void vc_hle(vcam *v, uint32_t pc)
 
     case RET_TASK:
         vc_note(v, "task %s ended", v->t[v->cur].name);
+        if (v->t[v->cur].ours && vc_stack_left(v, v->cur) < v->least_stack) v->least_stack = vc_stack_left(v, v->cur);
         v->t[v->cur].state = T_FREE; v->cur = -1;
         return;
     case RET_CALL:
@@ -947,7 +968,18 @@ void vc_hle(vcam *v, uint32_t pc)
             uint32_t end = cpu_peek32(&v->c, 0x984000u + 52);
             if (cpu_peek32(&v->c, 0x984000u) == 0x314D4246u && end > 0x984000u && end < 0xA00000u) { v->c.keep_lo = 0x984000u; v->c.keep_hi = end; }
         }
+        /* Stacks come out of the system's own memory. How much of that a 5D
+         * has left, nobody has written down; only what others have taken. */
+        {
+            uint32_t sum = R(2); int k;
+            for (k = 0; k < VC_MAX_TASKS; k++) if (v->t[k].state != T_FREE && v->t[k].ours) sum += v->t[k].stack_hi - v->t[k].stack_lo;
+            if (R(2) > MOST_STACK || sum > ALL_STACKS) {
+                died(v, "task %s asks for a stack of %u bytes, %u with the others: more than anybody has on a 5D", s, R(2), sum);
+                return;
+            }
+        }
         i = task_new(v, s, (int)R(1), R(2), entry, arg);
+        if (i >= 0) v->t[i].ours = 1;
         vc_note(v, "task %s: entry 0x%08X, priority %d, stack %d", s, entry, (int)R(1), (int)R(2));
         ret(v, i < 0 ? 1u : 0u); return; }
     case 0xFFB18D44u: {
@@ -1060,7 +1092,8 @@ void vc_hle(vcam *v, uint32_t pc)
         vc_file *f = fio_h(v, R(0)); long p = (int32_t)R(1);
         if (!f) return;
         if (R(2) == 1) p += f->pos; else if (R(2) == 2) p += f->size;
-        if (p < 0) { ret(v, 0xFFFFFFFFu); return; }
+        if (p < 0 || (f->wr && v->go_back == 1)) { ret(v, 0xFFFFFFFFu); return; }
+        if (f->wr && v->go_back == 3) { ret(v, (uint32_t)p); return; }
         f->pos = p; v->c.cyc += 2000; ret(v, (uint32_t)p); return; }
     case 0xFFAE5B6Cu: fio_write(v); return;
     case 0xFFAE5B78u: {
@@ -1069,6 +1102,7 @@ void vc_hle(vcam *v, uint32_t pc)
         settle_all(v);
         if (card_op(v)) return;
         if (v->trace) vc_note(v, "close %s (%ld bytes)", f->cam, f->size);
+        if (f->wr && v->go_back == 2 && f->pos < f->size) { fflush(f->f); if (ftruncate(fileno(f->f), f->pos)) { } }
         fclose(f->f); f->used = 0; R(0) = 0;
         block(v, T_SLEEP, io_cycles(v, f->wr ? 4096 : 0)); return; }
     case 0xFFAE5B90u: {
@@ -1090,7 +1124,10 @@ void vc_hle(vcam *v, uint32_t pc)
         settle_all(v);
         if (card_op(v)) return;
         R(0) = 0xFFFFFFFFu;
-        if (card_ok(v) && !map_path(v, s, path, sizeof path) && (!mkdir(path, 0777) || (errno == EEXIST && !v->odd))) R(0) = 0;
+        if (card_ok(v) && !map_path(v, s, path, sizeof path)) {
+            if (!mkdir(path, 0777)) R(0) = 0;
+            else if (errno == EEXIST) { died(v, "CreateDirectory of %s, which is there: nobody has tried that", s); return; }
+        }
         block(v, T_SLEEP, io_cycles(v, 8192)); return; }
     case 0xFFAE5F8Cu: fio_find_first(v); return;
     case 0xFFAE6018u: fio_find_next(v); return;
@@ -1181,6 +1218,7 @@ int vc_init(vcam *v, const cpu_timing *t)
     v->card_kbs = 6500; v->card_us = 400; v->card_free_kb = -1;
     v->auto_off_at = FOREVER; v->rng = 12345;
     v->folder_number = 100; v->file_number = 0;
+    v->marks_cache = 8; v->marks_calls = 16; v->start_at = 0x00800000u; v->least_stack = 99999;
     memset(g_bootflags, 0xFF, sizeof g_bootflags);
     memset(g_bootflags, 0, 4);
     for (i = 0; i < 8; i++) if (g_find[i].used) { closedir(g_find[i].d); g_find[i].used = 0; }
@@ -1211,10 +1249,10 @@ int vc_load_boot(vcam *v, const char *path)
     if (!f) return -1;
     /* RAM holds rubbish at power-on, not zeros */
     { uint32_t a; for (a = 0; a < VCAM_RAM_BYTES; a += 4) { uint32_t x = rnd(v) * 2654435761u; memcpy(v->c.ram + a, &x, 4); } }
-    n = fread(v->c.ram + 0x800000, 1, 0x180000, f);
+    n = fread(v->c.ram + (v->start_at & 0x0FFFFFFFu), 1, 0x180000, f);
     fclose(f);
     if (!n) return -1;
-    v->c.r[15] = 0x00800000u;
+    v->c.r[15] = v->start_at;
     v->c.r[13] = 0x1900;
     v->c.mode = 0xD3;
     v->t[0].state = T_READY; v->t[0].prio = 0; v->t[0].wake = FOREVER;

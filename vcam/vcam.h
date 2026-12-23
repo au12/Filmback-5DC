@@ -43,6 +43,7 @@ typedef struct {
     uint32_t out;                        /* where a queue message goes      */
     uint64_t cpu;                        /* cycles used                     */
     int      prop;                       /* 1 = delivers property changes   */
+    int      ours;                       /* made by the program, not Canon  */
     int      waiting_prop;
 } vc_task;
 
@@ -107,6 +108,7 @@ typedef struct vcam {
     int      fail_open, fail_write;      /* the Nth from now fails          */
     int      cut_at_op;                  /* pull the battery at this card op*/
     int      cut_partial;                /* files keep what was written     */
+    int      go_back;                    /* writing again at the top of a file: 0 works, 1 is refused, 2 cuts off the rest, 3 goes to the end */
     int      odd;                        /* where nobody knows what a function returns, the other possible answer */
     uint32_t rng;
 
@@ -154,7 +156,9 @@ typedef struct vcam {
     char     outdir[400];
     int      exits;                      /* Canon's own start-up was called */
     int      off_ms;                     /* from switching off to dark; 0: 1 s */
-    int      other_fw;                   /* pretend not to be firmware 1.1.1 */
+    int      marks_cache, marks_calls;   /* how many of the marks of firmware 1.1.1 are there */
+    uint32_t start_at;                   /* where AUTOEXEC.BIN is put, and run */
+    int      least_stack;                /* bytes left to the program's tasks that have ended */
     int      leds;
 } vcam;
 
@@ -172,6 +176,7 @@ void vc_pull_battery(vcam *v, const char *why);
 int  vc_painted_over(vcam *v);
 int  vc_heap_kb(vcam *v);
 int  vc_screenshot(vcam *v, const char *png);
+int  vc_stack_left(vcam *v, int task);
 void vc_hle(vcam *v, uint32_t pc);
 void vc_prop_set(vcam *v, uint32_t id, uint32_t val);
 const vc_prop *vc_prop_find(const vcam *v, uint32_t id);

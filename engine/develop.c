@@ -578,7 +578,8 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
     if (k->out.p > out_buf(k, k->cur)) send(k, (uint32_t)(k->out.p - out_buf(k, k->cur)));
     drain(k);
     r->bytes = k->file_off;
-    if (!k->write_failed) {
+    if (k->write_failed) return FB_E_WRITE;
+    if (!o->no_thumb) {
         int ph = k->view[0].h; uint8_t *p = out_buf(k, k->cur), *q = p + FB_EXIF; uint32_t n;
         for (y = ph; y < FB_THUMB_H; y++) memcpy(k->small + y * FB_THUMB_W, k->small + (ph - 1) * FB_THUMB_W, FB_THUMB_W);
         for (i = 0; i < 2; i++) for (y = ph / 2; y < FB_THUMB_H / 2; y++) {
@@ -594,9 +595,8 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
         fb_jpeg_tables(q + i, &k->ql, &k->qc, cols * 16, rows * 16);
         k->file_off = 0; k->out.p = p + k->head;
         send(k, k->head);
-        drain(k);
+        drain(k);                       /* should this fail, the print is as good without */
     }
-    if (k->write_failed) return FB_E_WRITE;
     r->stage = 7;
     return rc;
 }

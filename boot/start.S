@@ -37,14 +37,12 @@ _start: b       1f
         mov     sp, #0x1900
         mov     fp, #0
 
-        /* Everything from here on relies on addresses in Canon's firmware
-         * 1.1.1. With any other, start Canon's and leave it alone. */
-        bl      rom_is_111
-        cmp     r0, #0
-        ldreq   pc, =0xFF810000
-
-        /* the resident part goes to where it will live */
-        ldr     r0, =_resident_load
+        /* The resident part goes to where it will live. Everything is found
+         * from where this runs, as in Magic Lantern's build: whether that is
+         * 0x00800000 or the same memory past the cache makes no difference. */
+        adr     r0, _start
+        ldr     r1, =_resident_offset
+        add     r0, r0, r1
         ldr     r1, =_resident
         ldr     r2, =_resident_end
 2:      ldmia   r0!, {r3-r10}
@@ -138,6 +136,16 @@ start_canon:
         ldr     r3, =0xC0220094
         mov     r2, #0x44
         str     r2, [r3]
+
+        /* So far this was only setting up the processor, as Canon's start-up
+         * does it on any version. From here on it relies on addresses in
+         * firmware 1.1.1. With any other, start Canon's from the top and leave
+         * it alone. Not looked at earlier, because this is where Canon first
+         * reads the upper part of its ROM. */
+        bl      rom_is_111
+        cmp     r0, #0
+        ldreq   pc, =0xFF810000
+
         ldr     r3, =0x0002EF50         @ Canon's variables, from the ROM
         sub     r2, r3, #0x1900
         mov     r3, r2, lsr #2
@@ -317,10 +325,19 @@ add_our_task:
         str     r3, [sp]
         mov     r1, #0x1F
         mov     r2, #0x2000
-        ldr     r3, =starter
+        ldr     r3, =begin
         ldr     r0, =name
         ROM     0xFFB18B40
         ldmfd   sp!, {r3, pc}
         .ltorg
 name:   .asciz  "FilmbackStart"
         .balign 4
+
+/* Canon's system may start a task with its stack at an odd word. The
+ * compiler counts on an even one. */
+begin:  stmfd   sp!, {r4, lr}
+        mov     r4, sp
+        bic     sp, sp, #7
+        bl      starter
+        mov     sp, r4
+        ldmfd   sp!, {r4, pc}

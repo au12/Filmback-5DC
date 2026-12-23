@@ -110,7 +110,8 @@ GRAIN_SIZE 34
 ```
 
 Save it as `BACKYARD.FLM` in `FILMBACK/FILMS`. The name may have up to 24
-characters, ending included. The shelf holds 40 films; `ORDER.TXT` says which
+characters, ending included, and must not begin with `.` or `_`: that is what a
+Mac calls its own leftovers. The shelf holds 40 films; `ORDER.TXT` says which
 come first, and the others follow by name.
 
 | Key | Values | |

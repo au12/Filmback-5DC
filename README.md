@@ -16,8 +16,9 @@ Every print is a full-size JPEG, 4368 x 2912, made from the raw.
 > [!IMPORTANT]
 > **This is a test version, and no real camera has run it yet.** It has been
 > through several thousand starts in a [virtual 5D](docs/development.md#the-virtual-5d),
-> with batteries pulled and cards refusing. If you put it in a real one, please
-> go through [the first-run list](docs/first-run.md) and say how it went.
+> with batteries pulled and cards refusing, and has developed raws made up the
+> way a 5D records them. If you put it in a real one, please go through
+> [the first-run list](docs/first-run.md) and say how it went.
 
 ## What it does
 
@@ -70,8 +71,8 @@ You need the first 5D, from 2005, with firmware 1.1.1.
 
 ## Speed
 
-In the virtual 5D, a full-size print takes 14 to 16.5 seconds and a roll of 36
-about 9 minutes. A real one will probably need a third to a half more. Photos
+In the virtual 5D, a full-size print takes 15 to 17 seconds and a roll of 36
+9 to 10 minutes. A real one will probably need a third to a half more. Photos
 come first at any time: half-press the shutter button and developing waits.
 
 [How it works](docs/how-it-works.md)

@@ -24,6 +24,15 @@ uint32_t QueryTaskByName(const char *name);     /* 25: no such task */
 void     DeleteTask(uint32_t task);
 uint32_t tickGet(void);                 /* hundredths of a second         */
 
+/* What a task gets for its stack. Magic Lantern's 2012 build never asked for
+ * more at once while the camera starts, and Soup Engine develops on half. */
+#define STACK    0x2000
+/* Canon's system may start a task with its stack at an odd word; the compiler
+ * counts on an even one. TASK(run) makes run_begins, for a run that never
+ * returns. */
+#define TASK(run) __attribute__((naked)) static void run##_begins(void) \
+    { __asm__ ("bic sp, sp, #7\n\tb " #run); }
+
 struct semaphore;
 struct semaphore *create_named_semaphore(const char *name, int count);
 int      take_semaphore(struct semaphore *s, int ms);   /* 0 ms: for ever; returns 0 when taken */

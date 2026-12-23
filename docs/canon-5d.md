@@ -9,8 +9,8 @@ doubt.
   (`platform/5DC.111`) and its build of 2012 for that camera
 - **SE**: [Soup Engine](https://github.com/jiijii0/soup-engine), read off the
   ROM and tried on a real 5D
-- **files**: the raw files themselves, and programs that read them (dcraw,
-  LibRaw, ExifTool)
+- **files**: raws from the 350D and 400D, which are of the same kind, and what
+  programs that read raws know about the 5D's (dcraw, LibRaw, ExifTool, dnglab)
 
 No code of Canon's is in this repository, only addresses. Please keep it that
 way: ROM dumps belong to Canon and can hold the owner's name.
@@ -39,7 +39,33 @@ change: Canon's memory pool ends at 0x980000 instead of 0xA00000. The 512 KB
 above are Filmback's: 16 KB for the starter, the rest for the main program.
 `tests/boot-2012.txt` is a recording of the same sequence in ML's build.
 
+Three habits of ML's build are kept, because nobody knows whether they matter:
+
+- It finds itself wherever it has been loaded. ML's later makefile says
+  0x10800000, which is the same memory past the cache.
+- Its file is a whole number of 4 KB.
+- It reads the upper ROM only after setting up the processor as Canon does.
+  Filmback looks for firmware 1.1.1 at the place where Canon itself reads it
+  first.
+
+Firmware 1.1.1 is recognized by two signs, and one is enough: instructions in
+the system's cache routines (ML's notes), and calls from Canon's start-up into
+the system (ML's build, which has a copy of that code; its notes say where in
+the ROM it is).
+
 Coming out of standby is a complete restart. (SE)
+
+## Tasks and memory
+
+- A task's stack comes out of the system's own memory. Nobody has written down
+  how much of that is left. ML's build asks for nine stacks while the camera
+  starts, 57 KB together, none above 8 KB; SE develops on 4 KB. Filmback has
+  five with 8 KB each, and uses less than 2 KB of any.
+- A task may start with its stack at an odd word. (SE's log shows one.) The
+  compiler counts on an even one, so each of Filmback's begins by making it so.
+- `AllocateMemory` has 2264 KB left on SE's camera with ML loaded, and refused
+  2.2 MB in one piece. ML's build takes 675 KB in one. Filmback asks for 752 KB
+  in five pieces, the largest 249 KB, and only while it develops.
 
 ## Buttons and dials
 
@@ -94,6 +120,9 @@ own carry a mark, so that it doesn't take them for a person's.
   not known for certain. Filmback doesn't look.
 - A file that is being written has size 0 until it is closed.
 - No card access from the button task.
+- ML looks whether a folder is there before it makes one, so Filmback does too.
+- The ones that list folders are thin covers for VxWorks' `opendir` and
+  `readdir`. (SE) The others probably are the same kind of thing.
 - Canon ignores folders in `DCIM` whose names don't begin with a number from
   100 to 999. That is why prints go into `ROLL0001`.
 
@@ -123,14 +152,22 @@ sent only if *Stay awake to develop* is on. Nobody has written down whether the
   the camera's own settings, daylight first, at 78 and every five words.
   (ExifTool)
 - There is a small uncompressed picture, 384 x 256, in the sensor's own
-  colors. The engine meters the light by it.
+  colors. The engine meters the light by it. (seen in a 350D's)
+- [dnglab](https://github.com/dnglab/dnglab) has the numbers of one raw from a
+  real 5D, taken at ISO 400, among its tests: size, place of the picture,
+  black 128, white 3692, and the white balance from word 63 are as above.
 
 ## Not known yet
 
 A copy of a real 5D's ROM would answer most of these.
 
-- How much memory is free while Filmback runs. Developing needs about 800 KB.
+- Whether a raw from a real 5D develops as it should. The engine has had raws
+  from a 350D and a 400D, and ones made up the way a 5D would record them.
 - Whether 0x80030024 keeps it awake.
+- Whether a file keeps its end when its top is written again. A print's
+  thumbnail goes there last. Filmback looks at the file's size afterwards. If
+  it is wrong, it makes that print again without a thumbnail, and leaves
+  thumbnails out from then on.
 - Whether a file may be open twice. Filmback reads the two halves of a raw
   through a handle each, and makes do with one if it must.
 - How fast the memory and the card really are.

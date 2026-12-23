@@ -4,7 +4,7 @@ OUTPUT_ARCH(arm)
 ENTRY(_start)
 SECTIONS
 {
-    .head 0x00800000 : { *(.head) *(.head.code) *(.head.data) . = ALIGN(32); }
+    .head 0x00800000 : { *(.head) . = ALIGN(32); }
     .resident 0x00980000 : AT(LOADADDR(.head) + SIZEOF(.head))
     {
         _resident = .;
@@ -13,7 +13,7 @@ SECTIONS
         . = ALIGN(32);
         _resident_end = .;
     }
-    _resident_load = LOADADDR(.resident);
+    _resident_offset = LOADADDR(.resident) - LOADADDR(.head);
     .bss (NOLOAD) : { _bss = .; *(.bss .bss.* COMMON) . = ALIGN(4); _bss_end = .; }
     ASSERT(_bss_end <= 0x00984000, "the starter has outgrown its 16 KB")
     /DISCARD/ : { *(.ARM.*) *(.comment) *(.note*) }

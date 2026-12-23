@@ -11,7 +11,7 @@
 
 #include "canon.h"
 
-#define STARTER_VERSION 1               /* of what is described here      */
+#define STARTER_VERSION 2               /* 1 was never in a camera        */
 
 #define STARTER_AT    0x00980000u       /* 16 KB for the starter          */
 #define MAIN_AT       0x00984000u       /* the main program, up to        */
@@ -49,6 +49,10 @@ typedef struct {
     volatile uint32_t well;
     uint32_t main_check;                /* of the version that is running */
     uint32_t presses;                   /* seen so far                    */
+    /* Counted up by the main program whenever the card has done something,
+     * so that a slow card, or one with thousands of photos, doesn't look
+     * like a start that hangs. */
+    volatile uint32_t pulse;
 } fb_starter;
 
 typedef struct {                        /* the first 64 bytes of the main file */

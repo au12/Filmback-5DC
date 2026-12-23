@@ -8,8 +8,10 @@ ROM, with its arguments, recorded in the virtual 5D. Filmback must do the
 same, in the same order. The only differences allowed are addresses of its
 own and of things on its stack.
 
-Also checked: which places in Canon's ROM the programs know at all, and that
-each of them has been used on real 5Ds before (proven.txt).
+Also checked: that it starts from wherever the camera puts it, and knows its
+firmware even if some of the notes are wrong; which places in Canon's ROM the
+programs know at all, and that each of them has been used on real 5Ds before
+(proven.txt).
 
 GPL-2.0-or-later. Part of Filmback.
 """
@@ -44,6 +46,25 @@ for i, (g, w) in enumerate(zip(got, want)):
         same = same and ((b.startswith("(") and x in OWN) or (x in STACK and y in STACK))
     check(same, f"step {i + 1}", f"{' '.join(g)} instead of {' '.join(w)}")
 
+# ---- where the camera puts it, and how it knows firmware 1.1.1
+size = os.path.getsize(os.path.join(OUT, "AUTOEXEC.BIN"))
+check(size % 4096 == 0, "the file is a whole number of 4 KB, as Magic Lantern's is", size)
+
+
+def start(*options):
+    return run(c, "wait 1000\npress menu\nwait 300", "--quiet", *options)
+
+
+for at in ("10800000", "900000"):
+    r = start("--start-at", at)
+    check(not r.crashed and r.canon == 0 and r.menu == 1, f"it starts from 0x{at} too", r.why)
+for cache, calls in ((8, 0), (0, 16), (6, 11), (5, 12)):
+    r = start("--marks-cache", cache, "--marks-calls", calls)
+    check(not r.crashed and r.canon == 0 and r.menu == 1, f"{cache} of 8 and {calls} of 16 marks are enough", r.why)
+for cache, calls in ((5, 11), (0, 0)):
+    r = start("--marks-cache", cache, "--marks-calls", calls)
+    check(not r.crashed and r.canon == 1, f"{cache} of 8 and {calls} of 16 marks: another firmware, so a plain start", r.why)
+
 # ---- which places in Canon's ROM do the programs know?
 src = os.path.join(HERE, "..", "boot")
 known = {int(a, 16): n for n, a in re.findall(r"^\s+AT\s+(\w+),\s*0x([0-9A-F]+)", open(os.path.join(src, "canon.S")).read(), re.M)}
@@ -64,7 +85,9 @@ FORBIDDEN = {0xFFFF89F0: "write_bootflag", 0xFFFF8AE0: "read_bootflag", 0xFFFF40
              0xFF8B7E18: "EnableBootDisk", 0xFF8B7E30: "DisableBootDisk"}
 # the engine (fb_...) calls nothing of Canon's, and pictures of letters can look like anything
 DATA = re.compile(r"^fb_|look_|neutral|crc|marks")
-asked = set()
+# These run on stacks of Canon's, which may be at an odd word.
+VISITORS = {"heard", "have_token", "switched_off", "gui_switch", "ui_dial", "post", "now"}
+asked, visitors = set(), set()
 for elf in ("starter.elf", "filmback.elf"):
     text = subprocess.run(["arm-none-eabi-objdump", "-d", os.path.join(OUT, elf)], capture_output=True, text=True, check=True).stdout
     name, words, seen = "", 0, set()
@@ -76,6 +99,9 @@ for elf in ("starter.elf", "filmback.elf"):
         m = re.match(r"^\s+[0-9a-f]+:\s+([0-9a-f]{8})\s+", line)
         if not m or DATA.search(name):
             continue
+        if name in VISITORS:
+            visitors.add(name)
+            check(not re.search(r"\t(ldrd|strd)", line), f"{name} gets by with an odd stack")
         w = int(m.group(1), 16)
         words += 1
         if w in FORBIDDEN:
@@ -93,6 +119,7 @@ for elf in ("starter.elf", "filmback.elf"):
     for bad, what in FORBIDDEN.items():
         check(struct.pack("<I", bad) not in data, f"{elf} does not contain the address of {what}")
     check(words > 500 and len(seen) > 20, f"{elf} was really looked at", f"{words} words, {len(seen)} places")
+check(visitors == VISITORS, "everything that runs on Canon's stacks was looked at", VISITORS - visitors)
 check(asked <= {"tick"}, "what was never tried is in one place only", asked)
 lab = open(os.path.join(HERE, "..", "app", "lab.c")).read()
 check(re.search(r"if \(st\.set\.awake && [^\n]*\n\s*uint32_t again = 3;\n\s*prop_request_change\(PROP_AUTO_OFF", lab) is not None

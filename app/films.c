@@ -19,7 +19,9 @@ static int each(void *ctx, const struct fio_file *f)
 {
     int n = len(f->name), i;
     (void)ctx;
-    if ((f->mode & 0x10) || n < 5 || n >= FILE_NAME || f->name[0] == '.' || films == FILMS) return 1;
+    /* A Mac leaves ._NAME.FLM beside every file it copies. The camera may
+     * see that as _NAME~1.FLM. */
+    if ((f->mode & 0x10) || n < 5 || n >= FILE_NAME || f->name[0] == '.' || f->name[0] == '_' || films == FILMS) return 1;
     if (compare(f->name + n - 4, ".FLM") && compare(f->name + n - 3, ".FS")) return 1;
     for (i = 0; i < films; i++) if (!compare(film[i].file, f->name)) return 1;
     copy(film[films].file, f->name, FILE_NAME);

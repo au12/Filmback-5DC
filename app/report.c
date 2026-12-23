@@ -140,6 +140,7 @@ void report_save(void)
         photo_name(key, name);
         say("  the last photo with a fault was %s: %s", name, fb_error(st.set.fault));
     }
+    if (st.set.no_thumb) say("  prints have no thumbnail: with one, this camera cut them short");
     say("  %d raws on the card, %d films, %d frames waiting", photos, films, lab_waiting());
     if (roll_get(0, &r)) say("  loaded: roll %d, %s, %d of %d frames", r.number, r.film, r.frames, r.length);
     say("  last developing: %d prints, %d not, %d ms a frame", lab.prints, lab.failed, lab.ms);

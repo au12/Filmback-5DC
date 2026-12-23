@@ -81,6 +81,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--auto")) o.auto_ev = 1;
         else if (!strcmp(argv[i], "--no-grain")) o.no_grain = 1;
         else if (!strcmp(argv[i], "--no-glow")) o.no_glow = 1;
+        else if (!strcmp(argv[i], "--no-thumb")) o.no_thumb = 1;
         else if (!strcmp(argv[i], "--note")) o.note = n, i++;
         else if (!strcmp(argv[i], "--proof")) {         /* the small copy the camera's screen gets, as a .pgm */
             proof_to = n; i++;

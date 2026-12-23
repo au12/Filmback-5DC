@@ -56,7 +56,7 @@ this camera for fourteen years.
 | it misbehaves later on | battery out. Tap the trash button while it starts to leave it out once, or use another card |
 | its screens hang | after six seconds the buttons are Canon's again |
 | something writes over Filmback in memory | it notices before it opens or develops, and gives the buttons back to Canon until the next start |
-| the camera has other firmware than 1.1.1 | Filmback notices before it touches anything, and starts Canon's |
+| the camera has other firmware than 1.1.1 | Filmback notices before it calls any of it, and starts Canon's |
 | the battery dies while a roll develops | that one frame is done again. The others are safe, and so are the raws |
 | the battery dies while it saves its own state | there are two copies, written in turn |
 | the card is full | developing stops and says so. No half print is left |
@@ -72,11 +72,12 @@ looks worse than it is.
 
 1. Canon's start-up code finds the switch on and the card marked. It loads
    `AUTOEXEC.BIN`, the *starter*, 5 KB.
-2. The starter checks for firmware 1.1.1. If not, it jumps to Canon's normal
-   start at once.
-3. It starts Canon's firmware the way Canon does, with half a megabyte of
-   memory set aside. The instructions for this are those that Magic Lantern's
-   build has used all these years; a test compares every step of the two.
+2. The starter starts Canon's firmware the way Canon does, with half a megabyte
+   of memory set aside. The instructions for this are those that Magic
+   Lantern's build has used all these years; a test compares every step of the
+   two.
+3. Before the first call into the firmware it checks for version 1.1.1. If it
+   is another one, it jumps to Canon's normal start.
 4. When the camera is up, it reads `FILMBACK.BIN` and checks it. It writes down
    on the card that a start has begun (`START.DAT`), starts the program, and
    removes the note once the program reports that all is well.

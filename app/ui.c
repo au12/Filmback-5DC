@@ -159,6 +159,8 @@ static void blink_if_full(void)
     for (i = 0; i < 6 && !going_off; i++) { LED_BLUE = LED_ON; msleep(120); LED_BLUE = LED_OFF; msleep(120); }
 }
 
+static void ui_task(void) __attribute__((used));
+TASK(ui_task)
 static void ui_task(void)
 {
     uint32_t started = now(), drawn = 0, shown = 0;
@@ -212,5 +214,5 @@ void ui_start(void)
 {
     wake = create_named_semaphore("FbWake", 0);
     lab.hold = 1;
-    task_create("FilmbackUI", 0x1A, 0x3000, ui_task, 0);
+    task_create("FilmbackUI", 0x1A, STACK, ui_task_begins, 0);
 }

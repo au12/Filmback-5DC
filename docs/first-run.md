@@ -56,7 +56,8 @@ Use a card with nothing on it that you need, and a full battery.
 **What helps most afterwards**
 
 Open an [issue](https://github.com/au12/Filmback-5DC/issues) with
-`FILMBACK/REPORT.TXT`, and say which line of this list went wrong, if any.
+`FILMBACK/REPORT.TXT`, and say which line of this list went wrong, if any. If a
+print looks wrong, its raw helps as well.
 
 Please don't attach `ROM1.BIN` anywhere public. It is a copy of Canon's
 firmware, and it can hold your name and the camera's serial number.

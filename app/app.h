@@ -66,6 +66,7 @@ int   card_size(const char *path);                               /* -1: no such 
 int   card_peek(const char *path, void *to, uint32_t n);         /* 1: read exactly the first n bytes */
 typedef int (*card_each)(void *ctx, const struct fio_file *f);   /* return 0 to stop */
 int   card_list(const char *folder, card_each fn, void *ctx);    /* entries seen, -1: no such folder */
+void  card_folder(const char *path);                             /* makes it, if it isn't there */
 /* the engine's files */
 typedef struct { int raw[2], print; uint32_t at[2]; int out_at; uint32_t waited, moved; } card_files;
 void  card_io_start(void *files, fb_job *j);        /* for fb_io; ctx: the card_files */
@@ -106,7 +107,8 @@ typedef struct {
     uint8_t awake;                      /* 1: no falling asleep while developing */
     uint8_t at_work;                    /* a roll is being developed. Still 1 after a start: it was cut off */
     uint8_t fault, fault_photo[4];      /* the last photo that couldn't be developed: why, and which */
-    uint8_t spare[21];
+    uint8_t no_thumb;                   /* 1: this camera doesn't take a thumbnail afterwards; see lab.c */
+    uint8_t spare[20];
 } settings;
 
 typedef struct {

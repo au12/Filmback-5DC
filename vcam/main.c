@@ -118,20 +118,17 @@ static void run_ms(vcam *v, double ms)
     vc_run(v, v->c.cyc + (uint64_t)(ms * (double)VCAM_HZ / 1000.0));
 }
 
-/* How much of its stack the busiest of Filmback's tasks has left, in percent. */
+/* What the busiest of the program's tasks has left of its stack, in bytes.
+ * Canon's functions use the same stack, and here they don't. */
 static int stack_left(vcam *v)
 {
-    int i, least = 100;
+    int i, least = v->least_stack;
     for (i = 0; i < VC_MAX_TASKS; i++) {
-        const vc_task *t = &v->t[i];
-        if (t->state == T_FREE || (strncmp(t->name, "Filmback", 8) && strcmp(t->name, "GuiMainTask"))) continue;
-        if (t->stack_hi > t->stack_lo) {
-            uint32_t a = t->stack_lo; int n;
-            while (a < t->stack_hi && cpu_peek32(&v->c, a) == 0xEEEEEEEEu) a += 4;
-            n = (int)((a - t->stack_lo) * 100 / (t->stack_hi - t->stack_lo));
-            if (n < least) least = n;
-            if (v->trace) printf("  stack of %s: %u of %u used\n", t->name, t->stack_hi - a, t->stack_hi - t->stack_lo);
-        }
+        const vc_task *t = &v->t[i]; int n;
+        if (t->state == T_FREE || !t->ours) continue;
+        n = vc_stack_left(v, i);
+        if (n < least) least = n;
+        if (v->trace) printf("  stack of %s: %d of %u used\n", t->name, (int)(t->stack_hi - t->stack_lo) - n, t->stack_hi - t->stack_lo);
     }
     return least;
 }
@@ -155,8 +152,8 @@ int main(int argc, char **argv)
     static vcam v; cpu_timing t = cpu_timing_default;
     const char *boot = NULL, *prof = NULL, *plines = NULL, *logfile = "FILMBACK/LOG.TXT";
     char line[1024], def[512]; int i, quiet = 0;
-    const char *card = NULL, *btrace = NULL; int trace = 0, kind = 0, gentle_cache = 0, kbs = 0, autooff = 0, review = 0, first = 0;
-    int partial = 0, seed = 0, other = 0, odd = 0;
+    const char *card = NULL, *btrace = NULL; int trace = 0, kind = 0, gentle_cache = 0, kbs = 0, us = 0, autooff = 0, review = 0, first = 0;
+    int partial = 0, seed = 0, odd = 0, back = 0, cache = 8, calls = 16; uint32_t at = 0x00800000u;
 
     for (i = 1; i < argc; i++) {
         const char *a = argv[i]; const char *n = i + 1 < argc ? argv[i + 1] : "";
@@ -170,6 +167,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--icache")) t.icache_kb = atoi(n), i++;
         else if (!strcmp(a, "--line-fill")) t.line_fill = atoi(n), i++;
         else if (!strcmp(a, "--card-kbs")) kbs = atoi(n), i++;
+        else if (!strcmp(a, "--card-us")) us = atoi(n), i++;
         else if (!strcmp(a, "--auto-off")) autooff = atoi(n), i++;
         else if (!strcmp(a, "--review")) review = atoi(n), i++;
         else if (!strcmp(a, "--first-number")) first = atoi(n), i++;
@@ -177,8 +175,12 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--kind")) kind = 1;
         else if (!strcmp(a, "--coherent")) gentle_cache = 1;
         else if (!strcmp(a, "--cut-partial")) partial = 1;
-        else if (!strcmp(a, "--other-firmware")) other = 1;
-        else if (!strcmp(a, "--odd")) odd = 1;
+        else if (!strcmp(a, "--other-firmware")) cache = calls = 0;
+        else if (!strcmp(a, "--marks-cache")) cache = atoi(n), i++;
+        else if (!strcmp(a, "--marks-calls")) calls = atoi(n), i++;
+        else if (!strcmp(a, "--start-at")) at = (uint32_t)strtoul(n, NULL, 16), i++;
+        else if (!strcmp(a, "--odd")) odd = back = 1;
+        else if (!strcmp(a, "--go-back")) back = atoi(n), i++;
         else if (!strcmp(a, "--trace")) trace = 1;
         else if (!strcmp(a, "--quiet")) quiet = 1;
         else { fprintf(stderr, "vcam: unknown option %s\n", a); return 2; }
@@ -186,10 +188,12 @@ int main(int argc, char **argv)
     if (!card) { fprintf(stderr, "vcam: --card DIR is needed\n"); return 2; }
     if (vc_init(&v, &t)) return 2;
     snprintf(v.card, sizeof v.card, "%s", card);
-    v.log = quiet ? NULL : stdout; v.trace = trace; v.cut_partial = partial; v.other_fw = other; v.odd = odd;
+    v.log = quiet ? NULL : stdout; v.trace = trace; v.cut_partial = partial; v.odd = odd; v.go_back = back;
+    v.marks_cache = cache; v.marks_calls = calls; v.start_at = at;
     if (kind) { v.short_reads = v.zero_reads = v.lazy_write = 0; }
     if (kind || gentle_cache) v.dma_invalidates = v.dma_cleans = 1;
     if (kbs) v.card_kbs = kbs;
+    if (us) v.card_us = us;
     if (seed) v.rng = (uint32_t)seed * 7919u;
     v.auto_off_s = autooff; v.review_s = review;
     if (first) { v.file_number = first - 1; vc_prop_set(&v, 0x02010002u, (uint32_t)first - 1); }

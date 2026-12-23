@@ -39,9 +39,9 @@ typedef struct {
 typedef struct {
     const uint32_t *w;                  /* the stream, as 32-bit numbers  */
     uint32_t pos;                       /* place in it, in bits           */
-    uint32_t pred[2];                   /* last sample of each kind << 20 */
+    uint32_t pred[2];                   /* last sample of each kind << 20. On an even word: arm/ljpeg.S takes both at once */
     uint32_t bad;                       /* codes that don't exist         */
-} fb_bits;
+} __attribute__((aligned(8))) fb_bits;
 
 /* One half of the picture's compressed data, read ahead in chunks. */
 typedef struct {

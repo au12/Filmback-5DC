@@ -92,6 +92,12 @@ Canon's in `may_write()`, reads or writes at an odd address, frees something
 twice, or touches the camera's flash. A real camera would carry on, and nobody
 would know.
 
+It also stops the program when it asks for something that nobody has asked of a
+real 5D: a stack above 8 KB, more stacks together than Magic Lantern's 2012
+build has, a folder made where there is one already. When you use something of
+Canon's in a new way, look first how others have used it, and put the limit in
+there.
+
 What it can't tell you is where it is wrong. It was built from other people's
 notes, and its speed from Soup Engine's times on a real camera. When a real 5D
 does something else, teach it to the virtual one first, then fix Filmback.
