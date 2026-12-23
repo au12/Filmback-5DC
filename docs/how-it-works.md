@@ -48,7 +48,7 @@ size, 4368 x 2912:
 
 | | |
 |---|---|
-| One frame, with card and screen | 15 to 17 seconds |
+| One frame, with card and screen | 14 to 17 seconds |
 | of that, waiting for the card | 0.4 seconds |
 | A roll of 36 | 9 to 10 minutes |
 | The same frame without the assembly | twice as long |

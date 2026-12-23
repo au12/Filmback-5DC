@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.2.0 — 2026-12-23
+
+Filmback opens with a picture of its own now: the frame of film from its icon, on the camera's real screen. And it has developed its first raws from a real 5D, just as it should.
+
+### Added
+- **A start picture.** Half colored squares, half mountains, between two rows of sprocket holes. It shows for a second when you open Filmback for the first time after switching on, while Filmback looks through the card. Any button skips it.
+- **The same when the camera starts,** if you want it: *Settings* → *Start picture* → *When the camera starts*. It is off at first for two reasons. The screen comes on without anybody having pressed a button, which nobody has tried on a 5D as far as we know. And a 5D starts anew each time it wakes up, so you will see it then, too. The shutter button ends it at once. If a start with it fails, the next one is a plain 5D, and after that the picture waits until you open Filmback.
+
+### Changed
+- **Raws from a real 5D are no longer guesswork.** Four of them came out as they should. Filmback reads every one of their 13 million samples as LibRaw does, and in the virtual 5D it develops them in 14 to 15 seconds each.
+- **Canon's menu shouldn't shine through when Filmback opens.** It draws itself bit by bit underneath, so for the first moments Filmback's page goes over it again and again.
+
+### Fixed
+- **A button pressed right after trash could end up in Canon's menu.** That menu is open underneath, and for a tenth of a second, until Filmback's first screen was there, buttons still went to it. A quick press on SET could have changed one of Canon's settings unseen. Now none of them gets there.
+- **A press on trash isn't lost any more when the camera ignored the one before,** because the shutter button was still half down for instance.
+
 ## v0.1.1 — 2026-12-23
 
 Nothing new to see, but please use this version instead of 0.1.0. Before the first real 5D runs Filmback, everything it asks of the camera was compared once more with what Magic Lantern and Soup Engine have asked of real ones. In a few places Filmback went further than they did. It doesn't any more, or it has a way out.

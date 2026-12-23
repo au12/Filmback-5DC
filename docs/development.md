@@ -7,7 +7,7 @@ On Linux, or a Mac with the same tools:
 ```sh
 sudo apt install gcc make gcc-arm-none-eabi binutils-arm-none-eabi python3-numpy python3-pil zip
 make                # the card: build/card
-make test           # everything, about eight minutes
+make test           # everything, about nine minutes
 make zip            # what gets published
 ```
 
@@ -25,7 +25,7 @@ with a film, and `build/vcam` is the virtual 5D.
 | `app/screens/` | One file a screen |
 | `films/` | The recipes |
 | `vcam/` | The virtual 5D |
-| `tools/` | Sample raws, letters and icons, packing, the pictures for these pages |
+| `tools/` | Sample raws, letters, icons and the start picture, packing, the pictures for these pages |
 | `tests/` | |
 | `install/` | The card script and the note that goes into the zip |
 
@@ -49,6 +49,10 @@ can go into the tables, it costs nothing per frame.
 
 **Something that takes a while:** a `LAB_...` job in `app/lab.c`. It runs below
 everything of Canon's.
+
+**The start picture** is what the camera in `icon.svg` has on its screen. After
+a change to the icon, `python3 tools/mklook.py FONTDIR` takes it out of there
+and packs it into `app/look.c`, with 16 colors of its own.
 
 Text that doesn't fit the screen is noted in the log, and a test looks for
 that.
@@ -84,7 +88,10 @@ battery
 
 `vcam/main.c` lists them all. It can refuse writes, cut the power at the nth
 access to the card, let the card be slow, and answer the way Canon's functions
-might where nobody knows (`--odd`).
+might where nobody knows (`--odd`). Its menu can take its time (`--menu-ms`),
+or hang the camera when nobody has pressed a button (`--menu-hangs`,
+`--menu-sticks`), and it can be late to say that there is a new photo
+(`--photo-ms`).
 
 It is stricter than the real one. It stops the program at once when it writes
 over itself, or to any memory that isn't its own and isn't on the short list of
@@ -113,6 +120,7 @@ does something else, teach it to the virtual one first, then fix Filmback.
 | `starter.py` | Good, crashing, hanging, damaged main programs; the battery out at every moment |
 | `engine.py` | Assembly against C against the computer, dot for dot; gray, exposure, grain; damaged files |
 | `app.py` | Filmback used the way people use it. Every screen, every text |
+| `opening.py` | The start picture, buttons and photos in the middle of it, and a camera that doesn't take it well |
 | `trouble.py` | The battery out, writes and reads refused, a monkey at the buttons |
 
 `make test-long` tries every single moment instead of every twelfth, and two

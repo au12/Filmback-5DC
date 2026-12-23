@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """mklook.py FONTDIR - make app/look.c and app/look.h: the fonts, icons and
-colors of Filmback's screens.
+colors of Filmback's screens, and the picture it starts with.
 
 The results are in the repository, so this only has to run again after a
 change in here. It needs freetype-py, cairocffi, numpy, and the font Barlow
@@ -14,6 +14,7 @@ GPL-2.0-or-later. Part of Filmback.
 """
 import math
 import os
+import re
 import sys
 
 import cairocffi as cairo
@@ -21,6 +22,7 @@ import freetype
 import numpy as np
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app")
+ICON = os.path.join(OUT, "..", "icon.svg")
 WIDE = 2.25
 
 # -------------------------------------------------------------- the colors
@@ -198,6 +200,99 @@ def i_help(c):
 ICONS = [("FILM", i_film), ("DEVELOP", i_develop), ("ROLLS", i_rolls), ("SETTINGS", i_settings), ("CAMERA", i_camera),
          ("CHECK", i_check), ("WARN", i_warn), ("NEXT", i_next), ("PAUSE", i_pause), ("HELP", i_help)]
 
+
+# ------------------------------------------------------ the picture at the start
+# What the camera in icon.svg has on its screen, for the camera's own: the same
+# drawing, taken out of there, as large as fits, between eight perforations
+# above and eight below like a frame of real film.
+
+def start_picture():
+    svg = open(ICON).read()
+    x0, y0, w0, h0 = map(float, re.search(r'id="picture"><rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"', svg).groups())
+    drawing = svg.split('clip-path="url(#picture)">')[1].split("</g>")[0]
+    light = re.search(r'fill="(#\w+)" rx="4"', svg.split("the screen:")[1])[1]
+    over = 9                            # so many dots in one, each way, of a screen of 320 x 240 square ones
+    s = cairo.ImageSurface(cairo.FORMAT_RGB24, 320 * over, 240 * over)
+    c = cairo.Context(s)
+    c.scale(over, over)
+    rgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+    color = lambda h: c.set_source_rgb(*(v / 255 for v in rgb(h)))
+
+    w, h = 288, 192                     # 32 rows and 72 dots to a square
+    x, y = (320 - w) / 2, (240 - h) / 2
+    color(light)
+    for i in range(8):
+        for yy in (y / 2, 240 - y / 2):
+            rrect(c, 4 + 39 * i + (39 - 21.5) / 2, yy - 7, 21.5, 14, 4.2)
+            c.fill()
+    rrect(c, x, y, w, h, 3.5)
+    c.clip()
+    c.translate(x, y)
+    c.scale(w / w0, h / h0)
+    c.translate(-x0, -y0)
+    fills = []
+    for kind, more in re.findall(r"<(rect|circle|path) ([^>]*)/>", drawing):
+        a = dict(re.findall(r'(\w+)="([^"]*)"', more))
+        color(a["fill"])
+        fills.append(a["fill"])
+        if kind == "rect":              # on whole dots, so that it needs no soft edges
+            p = [float(a[k]) for k in ("x", "y", "width", "height")]
+            p = [*c.user_to_device(p[0], p[1]), *c.user_to_device(p[0] + p[2], p[1] + p[3])]
+            p = [round(v / k) * k for v, k in zip(p, (over * 320 // 720, over) * 2)]
+            c.save()
+            c.identity_matrix()
+            c.rectangle(p[0], p[1], p[2] - p[0], p[3] - p[1])
+            c.restore()
+        elif kind == "circle":
+            c.arc(float(a["cx"]), float(a["cy"]), float(a["r"]), 0, 2 * math.pi)
+        else:
+            at = [0, 0]
+            for op, numbers in re.findall(r"([MLHVZ])([^MLHVZ]*)", a["d"]):
+                n = [float(v) for v in numbers.split()]
+                if op == "Z":
+                    c.close_path()
+                for i in range(0, len(n), 1 if op in "HV" else 2):
+                    at = [n[i], at[1]] if op == "H" else [at[0], n[i]] if op == "V" else n[i:i + 2]
+                    (c.move_to if op == "M" and not i else c.line_to)(*at)
+        c.fill()
+    s.flush()
+    a = np.frombuffer(bytes(s.get_data()), np.uint8).reshape(240 * over, 320 * over, 4)[:, :, 2::-1]
+    a = linear(a.reshape(240, over, 720, over * 320 // 720, 3)).mean((1, 3))
+
+    # nine colors are in the drawing; the other seven make its edges soft
+    sky, sun, far, near = fills[:4]
+    flat = ["#000000", light, *dict.fromkeys(fills)]
+    pal = [linear(rgb(f)) for f in flat]
+    for one, other, part in ((light, "#000000", .2), (light, "#000000", .45), (light, "#000000", .7),
+                             (far, near, .5), (sky, far, .5), (sun, sky, .5), (sun, far, .5)):
+        pal.append(linear(rgb(one)) * part + linear(rgb(other)) * (1 - part))
+    assert len(pal) == 16
+    want, have = lab(a), lab(np.array(pal))
+    dots = np.stack([((want - k) ** 2).sum(2) for k in have]).argmin(0)
+    back = lambda v: round(255 * (v * 12.92 if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055))
+    return dots, [tuple(back(v) for v in p) for p in pal]
+
+
+def squeeze(a):
+    """Rows that repeat are kept once, with how often in front. A row is runs
+    of one color: the color, and in the upper half of the byte the length, or
+    0 there and the length less 16 in the next byte."""
+    out, y = [], 0
+    while y < len(a):
+        same = 1
+        while y + same < len(a) and same < 255 and (a[y + same] == a[y]).all():
+            same += 1
+        out.append(same)
+        x = 0
+        while x < len(a[y]):
+            n = 1
+            while x + n < len(a[y]) and n < 271 and a[y][x + n] == a[y][x]:
+                n += 1
+            out += [int(a[y][x]) | n << 4] if n < 16 else [int(a[y][x]), n - 16]
+            x += n
+        y += same
+    return out
+
 # --------------------------------------------------------------- writing it
 
 BITS = bytearray()
@@ -229,6 +324,8 @@ def main():
         fonts.append((name, first, ord(chars[0]) if len(chars) > 20 else 0, len(chars), tops[0], round(px * 1.22), chars))
     icons = [(n, pack(icon(d))) for n, d in ICONS]
     near, light, to, back = photo_tables()
+    dots, colors = start_picture()
+    start = squeeze(dots)
 
     with open(os.path.join(OUT, "look.h"), "w") as h:
         h.write("/* look.h - fonts, icons and colors. Made by tools/mklook.py: change that instead.\n"
@@ -247,7 +344,9 @@ def main():
         h.write("/* photographs: red, green and blue in 4 bits each -> the nearest entry; how much light the\n"
                 " * entries are; 0..255 -> light, 0..1023; and light -> 0..15 */\n"
                 "extern const uint8_t look_near[4096], look_to15[1024];\n"
-                "extern const uint16_t look_light[16][3], look_tolight[256];\n\n#endif\n")
+                "extern const uint16_t look_light[16][3], look_tolight[256];\n\n"
+                "/* the picture at the start, in colors of its own; squeeze() in mklook.py says how it is packed */\n"
+                "extern const uint32_t look_start_palette[16];\nextern const uint8_t look_start[];\n\n#endif\n")
     with open(os.path.join(OUT, "look.c"), "w") as c:
         c.write("/* look.c - made by tools/mklook.py; see look.h. */\n#include \"look.h\"\n\n")
         c.write("const uint32_t look_palette[16] = {\n" + "".join(f"    0x{yuv(p[1]):08X},  /* {p[0]:6s} {p[1]} */\n" for p in PALETTE) + "};\n\n")
@@ -257,13 +356,14 @@ def main():
             f"    {{{at}, {w}, {hh}, {left}, {top}, {adv}}},\n" for at, w, hh, left, top, adv, _ in glyphs) + "};\n\n")
         c.write("const uint16_t look_icons[] = {" + ", ".join(str(at) for _, at in icons) + "};\n\n")
         c.write("const uint16_t look_light[16][3] = {" + ", ".join("{%d, %d, %d}" % tuple(x) for x in light) + "};\n\n")
-        for typ, name, data, per in (("uint8_t", "look_bits", BITS, 32), ("uint8_t", "look_near[4096]", near, 32),
+        c.write("const uint32_t look_start_palette[16] = {" + ", ".join(f"0x{yuv(x):08X}" for x in colors) + "};\n\n")
+        for typ, name, data, per in (("uint8_t", "look_bits", BITS, 32), ("uint8_t", "look_start", start, 32), ("uint8_t", "look_near[4096]", near, 32),
                                      ("uint8_t", "look_to15[1024]", back, 32), ("uint16_t", "look_tolight[256]", to, 20)):
             c.write(f"const {typ} {name}{'' if '[' in name else '[]'} = {{\n")
             for i in range(0, len(data), per):
                 c.write(",".join(str(x) for x in data[i:i + per]) + ",\n")
             c.write("};\n\n")
-    print(f"{len(glyphs)} glyphs, {len(BITS)} bytes of bits")
+    print(f"{len(glyphs)} glyphs, {len(BITS)} bytes of bits, {len(start)} bytes of start picture")
 
 
 if __name__ == "__main__":

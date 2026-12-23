@@ -2,7 +2,7 @@
 #
 #     make            the card (build/card), for the camera
 #     make zip        the same with the installer, as it is published
-#     make test       everything that can be tested without a camera (eight minutes)
+#     make test       everything that can be tested without a camera (nine minutes)
 #     make host       only the programs for the computer: fbdev and vcam
 #     make screens    takes the pictures in the documentation again
 #
@@ -136,6 +136,7 @@ test: card $(TESTERS) $(B)/filmback.nm
 	$(PY) tests/starter.py
 	$(PY) tests/engine.py
 	$(PY) tests/app.py
+	$(PY) tests/opening.py
 	$(PY) tests/trouble.py 12
 
 # every single moment instead of every twelfth: takes the better part of an hour

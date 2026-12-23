@@ -91,12 +91,12 @@ r = go(c, OPEN, "opening")
 check(r.display == 1 and r.ours == 1 and r.buttons == 0, "the trash button opens Filmback")
 r = go(c, OPEN + CLOSE, "opening and closing")
 check(r.display == 0 and r.menu == 0 and r.buttons == 0, "and closes it again")
-r = go(c, "press menu\nwait 700", "MENU")
+r = go(c, "press menu\nwait 1500", "MENU")
 check(r.ours == 1, "MENU opens Filmback too")
-go(c, "press menu\nwait 700\npress menu\nwait 300", "past the welcome")
-r = go(c, "press menu\nwait 700\npress menu\nwait 900", "MENU twice")
+go(c, "press menu\nwait 1500\npress menu\nwait 300", "past the welcome")
+r = go(c, "press menu\nwait 1500\npress menu\nwait 900", "MENU twice")
 check(r.menu == 1 and r.ours == 0, "MENU on the first screen goes on to Canon's menu")
-r = go(c, "press menu\nwait 700\npress menu\nwait 900\npress menu\nwait 500", "MENU three times")
+r = go(c, "press menu\nwait 1500\npress menu\nwait 900\npress menu\nwait 500", "MENU three times")
 check(r.display == 0, "and Canon's menu closes as always")
 r = go(c, "press play\nwait 300\npress trash\nwait 500", "erasing in playback")
 check(r.play == 1 and r.ours == 0 and r.buttons == 2, "in playback the trash button is Canon's")
@@ -171,7 +171,7 @@ for back, what, given_up in ((1, "is refused", 0), (2, "cuts off the rest", 1), 
 
 # --------------------------------------------------- which photo is where
 c = started(1, 12)
-go(c, shots(14) + "wait 1500\n" + OPEN + CLOSE, "fourteen frames on rolls of twelve")
+go(c, shots(14) + "wait 1500\n" + OPEN + "wait 300\n" + CLOSE, "fourteen frames on rolls of twelve")
 s = State(c)
 check(len(s.rolls) == 2 and s.roll(1)["is_"] == 2 and s.roll(1)["to"] == key(100, 12) and s.roll(2)["frames"] == 2,
       "a full roll makes way for the next", s.rolls)
@@ -320,7 +320,7 @@ go(c, OPEN + "press set\n" + wait_for_prints("ROLL0001", "IMG_0004"), "with room
 check(len(c.names("DCIM/ROLL0001")) == 4, "with room again the rest follows")
 
 # ------------------------------------------- every screen, every text on it
-REPORT = "press trash\nwait 600\npress trash\nwait 700\npress info\nwait 200\npress wheel-down\npress set\nwait 3000"
+REPORT = "press trash\nwait 600\npress trash\nwait 1500\npress info\nwait 200\npress wheel-down\npress set\nwait 3000"
 
 
 def fits(card, script, what, *options):
@@ -338,7 +338,7 @@ fits(c, OPEN + "at welcome\npress set\nwait 200\nat shelf\n" + "press wheel-down
      "the shelf and a new roll")
 fits(c, shots(3) + "wait 500\n" + OPEN + "at home\npress right 2\npress set\nwait 200\nat rolls_list\npress set\nwait 200\npress down 3\nwait 100\n"
      "press menu\nwait 100\nat rolls_list\npress menu\nwait 200\nat home\npress right 1\npress set\nwait 100\nat setup\n"
-     + "wait 60\npress set\nwait 60\npress set\nwait 60\npress wheel-down\n" * 10 + "wait 100\nat setup\npress set\nwait 100\nat help", "a loaded roll and the settings")
+     + "wait 60\npress set\nwait 60\npress set\nwait 60\npress wheel-down\n" * 11 + "wait 100\nat setup\npress set\nwait 100\nat help", "a loaded roll and the settings")
 fits(c, OPEN + "press info\nwait 200\nat help\npress wheel-down 2\nwait 100\npress wheel-up 2\npress set\n" + "wait 60\npress wheel-down\n" * 6 + "wait 100\nat help",
      "the help", "--first-number", 4)
 fits(c, OPEN + "press set\nwait 700\nat darkroom\npress set\nwait 200\npress wheel-down\n" + wait_for_prints("ROLL0001", "IMG_0003") + "wait 1000\nat darkroom\n"

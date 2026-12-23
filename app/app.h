@@ -91,6 +91,8 @@ typedef struct {
 } roll;
 #define ROLLS 48
 
+enum { PICTURE_OPENING, PICTURE_STARTING, PICTURE_OFF };     /* when Filmback opens, when the camera starts */
+enum { PICTURE_FINE, PICTURE_TRYING, PICTURE_FAILED };
 typedef struct {
     uint8_t quality;                    /* 0 finest, 1 smaller files      */
     uint8_t wb;                         /* 0 the camera's, 1 the film's   */
@@ -108,7 +110,9 @@ typedef struct {
     uint8_t at_work;                    /* a roll is being developed. Still 1 after a start: it was cut off */
     uint8_t fault, fault_photo[4];      /* the last photo that couldn't be developed: why, and which */
     uint8_t no_thumb;                   /* 1: this camera doesn't take a thumbnail afterwards; see lab.c */
-    uint8_t spare[20];
+    uint8_t picture;                    /* when the start picture shows, PICTURE_... */
+    uint8_t picture_went;               /* the start with it, PICTURE_... */
+    uint8_t spare[18];
 } settings;
 
 typedef struct {
@@ -177,6 +181,7 @@ void  lab_start(void);
 void  lab_do(int what);
 int   lab_waiting(void);                /* frames there are to develop    */
 int   lab_busy(void);                   /* developing right now           */
+int   kept(void);                       /* is this version the one that the starter falls back on? */
 
 /* ---- report.c */
 void  note(const char *f, ...) __attribute__((format(printf, 1, 2)));   /* a line in the log */
@@ -197,6 +202,7 @@ void  d_center(int x, int y, int font, int c, const char *s);
 int   d_wrap(int x, int y, int w, int font, int c, const char *s, int lines);   /* returns the next line's y */
 void  d_icon(int x, int y, int icon, int c);                 /* top left  */
 void  d_accent(const uint8_t rgb[3]);
+void  d_start(void);                    /* the start picture, in colors of its own */
 void  d_show(int all);                  /* puts the page on the screen    */
 /* the print in the darkroom */
 #define PHOTO_W 480

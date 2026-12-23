@@ -107,11 +107,28 @@ is never replaced.
 | Light when a roll is full | The blue light |
 | Stay awake to develop | See [above](#staying-awake) |
 | MENU opens | Filmback, or Canon's menu as before |
+| Start picture | See [below](#the-start-picture) |
 | Detailed log | For finding faults |
 | Help and faults | How it works, a report, a copy of the camera's ROM |
 
 Each setting is saved as you change it. They live on the card, not in the
 camera.
+
+### The start picture
+
+The first time you open Filmback after switching on, a frame of film shows for
+a second, the one from its icon. Filmback looks through the card meanwhile. Any
+button skips it.
+
+*Start picture* in the settings has two more choices:
+
+- *When the camera starts.* The screen lights up by itself for a moment and
+  goes dark again. For a 5D, waking up is a start as well, so it shows then,
+  too. Any button ends it, and so does the shutter button. Opening the screen
+  without a press on a button is new on this camera, so try it before you rely
+  on it. If a start with it fails, the next one is a plain 5D, and after that
+  the picture waits until you open Filmback.
+- *Off.*
 
 ## Leaving Filmback out
 

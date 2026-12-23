@@ -73,7 +73,7 @@ def screens():
         go("".join(f"shoot {raw[NAMES[(start + i) % 5]]}\nwait 250\n" for i in range(n)) + "wait 1500")
         number += n
 
-    go(OPEN + shot("welcome") + "press set\nwait 200\npress wheel-down\n" + shot("shelf")
+    go("press trash\n" + shot("start") + "wait 900\n" + shot("welcome") + "press set\nwait 200\npress wheel-down\n" + shot("shelf")
        + "press set\nwait 200\n" + shot("load") + "press set\nwait 400\n" + CLOSE)
     shoot(14)
     go(OPEN + shot("home"))

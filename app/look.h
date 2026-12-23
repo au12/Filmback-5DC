@@ -32,4 +32,8 @@ extern const uint16_t look_icons[];
 extern const uint8_t look_near[4096], look_to15[1024];
 extern const uint16_t look_light[16][3], look_tolight[256];
 
+/* the picture at the start, in colors of its own; squeeze() in mklook.py says how it is packed */
+extern const uint32_t look_start_palette[16];
+extern const uint8_t look_start[];
+
 #endif

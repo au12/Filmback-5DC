@@ -12,6 +12,7 @@
 
 static uint8_t page[H][W / 2] __attribute__((aligned(32)));
 static uint32_t palette[16];
+static int      borrowed;               /* those are the start picture's  */
 static uint8_t  mix[16][16][2];         /* what lies between two colors, a third and two thirds of the way */
 
 /* ------------------------------------------------------------- colors */
@@ -40,7 +41,8 @@ static void mix_with(int a)
 static void colors(void)
 {
     int i;
-    if (palette[0]) return;
+    if (palette[0] && !borrowed) return;
+    borrowed = 0;
     for (i = 0; i < 16; i++) palette[i] = look_palette[i];
     for (i = 0; i < 16; i++) mix_with(i);
 }
@@ -233,6 +235,25 @@ void d_photo(int x, int y)
 {
     int i;
     for (i = 0; i < photo_done; i++) if (y + i >= 0 && y + i < H) memcpy(&page[y + i][x >> 1], photo_page[i], PHOTO_W / 2);
+}
+
+/* ------------------------------------------------- the picture at the start */
+
+/* Whatever is drawn next brings the usual colors back. */
+void d_start(void)
+{
+    const uint8_t *p = look_start; int x, y = 0, n, c, same;
+    while (y < H) {
+        same = *p++;
+        for (x = 0; x < W; x += n) {
+            c = *p & 15; n = *p++ >> 4;
+            if (!n) n = *p++ + 16;
+            row(x, y, n, c);
+        }
+        for (y++; --same > 0 && y < H; y++) memcpy(page[y], page[y - 1], sizeof page[0]);
+    }
+    memcpy(palette, look_start_palette, sizeof palette);
+    borrowed = 1;
 }
 
 /* ------------------------------------------------------ onto the screen */

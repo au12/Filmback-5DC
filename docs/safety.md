@@ -22,9 +22,10 @@ the virtual camera gets wrong about the real one.
 | Everything else | Lives in memory, and is gone when you switch off. |
 
 Everything Filmback asks of Canon's firmware, other programs have asked of real
-5Ds before. There is one exception, and it is off until you turn it on: *Stay
-awake to develop* sends the camera a message that is only known from later
-models.
+5Ds before. There are two exceptions, and both are off until you turn them on.
+*Stay awake to develop* sends the camera a message that is only known from
+later models. *Start picture: When the camera starts* opens Canon's menu
+without anybody having pressed a button.
 
 A bricked camera is one whose own firmware is damaged. For that, something has
 to write to it. The only programs in this story that write to the camera at
@@ -54,6 +55,7 @@ this camera for fourteen years.
 | Filmback crashes while starting | take the battery out. The next start is a plain 5D by itself; the one after that uses the previous version, if there is one |
 | a new version doesn't start | the same: the third time you switch on, the old one is back |
 | it misbehaves later on | battery out. Tap the trash button while it starts to leave it out once, or use another card |
+| the camera doesn't take the start picture well, if you asked for it at every start | battery out. The next start is a plain 5D. After that the picture waits until you open Filmback |
 | its screens hang | after six seconds the buttons are Canon's again |
 | something writes over Filmback in memory | it notices before it opens or develops, and gives the buttons back to Canon until the next start |
 | the camera has other firmware than 1.1.1 | Filmback notices before it calls any of it, and starts Canon's |
@@ -105,6 +107,8 @@ colors, the two lights and the hooks for the buttons. Beyond that:
 - starts that crash, hang, or are cut off, at every moment
 - the battery pulled at every single step of developing a roll, and every read
   and write refused once. In the end the roll has to be whole.
+- a camera that hangs when its screen comes on by itself, a menu that never
+  closes again, and photos from the first moment on
 - somebody who presses every button at random, takes photos and pulls the
   battery
 - two thousand damaged raws, under a memory checker

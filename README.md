@@ -16,8 +16,8 @@ Every print is a full-size JPEG, 4368 x 2912, made from the raw.
 > [!IMPORTANT]
 > **This is a test version, and no real camera has run it yet.** It has been
 > through several thousand starts in a [virtual 5D](docs/development.md#the-virtual-5d),
-> with batteries pulled and cards refusing, and has developed raws made up the
-> way a 5D records them. If you put it in a real one, please go through
+> with batteries pulled and cards refusing, and has developed raws from a real
+> one there. If you put it in yours, please go through
 > [the first-run list](docs/first-run.md) and say how it went.
 
 ## What it does
@@ -32,7 +32,8 @@ Every print is a full-size JPEG, 4368 x 2912, made from the raw.
   text file you can change. Soup Engine's recipes work too.
 - **Push and pull,** grain, halation, black and white through a filter.
 - **Print a roll again** on another film. The raws never change.
-- **Its own screens,** large and plain, with a print appearing as it develops.
+- **Its own screens,** large and plain, with a print appearing as it develops,
+  and a frame of film to begin with.
 - **Everything of Canon's is still there:** autofocus, metering, menus,
   playback. MENU on Filmback's first screen goes to Canon's.
 
@@ -71,7 +72,7 @@ You need the first 5D, from 2005, with firmware 1.1.1.
 
 ## Speed
 
-In the virtual 5D, a full-size print takes 15 to 17 seconds and a roll of 36
+In the virtual 5D, a full-size print takes 14 to 17 seconds and a roll of 36
 9 to 10 minutes. A real one will probably need a third to a half more. Photos
 come first at any time: half-press the shutter button and developing waits.
 
@@ -90,6 +91,7 @@ come first at any time: half-press the shutter button and developing waits.
 
 | | |
 |---|---|
+| ![The start picture: a frame of film, half raw and half mountains](docs/screenshots/start.png) | ![A roll is done](docs/screenshots/developed.png) |
 | ![The film shelf](docs/screenshots/shelf.png) | ![A new roll](docs/screenshots/load.png) |
 | ![The rolls](docs/screenshots/rolls.png) | ![What you can do with a roll](docs/screenshots/roll.png) |
 | ![Looking at the prints](docs/screenshots/prints.png) | ![The settings](docs/screenshots/settings.png) |

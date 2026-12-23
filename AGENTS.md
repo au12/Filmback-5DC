@@ -21,8 +21,8 @@ cameras may get one of their own, so keep `engine/` free of anything about the
 - **Never call a function of Canon's that hasn't been called on a real 5D
   before,** unless it is behind a setting that is off, and says so. Add it to
   `tests/proven.txt` with who called it. The same goes for how it is called:
-  no larger stack, no other order. If nobody knows what the camera does, there
-  has to be a way out for each answer, and a test for each.
+  no larger stack, no other order, no other moment. If nobody knows what the
+  camera does, there has to be a way out for each answer, and a test for each.
 - **Never commit Canon's code:** no ROM dump, no part of one, no firmware file.
   They can hold the owner's name and serial number too.
 - **Never commit people's photos.** The ones in `docs/photos` are free to use,
@@ -35,6 +35,8 @@ cameras may get one of their own, so keep `engine/` free of anything about the
 ## How it should stay
 
 - Filmback opens over Canon's menu and never switches the screen itself.
+- Canon's menu is really open underneath. No button but PLAY may reach Canon
+  from the press that opens Filmback to the one that closes it.
 - The button and property hooks take a note and leave.
 - Nothing runs while photos are taken. Developing stops when the screen closes.
 - Assembly has a C version beside it that gives the same bits.
@@ -46,10 +48,13 @@ cameras may get one of their own, so keep `engine/` free of anything about the
 - The icon is the back of a 5D in front of the scene on its screen. Adam picked
   it. Change `icon.svg`, then `rsvg-convert -w 512 -h 512 icon.svg -o icon.png`.
   No name or logo of Canon's on it.
+- The start picture is what that 5D has on its screen; `tools/mklook.py` takes
+  it from there. It shows when Filmback opens. When the camera is switched on,
+  it only shows for whoever asked for it in the settings.
 
 ## Before a push
 
-`make test`. It takes about eight minutes and CI doesn't run on a push. After a
+`make test`. It takes about nine minutes and CI doesn't run on a push. After a
 change to `boot/`, `app/card.c`, `app/state.c` or `app/lab.c`, also
 `make test-long` before the next release. After a change to a screen or a film,
 `make screens`.
@@ -72,4 +77,6 @@ every line break in the notes of a release.
 
 - Whether *Stay awake to develop* should be on from the start, once a real 5D
   has shown that it works.
+- Whether the start picture should show at every switch-on from the start, once
+  a real 5D has shown that it works. It shows at every wake-up then, too.
 - What comes after the first real run: see `ROADMAP.md`.

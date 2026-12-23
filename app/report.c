@@ -140,6 +140,7 @@ void report_save(void)
         photo_name(key, name);
         say("  the last photo with a fault was %s: %s", name, fb_error(st.set.fault));
     }
+    if (st.set.picture_went == PICTURE_FAILED) say("  a start with the start picture failed, so now it waits until Filmback opens");
     if (st.set.no_thumb) say("  prints have no thumbnail: with one, this camera cut them short");
     say("  %d raws on the card, %d films, %d frames waiting", photos, films, lab_waiting());
     if (roll_get(0, &r)) say("  loaded: roll %d, %s, %d of %d frames", r.number, r.film, r.frames, r.length);
@@ -152,8 +153,8 @@ void report_save(void)
             st.r[i].length, st.r[i].frames, st.r[i].prints, st.r[i].failed, (int)st.r[i].seconds);
     say("%s", "");
     say("SETTINGS");
-    say("  quality %d, wb %d, even %d, grain %d, glow %d, menu %d, beside %d, blink %d, detail %d", st.set.quality, st.set.wb,
-        st.set.even, !st.set.no_grain, !st.set.no_glow, st.set.menu_is_canon, st.set.beside, !st.set.no_blink, st.set.detail);
+    say("  quality %d, wb %d, even %d, grain %d, glow %d, menu %d, beside %d, blink %d, picture %d, awake %d, detail %d", st.set.quality,
+        st.set.wb, st.set.even, !st.set.no_grain, !st.set.no_glow, st.set.menu_is_canon, st.set.beside, !st.set.no_blink, st.set.picture, st.set.awake, st.set.detail);
     say("%s", "");
     say("CAMERA");
     GetMemoryInformation(&all, &left);

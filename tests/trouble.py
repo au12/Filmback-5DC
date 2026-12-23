@@ -13,7 +13,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 import photos
-from rig import CLOSE, OPEN, Card, Checks, State, fresh_card, hashes, load_film, picture, run, shots, small
+from rig import OPEN, Checks, State, fresh_card, hashes, load_film, picture, run, setting, shots, small
 
 photos.make()
 check = Checks("trouble")
@@ -81,6 +81,8 @@ def monkey(seed):
     """Someone who presses everything, shoots, and switches off."""
     rng = random.Random(seed)
     c = ready()
+    if seed % 3 == 0:                   # the start picture, when the camera starts
+        setting(c, 45, 1)
     out = []
     buttons = ["set"] * 5 + ["wheel-up", "wheel-down"] * 3 + ["up", "down", "left", "right"] * 2 + ["menu", "trash", "trash", "play", "info", "jump", "print", "zoom-in"]
     number = N + 1
@@ -93,11 +95,14 @@ def monkey(seed):
                 number += 1
             elif k < .12:
                 s += f"wait {rng.randint(1, 4000)}\n"
+            elif k < .15:
+                s += f"half-press {rng.choice([50, 300, 1500])}\n"
             else:
                 s += f"press {rng.choice(buttons)} {rng.choice([1, 1, 1, 2, 5])}\nwait {rng.choice([0, 0, 20, 100, 300])}\n"
         s += rng.choice(["off", "off 200", "battery", "wait 500"])
         shot_before = hashes(c)
-        r = run(c, s, "--quiet", "--first-number", N + 1 if session == 0 else first, "--review", rng.choice([0, 0, 2]), "--seed", seed * 10 + session)
+        r = run(c, s, "--quiet", "--first-number", N + 1 if session == 0 else first, "--review", rng.choice([0, 0, 2]), "--seed", seed * 10 + session,
+                "--menu-ms", rng.choice([20, 60, 60, 60, 150, 400]), "--photo-ms", rng.choice([1, 200, 200, 1500]))
         first = number
         out += [(not r.crashed, f"monkey {seed}.{session}: no crash", r.why), (r.nvram == 0 and r.flash == 0, f"monkey {seed}.{session}: memory", "")]
         now = hashes(c)

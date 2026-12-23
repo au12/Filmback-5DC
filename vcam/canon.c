@@ -572,8 +572,10 @@ int vc_heap_kb(vcam *v)
 
 static void canon_display(vcam *v, int on)
 {
+    int i; static const int ms[3] = { 30, 90, 200 };
     if (on == v->display_on) return;
     v->display_on = on;
+    for (i = 0; i < 3; i++) v->paint_at[i] = on ? v->c.cyc + (uint64_t)ms[i] * (VCAM_HZ / 1000) : 0;
     cpu_poke32(&v->c, A_DISPLAY_ON, (uint32_t)on);
     if (on) canon_palette(v);
     vc_note(v, "screen %s", on ? "on" : "off");
@@ -590,13 +592,26 @@ static void canon_mode(vcam *v, int menu, int play)
     vc_prop_set(v, 0x80020000u, menu || play ? 0 : 4);
 }
 
+static void canon_menu_now(vcam *v)
+{
+    if (!v->menu_at) return;
+    v->menu_at = 0;
+    canon_mode(v, v->menu_to, 0);
+    v->stuck = v->menu_sticks && v->in_menu && !v->pressed;
+}
+
 /* A button that reached Canon. */
 static void canon_button(vcam *v, uint32_t code)
 {
+    canon_menu_now(v);
+    if (v->stuck) { vc_note(v, "Canon: no answer to button %u", code); return; }
     v->auto_off_at = v->auto_off_s ? v->c.cyc + (uint64_t)v->auto_off_s * VCAM_HZ : FOREVER;
     v->review_until = 0;
     switch (code) {
-    case 3: canon_mode(v, !v->in_menu, 0); break;              /* MENU */
+    case 3:                                                    /* MENU */
+        if (v->c.cyc < v->half_until) { vc_note(v, "Canon: MENU, but not now"); break; }
+        v->menu_to = !v->in_menu; v->menu_at = v->c.cyc + (uint64_t)v->menu_ms * (VCAM_HZ / 1000) + 1;
+        break;
     case 6: canon_mode(v, 0, !v->in_play); break;              /* PLAY */
     case 7:                                                    /* TRASH */
         if (v->in_play) { cpu_poke32(&v->c, A_PLAY_ERASE, 0x53000); vc_note(v, "Canon: erase dialog"); }
@@ -642,8 +657,22 @@ int vc_button(const char *n)
 
 void vc_press(vcam *v, int code)
 {
+    v->pressed++;
     gui_post(v, 0, (uint32_t)code, 0, 0);
     if (code >= 15 && code <= 22) gui_post(v, 0, 14, 0, 0);
+}
+
+/* The shutter button half down: whatever the screen shows goes away. That
+ * MENU does nothing meanwhile is how later cameras do it. */
+void vc_half_press(vcam *v, int ms)
+{
+    v->menu_at = 0; v->review_until = 0;
+    v->half_until = v->c.cyc + (uint64_t)ms * (VCAM_HZ / 1000);
+    v->auto_off_at = v->auto_off_s ? v->c.cyc + (uint64_t)v->auto_off_s * VCAM_HZ : FOREVER;
+    vc_note(v, "shutter button half down");
+    if (v->stuck) return;
+    canon_mode(v, 0, 0);
+    canon_display(v, 0);
 }
 
 /* A photo: Canon writes the file while the program goes on running. */
@@ -651,6 +680,7 @@ int vc_shoot(vcam *v, const char *cr2, const char *jpg)
 {
     char dir[512], out[600]; const char *src; int k;
     if (!v->card_in) return -1;
+    v->menu_at = 0;
     if (v->in_menu || v->in_play) canon_mode(v, 0, 0);
     if (++v->file_number > 9999) { v->file_number = 1; v->folder_number++; }
     snprintf(dir, sizeof dir, "%s/DCIM", v->card); mkdir(dir, 0777);
@@ -666,22 +696,31 @@ int vc_shoot(vcam *v, const char *cr2, const char *jpg)
         fclose(a); fclose(b);
     }
     v->auto_off_at = v->auto_off_s ? v->c.cyc + (uint64_t)v->auto_off_s * VCAM_HZ : FOREVER;
-    vc_prop_set(v, 0x02010000u, (uint32_t)v->folder_number);
-    vc_prop_set(v, 0x02010002u, (uint32_t)v->file_number);
-    vc_prop_set(v, 0x80030011u, 0x0B);
-    vc_prop_set(v, 0x80030011u, 0);
-    if (v->review_s) {
+    canon_display(v, 0);
+    if (v->nlate == 64) return -1;
+    k = v->nlate++;
+    v->late[k].at = v->c.cyc + (uint64_t)v->photo_ms * (VCAM_HZ / 1000);
+    v->late[k].folder = (uint32_t)v->folder_number; v->late[k].number = (uint32_t)v->file_number;
+    vc_note(v, "photo IMG_%04d", v->file_number);
+    return 0;
+}
+
+/* It is on the card. Nobody has written down how long that takes on a 5D. */
+static void photo_done(vcam *v)
+{
+    vc_prop_set(v, 0x02010000u, v->late[0].folder);
+    vc_prop_set(v, 0x02010002u, v->late[0].number);
+    memmove(v->late, v->late + 1, (size_t)--v->nlate * sizeof *v->late);
+    if (v->review_s && !v->in_menu && !v->in_play && !v->off) {
         canon_display(v, 1); canon_paint(v, 2);
         v->review_until = v->c.cyc + (uint64_t)v->review_s * VCAM_HZ;
     }
-    vc_note(v, "photo IMG_%04d", v->file_number);
-    return 0;
 }
 
 void vc_power_switch_off(vcam *v)
 {
     vc_note(v, "power switch off");
-    v->off = 1;
+    v->off = 1; v->menu_at = 0;
     canon_mode(v, 0, 0);
     vc_prop_set(v, 0x80010001u, 0);
     gui_post(v, 3, 14, 0, 0);
@@ -1142,7 +1181,9 @@ void vc_hle(vcam *v, uint32_t pc)
     case 0xFF8190D0u: {
         uint32_t code = R(0), obj = R(1), arg = R(2);
         ret(v, 0); gui_post(v, 0, code, obj, arg); return; }
-    case 0xFF81800Cu: { uint32_t code = R(0); if (R(2) != 0xFFFE1DC0u) v->buttons++; ret(v, 0); v->c.cyc += VCAM_HZ / 200; canon_button(v, code); return; }
+    case 0xFF81800Cu: { uint32_t code = R(0); if (R(2) != 0xFFFE1DC0u) v->buttons++; ret(v, 0); v->c.cyc += VCAM_HZ / 200;
+        if (v->menu_hangs && code == 3 && R(2) == 0xFFFE1DC0u && !v->pressed) { vc_pull_battery(v, "the camera hangs, and the battery is taken out"); return; }
+        canon_button(v, code); return; }
     case 0xFF818D98u: case 0xFF818B7Cu: case 0xFF818F70u: case 0xFFB167C0u: case 0xFF814618u:
         ret(v, 0); return;
 
@@ -1216,6 +1257,8 @@ int vc_init(vcam *v, const cpu_timing *t)
     v->cur = -1; v->card_in = 1;
     v->short_reads = 7; v->zero_reads = 23; v->lazy_write = 1 << 30;
     v->card_kbs = 6500; v->card_us = 400; v->card_free_kb = -1;
+    v->menu_ms = 60;                    /* 50 to 70 on Soup Engine's 5D */
+    v->photo_ms = 200;
     v->auto_off_at = FOREVER; v->rng = 12345;
     v->folder_number = 100; v->file_number = 0;
     v->marks_cache = 8; v->marks_calls = 16; v->start_at = 0x00800000u; v->least_stack = 99999;
@@ -1288,6 +1331,15 @@ void vc_run(vcam *v, uint64_t until)
         if (v->review_until && v->c.cyc >= v->review_until) {
             v->review_until = 0;
             if (!v->in_menu && !v->in_play) canon_display(v, 0);
+        }
+        while (v->booted_gui && v->nlate && v->c.cyc >= v->late[0].at) photo_done(v);
+        if (v->nlate && v->late[0].at > v->c.cyc && v->late[0].at < next) next = v->late[0].at;
+        if (v->menu_at && v->c.cyc >= v->menu_at) canon_menu_now(v);
+        if (v->menu_at && v->menu_at < next) next = v->menu_at;
+        /* its menu again, and the first time its colors too */
+        for (i = 0; i < 3; i++) if (v->paint_at[i]) {
+            if (v->c.cyc >= v->paint_at[i]) { v->paint_at[i] = 0; if (!i) canon_palette(v); canon_paint(v, v->canon_style); }
+            else if (v->paint_at[i] < next) next = v->paint_at[i];
         }
         if (v->c.cyc >= v->auto_off_at) {
             v->auto_off_at = FOREVER;

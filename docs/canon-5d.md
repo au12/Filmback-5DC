@@ -9,8 +9,9 @@ doubt.
   (`platform/5DC.111`) and its build of 2012 for that camera
 - **SE**: [Soup Engine](https://github.com/jiijii0/soup-engine), read off the
   ROM and tried on a real 5D
-- **files**: raws from the 350D and 400D, which are of the same kind, and what
-  programs that read raws know about the 5D's (dcraw, LibRaw, ExifTool, dnglab)
+- **files**: four raws from a real 5D with firmware 1.1.1, others from the 350D
+  and 400D, which are of the same kind, and what programs that read raws know
+  about them (dcraw, LibRaw, ExifTool, dnglab)
 
 No code of Canon's is in this repository, only addresses. Please keep it that
 way: ROM dumps belong to Canon and can hold the owner's name.
@@ -98,8 +99,12 @@ own carry a mark, so that it doesn't take them for a person's.
 - Never put Canon's old palette back. Canon makes a new one each time the
   screen goes on. (ML)
 - `BmpDDev_take` and `BmpDDev_give` go around changes to the palette.
-- Canon redraws its menu now and then. Filmback copies its page over it four
-  times a second.
+- From MENU to the screen being on, a 5D took 50 to 70 ms. (SE)
+- Canon draws its menu bit by bit when it opens, and now and then later. ML goes
+  over it five times, 20 ms apart. Filmback copies its page over it every 20 ms
+  at first, then four times a second.
+- Its menu is really there, under Filmback's page. So no button may reach
+  Canon, from the press that opens Filmback to the one that closes it.
 - The screen is a TV signal in there: black is 16, white 235.
 
 ## Files
@@ -147,23 +152,30 @@ sent only if *Stay awake to develop* is on. Nobody has written down whether the
 - Canon says the picture begins at 100, 39 in the sensor's frame. Filmback
   starts one row higher, so that a row with red comes first. What is left of it
   and above is covered, and tells what black is.
-- White is 3692 for every ISO. (files)
+- White is 3692 for every ISO. In the raws from the real 5D, burnt-out parts are
+  at 3845 or 3761, a little above that, and the covered rows are at 128. (files)
 - White balance is in Canon's maker note, tag 0x4001: as shot at word 63, then
   the camera's own settings, daylight first, at 78 and every five words.
   (ExifTool)
 - There is a small uncompressed picture, 384 x 256, in the sensor's own
-  colors. The engine meters the light by it. (seen in a 350D's)
-- [dnglab](https://github.com/dnglab/dnglab) has the numbers of one raw from a
-  real 5D, taken at ISO 400, among its tests: size, place of the picture,
-  black 128, white 3692, and the white balance from word 63 are as above.
+  colors. The engine meters the light by it. What its numbers mean was measured
+  in a 350D's raw, and is right for the real 5D's within 3 %. (files)
+- The four raws from the real 5D, at ISO 100 and 400, are all as described here.
+  Filmback reads each of their 13 million samples as LibRaw does.
+  [dnglab](https://github.com/dnglab/dnglab) has the numbers of a fifth among
+  its tests, and they agree.
 
 ## Not known yet
 
 A copy of a real 5D's ROM would answer most of these.
 
-- Whether a raw from a real 5D develops as it should. The engine has had raws
-  from a 350D and a 400D, and ones made up the way a 5D would record them.
 - Whether 0x80030024 keeps it awake.
+- Whether the screen comes on when nobody has pressed a button, a second after
+  switching on. *Start picture: When the camera starts* finds out.
+- What MENU does while the shutter button is half down. Filmback expects
+  nothing, and lets the next press count.
+- When the number of the last photo changes: at the shutter, or when the photo
+  is on the card. Filmback makes do with both.
 - Whether a file keeps its end when its top is written again. A print's
   thumbnail goes there last. Filmback looks at the file's size afterwards. If
   it is wrong, it makes that print again without a thumbnail, and leaves

@@ -122,6 +122,12 @@ typedef struct vcam {
     int      review_s;
     uint64_t review_until;
     int      canon_paints;
+    int      menu_ms;                    /* how long its menu takes to open and to close */
+    uint64_t half_until;                 /* the shutter button is half down: MENU does nothing */
+    int      menu_hangs;                 /* the camera hangs when its menu opens and nobody has pressed a button yet */
+    int      menu_sticks, stuck;         /* ... or the menu opens, and then no button does anything any more */
+    uint64_t menu_at; int menu_to;       /* it is about to open or close    */
+    uint64_t paint_at[3];                /* and draws itself bit by bit     */
 
     /* what happened */
     uint64_t t0_dev;
@@ -136,6 +142,8 @@ typedef struct vcam {
     FILE     *log;
 
     int      file_number, folder_number;
+    int      photo_ms;                   /* from the shutter to when Canon tells everybody, and shows the photo */
+    struct { uint64_t at; uint32_t folder, number; } late[64]; int nlate;
     vc_action act[512];
     int      nact, iact;
 
@@ -146,6 +154,7 @@ typedef struct vcam {
     int      canon_style;                /* what it painted last            */
     int      gui_ours;                   /* Canon's button task was replaced */
     int      buttons;                    /* presses that reached Canon      */
+    int      pressed;                    /* by a person                     */
     int      adobe;                      /* files are called _MG_ instead   */
     struct { uint32_t a, n, want; } heap[256];     /* want: what was asked for; 0: Canon's own */
     int      nheap;
@@ -171,6 +180,7 @@ void vc_run(vcam *v, uint64_t until);
 int  vc_button(const char *name);
 void vc_press(vcam *v, int code);
 int  vc_shoot(vcam *v, const char *cr2, const char *jpg);
+void vc_half_press(vcam *v, int ms);
 void vc_power_switch_off(vcam *v);
 void vc_pull_battery(vcam *v, const char *why);
 int  vc_painted_over(vcam *v);

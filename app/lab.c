@@ -330,12 +330,17 @@ static void delete_prints(void)
 /* ----------------------------------------------- the previous version
  * A version that has started well twice becomes PREVIOUS.BIN: what the
  * starter goes back to if a later one won't start, or is damaged. */
-static void keep(void)
+int kept(void)
 {
     fb_main m;
+    return card_peek(PREVIOUS_FILE, &m, sizeof m) && m.magic == MAIN_MAGIC && m.check == boot->main_check;
+}
+
+static void keep(void)
+{
     if (boot->how != START_NORMAL) return;
     if (st.proven != boot->main_check) { st.proven = boot->main_check; state_save(); return; }
-    if (card_peek(PREVIOUS_FILE, &m, sizeof m) && m.magic == MAIN_MAGIC && m.check == boot->main_check) return;
+    if (kept()) return;
     note("kept as the previous version: %s", card_copy(MAIN_FILE, PREVIOUS_FILE) ? "yes" : "no");
 }
 

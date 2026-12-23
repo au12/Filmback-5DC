@@ -11,7 +11,8 @@ Use a card with nothing on it that you need, and a full battery.
 - [ ] The camera starts with the prepared card, and shows its settings on the
       top display as always.
 - [ ] It takes a photo, in RAW. The photo shows in playback.
-- [ ] Trash opens Filmback: *Your 5D shoots film now.* Text is sharp, colors
+- [ ] Trash opens Filmback: for a second a frame of film, half colored squares
+      and half mountains, then *Your 5D shoots film now.* Text is sharp, colors
       look right, nothing flickers.
 - [ ] Trash closes it. A half-press closes it too, and the camera focuses at
       once.
@@ -51,6 +52,10 @@ Use a card with nothing on it that you need, and a full battery.
 - [ ] Switch off while a roll develops. Switch on: *Develop* goes on.
 - [ ] Set *Auto power off* back to *1 min.* and *Stay awake to develop* to *On*,
       and develop a roll. Does the camera stay awake?
+- [ ] Set *Start picture* to *When the camera starts*, and switch off and on.
+      The frame of film shows by itself for a moment, then the screen is dark.
+      Let the camera fall asleep, wake it with the shutter button and take a
+      photo at once. Is anything in the way?
 - [ ] Take a photo with a card that has no Filmback on it.
 
 **What helps most afterwards**

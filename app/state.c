@@ -32,6 +32,7 @@ static void sane(void)
     int i, k;
     if (st.set.quality > 1) st.set.quality = 0;
     if (st.set.wb > 1) st.set.wb = 0;
+    if (st.set.picture > PICTURE_OFF) st.set.picture = PICTURE_OPENING;
     if (st.set.push < -9 || st.set.push > 9) st.set.push = 0;
     st.set.film[FILE_NAME - 1] = 0;
     for (i = k = 0; i < ROLLS; i++) {

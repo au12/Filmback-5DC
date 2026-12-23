@@ -20,19 +20,34 @@ static const item items[] = {
     { "Light when a roll is full", "The blue light blinks after the last frame.", &st.set.no_blink, { "On", "Off" } },
     { "Stay awake to develop", "New on this camera, so off at first. See the help.", &st.set.awake, { "Off", "On" } },
     { "MENU opens", "From Filmback, MENU always goes on to Canon" S_QUOTE "s menu.", &st.set.menu_is_canon, { "Filmback", "Canon" S_QUOTE "s menu" } },
+    { "Start picture", "The first time after switching on. Any button skips it.", &st.set.picture, { "When Filmback opens", "When the camera starts", "Off" } },
     { "Detailed log", "For finding faults. Writes to the card more often.", &st.set.detail, { "Off", "On" } },
 };
 enum { N = COUNT(items) + 1 };
 static list l;
+
+static int choices(const item *t) { return t->how[2] ? 3 : 2; }
+
+/* The line at the bottom. */
+static const char *about(void)
+{
+    if (l.at == COUNT(items)) return "How it works, a report, a copy of the camera" S_QUOTE "s ROM.";
+    if (items[l.at].v == &st.set.picture) {
+        if (st.set.picture_went == PICTURE_FAILED) return "A start with it failed. So it waits until Filmback opens.";
+        if (st.set.picture == PICTURE_STARTING) return "And when it wakes up. New on this camera: try it first.";
+        if (st.set.picture == PICTURE_OFF) return "";
+    }
+    return items[l.at].about;
+}
 
 static void draw(void)
 {
     int i;
     list_title("Settings", "Filmback " VERSION);
     list_scroll(&l, N);
-    for (i = 0; i < COUNT(items); i++) list_row(&l, i, items[i].name, items[i].how[*items[i].v ? 1 : 0], GRAY);
+    for (i = 0; i < COUNT(items); i++) list_row(&l, i, items[i].name, items[i].how[MIN(*items[i].v, choices(&items[i]) - 1)], GRAY);
     list_row(&l, i, "Help and faults", NULL, GRAY);
-    d_text(24, 226, F_SMALL, GRAY, l.at < COUNT(items) ? items[l.at].about : "How it works, a report, a copy of the camera" S_QUOTE "s ROM.");
+    d_text(24, 226, F_SMALL, GRAY, about());
 }
 
 static void key(int k)
@@ -40,7 +55,12 @@ static void key(int k)
     if (list_key(&l, k, N)) return;
     if (k == K_BACK) { ui_back(); return; }
     if (l.at == COUNT(items)) { if (k == K_SET || k == K_RIGHT) ui_go(&help); else if (k == K_LEFT) ui_back(); return; }
-    if (k == K_SET || k == K_LEFT || k == K_RIGHT) { uint8_t *v = items[l.at].v; *v = !*v; state_save(); }
+    if (k == K_SET || k == K_LEFT || k == K_RIGHT) {
+        const item *t = &items[l.at]; int n = choices(t);
+        *t->v = (uint8_t)((MIN(*t->v, n - 1) + (k == K_LEFT ? n - 1 : 1)) % n);
+        if (t->v == &st.set.picture) st.set.picture_went = PICTURE_FINE;
+        state_save();
+    }
 }
 
 const screen setup = { NULL, draw, key, NULL };

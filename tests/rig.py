@@ -122,7 +122,7 @@ class Checks:
 
 PHOTOS = os.path.join(OUT, "photos")
 CARD = os.path.join(OUT, "card")
-OPEN = "press trash\nwait 700\n"
+OPEN = "press trash\nwait 1500\n"           # a second of it is the start picture
 CLOSE = "press trash\nwait 500\n"
 
 
@@ -185,6 +185,16 @@ class State:
 
     def roll(self, n):
         return next((r for r in self.rolls if r["number"] == n), None)
+
+
+def setting(card, byte, value):
+    """Changes one byte of the settings on the card, as Filmback would."""
+    for n in ("STATE1.DAT", "STATE2.DAT"):
+        d = card.read("FILMBACK/" + n)
+        if d:
+            s = bytearray(d[20:])
+            s[byte] = value
+            card.put("FILMBACK/" + n, d[:16] + struct.pack("<I", zlib.crc32(s)) + bytes(s))
 
 
 def key(folder, number, adobe=0):
