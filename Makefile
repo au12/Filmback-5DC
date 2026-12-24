@@ -102,6 +102,7 @@ zip: card
 	cp -r $(B)/card $(B)/$(NAME)/card
 	cp install/READ-ME-FIRST.txt install/prepare-card.sh LICENSE $(B)/$(NAME)/
 	cp docs/OFL.txt $(B)/$(NAME)/LICENSE-letters.txt
+	cp films/LICENSE.md $(B)/$(NAME)/LICENSE-films.md
 	chmod +x $(B)/$(NAME)/prepare-card.sh
 	cd $(B) && find $(NAME) -type f | sort | zip -q -X $(NAME).zip -@
 	@echo "$(B)/$(NAME).zip"
