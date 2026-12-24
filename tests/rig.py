@@ -123,6 +123,8 @@ class Checks:
 PHOTOS = os.path.join(OUT, "photos")
 CARD = os.path.join(OUT, "card")
 OPEN = "press trash\nwait 1500\n"           # a second of it is the start picture
+# Develop, when Filmback asks first whether the camera will stay on
+DEVELOP = "press set\nwait 200\npress set\n"
 CLOSE = "press trash\nwait 500\n"
 
 

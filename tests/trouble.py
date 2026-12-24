@@ -13,13 +13,13 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 import photos
-from rig import OPEN, Checks, State, fresh_card, hashes, load_film, picture, run, setting, shots, small
+from rig import DEVELOP, OPEN, Checks, State, fresh_card, hashes, load_film, picture, run, setting, shots, small
 
 photos.make()
 check = Checks("trouble")
 EVERY = int(sys.argv[1]) if len(sys.argv) > 1 else 4
 N = 3
-WORK = "wait 2500\n" + OPEN + "press set\nwait 7000\n"
+WORK = "wait 2500\n" + OPEN + DEVELOP + "wait 7000\n"
 
 
 def ready():

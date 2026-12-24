@@ -112,7 +112,8 @@ typedef struct {
     uint8_t no_thumb;                   /* 1: this camera doesn't take a thumbnail afterwards; see lab.c */
     uint8_t picture;                    /* when the start picture shows, PICTURE_... */
     uint8_t picture_went;               /* the start with it, PICTURE_... */
-    uint8_t spare[18];
+    uint8_t stayed;                     /* most frames developed in one go without falling asleep */
+    uint8_t spare[17];
 } settings;
 
 typedef struct {
@@ -173,6 +174,8 @@ typedef struct {
 } lab_view;
 extern lab_view lab;
 extern int lab_roll;                    /* LAB_DELETE: whose prints, 0 for every developed roll */
+int   lab_may_sleep(void);              /* so much waits that the camera may fall asleep over it */
+void  darkroom_go(void);                /* develop, after a word about that */
 extern uint8_t  proof[];                /* the print as it appears        */
 extern volatile int proof_rows;
 #define PROOF_W 240

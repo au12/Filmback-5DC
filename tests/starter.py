@@ -31,6 +31,12 @@ def works(r, what):
     check(r.flash == 0 and r.nvram == 0, f"{what}: nothing kept in the camera was changed")
 
 
+def reason(card):
+    """Why the starter gave up, from START.TXT."""
+    d = (card.read("FILMBACK/START.TXT") or b"").decode("latin-1")
+    return int(d.partition("reason ")[2][:8] or "0", 16)
+
+
 def guard(card):
     d = card.read(GUARD)
     return struct.unpack("<IIII", d)[1:3] if d and len(d) == 16 else (0, 0)
@@ -42,6 +48,12 @@ r, said = start(c)
 works(r, "a good version")
 check(said == "good 1 started\n", "a good version starts", repr(said))
 check(c.read(GUARD) is None, "a good start leaves no mark behind")
+check(r.leds == 0 and reason(c) == 0, "a good start leaves no light on, and has nothing to explain")
+c.put("FILMBACK/START.TXT", b"from another time, reason 00000004")
+r, said = start(c, "wait 5000\npress menu\nwait 300")
+check(c.read("FILMBACK/START.TXT") is None, "an old explanation goes away after a good start")
+r, said = start(c, "wait 5000\npress menu\nwait 300", "--no-sizes")
+check(said == "good 1 started\n", "it starts even if the camera won't say how large a file is", repr(said))
 
 # replaced by one that crashes
 c.put(PREV, stub("good1"))
@@ -53,6 +65,7 @@ for bad in ("crash1", "hang1", "never1"):
     r, said = start(c)
     works(r, f"{bad}: the start after")
     check(said == "", f"{bad}: the start after is plain Canon", repr(said))
+    check(reason(c) == 6, f"{bad}: and START.TXT says why", reason(c))
     check(guard(c)[1] != 0 and guard(c)[0] == 0, f"{bad}: which version failed is on record")
     for n in range(2):
         r, said = start(c)
@@ -83,6 +96,7 @@ for what, data in {"a flipped bit": bytes(flipped), "a file cut short": good[:20
     r, said = start(c)
     works(r, what)
     check(said == "", f"{what}: is not run", repr(said))
+    check(reason(c) == 4, f"{what}: START.TXT says why", reason(c))
     c.put(PREV, stub("good2"))
     r, said = start(c)
     works(r, f"{what}, with a previous version")
@@ -93,6 +107,7 @@ for what, data in {"a flipped bit": bytes(flipped), "a file cut short": good[:20
 c = Card({"AUTOEXEC.BIN": A})
 r, said = start(c, "wait 9000\npress menu\nwait 300")
 works(r, "no main program")
+check(reason(c) in (0, 3), "no main program: START.TXT says why, if there is a folder for it")
 c.close()
 
 # the trash button, and switching off early
@@ -100,6 +115,10 @@ c = Card({"AUTOEXEC.BIN": A, MAIN: stub("good1")})
 r, said = start(c, "wait 400\npress trash 4\nwait 3000\npress menu\nwait 300")
 works(r, "trash held")
 check(said == "", "trash held: plain Canon", repr(said))
+check(reason(c) == 7, "trash held: START.TXT says why", reason(c))
+for n in (1, 2):
+    r, said = start(c, f"wait 400\npress trash {n}\nwait 3000\npress menu\nwait 300")
+    check(said == "good 1 started\n" and reason(c) == 0, f"trash {n} times: somebody is quick, Filmback starts", repr(said))
 c.put(MAIN, stub("slow1"))
 for ms in range(0, 3400, 200):
     r, said = start(c, f"wait {ms}\noff 400")
@@ -107,12 +126,6 @@ for ms in range(0, 3400, 200):
     r, said = start(c, "wait 4000\npress menu\nwait 300")
     works(r, f"off after {ms} ms, then on")
     check(said == "slow 1 started\n", f"off after {ms} ms: doesn't count as a failed start", repr(said))
-c.close()
-
-# another firmware version
-c = Card({"AUTOEXEC.BIN": A, MAIN: stub("good1")})
-r, said = start(c, "wait 3000", "--other-firmware")
-check(r.canon == 1 and not r.crashed and r.ops == 0, "other firmware: Canon's own start-up runs, nothing else", r.why)
 c.close()
 
 # the card refuses to be written: no way to notice a crash, so don't start

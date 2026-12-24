@@ -109,7 +109,7 @@ static void key(int k)
     else if (k == K_BACK) ui_canon_menu();
     else if (k == K_INFO) ui_go(&help);
     else if (k == K_SET) switch (at) {
-        case DEVELOP: if (lab_busy()) ui_go(&darkroom); else if (lab_waiting() || new_photos) { lab_do(LAB_DEVELOP); ui_go(&darkroom); } break;
+        case DEVELOP: if (lab_busy()) ui_go(&darkroom); else if (lab_waiting() || new_photos) darkroom_go(); break;
         case FILM:    { roll r; shelf_for = roll_get(0, &r) ? r.number : 0; ui_go(&shelf); break; }
         case ROLLS_:  ui_go(&rolls_list); break;
         case SETUP:   ui_go(&setup); break;

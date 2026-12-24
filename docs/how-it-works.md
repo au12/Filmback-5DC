@@ -53,7 +53,8 @@ size, 4368 x 2912:
 | A roll of 36 | 9 to 10 minutes |
 | The same frame without the assembly | twice as long |
 
-**A real 5D will probably be slower than that,** by a third or a half.
+**The first real 5D took 18.5 seconds for a frame,** a quarter more. A roll of 36
+is about 11 minutes then.
 Soup Engine's preview mode takes 11 to 13 seconds in the same virtual camera,
 and its author reports 15 to 20 on a real one. *Save a report* writes down how
 long frames really take, and how fast the camera's memory is.

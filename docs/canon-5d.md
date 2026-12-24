@@ -9,6 +9,8 @@ doubt.
   (`platform/5DC.111`) and its build of 2012 for that camera
 - **SE**: [Soup Engine](https://github.com/jiijii0/soup-engine), read off the
   ROM and tried on a real 5D
+- **Adam**: his 5D with firmware 1.1.1, the first one Filmback ran on, on
+  2026-12-24
 - **files**: four raws from a real 5D with firmware 1.1.1, others from the 350D
   and 400D, which are of the same kind, and what programs that read raws know
   about them (dcraw, LibRaw, ExifTool, dnglab)
@@ -33,26 +35,26 @@ way: ROM dumps belong to Canon and can hold the owner's name.
 With the start-up switch on, Canon's start-up code looks at the card's first
 sector. For FAT16, `EOS_DEVELOP` at byte 43 and `BOOTDISK` at 64; for FAT32, at
 71 and 92. If they are there it loads `AUTOEXEC.BIN` to 0x800000 and jumps to
-it. (ML) If the file is missing, it waits for ever, until the card is out.
+it. (ML) If the file is missing, it waits for ever, until the card is out: the
+top display and the viewfinder work and it focuses, but the back screen, MENU
+and PLAY are dead. (Adam)
 
 `boot/start.S` then does what Canon's start-up does, call for call, with one
 change: Canon's memory pool ends at 0x980000 instead of 0xA00000. The 512 KB
 above are Filmback's: 16 KB for the starter, the rest for the main program.
-`tests/boot-2012.txt` is a recording of the same sequence in ML's build.
+It is the machine code of ML's 2012 build, byte for byte, in the same places.
+`tests/boot-2012.txt` is a recording of what it does.
 
-Three habits of ML's build are kept, because nobody knows whether they matter:
+**Up to 0.2.0 it was a rewrite, and a real 5D didn't start it.** It did the same
+steps in the virtual 5D. On Adam's camera Canon's firmware came up and worked,
+and the start-up's first instructions ran (the blue light showed it), but
+Filmback's task was never seen to run. ML's own build started from the same card.
+What made the difference isn't known. The rewrite cleaned the cache once more,
+looked for the firmware's version halfway, was a file of 8 KB instead of 216,
+and had its code in other places.
 
-- It finds itself wherever it has been loaded. ML's later makefile says
-  0x10800000, which is the same memory past the cache.
-- Its file is a whole number of 4 KB.
-- It reads the upper ROM only after setting up the processor as Canon does.
-  Filmback looks for firmware 1.1.1 at the place where Canon itself reads it
-  first.
-
-Firmware 1.1.1 is recognized by two signs, and one is enough: instructions in
-the system's cache routines (ML's notes), and calls from Canon's start-up into
-the system (ML's build, which has a copy of that code; its notes say where in
-the ROM it is).
+ML's code doesn't look which firmware is in the camera, so Filmback doesn't
+either.
 
 Coming out of standby is a complete restart. (SE)
 
@@ -99,7 +101,8 @@ own carry a mark, so that it doesn't take them for a person's.
 - Never put Canon's old palette back. Canon makes a new one each time the
   screen goes on. (ML)
 - `BmpDDev_take` and `BmpDDev_give` go around changes to the palette.
-- From MENU to the screen being on, a 5D took 50 to 70 ms. (SE)
+- From MENU to the screen being on, a 5D took 50 to 70 ms (SE), or 100 ms the
+  first time (Adam).
 - Canon draws its menu bit by bit when it opens, and now and then later. ML goes
   over it five times, 20 ms apart. Filmback copies its page over it every 20 ms
   at first, then four times a second.
@@ -165,6 +168,13 @@ sent only if *Stay awake to develop* is on. Nobody has written down whether the
   [dnglab](https://github.com/dnglab/dnglab) has the numbers of a fifth among
   its tests, and they agree.
 
+## Speed
+
+A frame with a black-and-white film, from raw to print: 18.5 seconds, of which
+0.06 waiting for the card. Baking the film took 2.1 seconds. (Adam) The virtual
+5D says 14 to 15 for a frame, so the real one is about a quarter slower. Its
+three prints were the same as `fbdev`'s, dot for dot.
+
 ## Not known yet
 
 A copy of a real 5D's ROM would answer most of these.
@@ -182,4 +192,4 @@ A copy of a real 5D's ROM would answer most of these.
   thumbnails out from then on.
 - Whether a file may be open twice. Filmback reads the two halves of a raw
   through a handle each, and makes do with one if it must.
-- How fast the memory and the card really are.
+- How fast the memory really is.

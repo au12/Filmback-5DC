@@ -827,22 +827,6 @@ static uint32_t io_read(void *ctx, uint32_t a, int size)
     if (a == 0xFFFF89F0u) return 0xE92D41F0u;   /* boot-switch routines      */
     if (a == 0xFFFF4074u) return 0xE92D4010u;
     if (a == 0xFF810FF4u) return 0xFF811080u;   /* a string pointer it loads */
-    if ((a >= 0xFFB40350u && a < 0xFFB40400u) || (a >= 0xFF8110A8u && a < 0xFF81121Cu)) {
-        /* What marks firmware 1.1.1: the system's cache routines, and calls
-         * into the system. The first so many of each are there. */
-        static const uint32_t cache[][2] = {
-            {0xFFB40350, 0xEE070F3A}, {0xFFB40368, 0xEE070F5A}, {0xFFB4038C, 0xEE070F16}, {0xFFB40394, 0xEE070F36},
-            {0xFFB403A0, 0xEE070F15}, {0xFFB403AC, 0xEE070F35}, {0xFFB403D8, 0xEE070F5E}, {0xFFB403FC, 0xEE070F3E} };
-        static const uint32_t calls[][2] = {        /* from, to */
-            {0xFF8110A8, 0xFFB48728}, {0xFF8110AC, 0xFFB2B114}, {0xFF8110B0, 0xFFB10D68}, {0xFF8110C4, 0xFFB2F5CC},
-            {0xFF8110C8, 0xFFB18668}, {0xFF8110D0, 0xFFB2D814}, {0xFF8110E8, 0xFFB14C44}, {0xFF811100, 0xFFB136CC},
-            {0xFF811110, 0xFFB14F6C}, {0xFF811134, 0xFFB110BC}, {0xFF811160, 0xFFB20534}, {0xFF811180, 0xFFB2DAF4},
-            {0xFF811194, 0xFFB16D84}, {0xFF8111D4, 0xFFB18B40}, {0xFF811208, 0xFF8B7DB0}, {0xFF811218, 0xFFB22394} };
-        int i;
-        for (i = 0; i < v->marks_cache; i++) if (cache[i][0] == a) return cache[i][1];
-        for (i = 0; i < v->marks_calls; i++) if (calls[i][0] == a) return 0xEB000000u | (((calls[i][1] - a - 8) >> 2) & 0xFFFFFFu);
-        return 0xE1A00000u;
-    }
     if (a >= 0xC0F14080u && a < 0xC0F140C0u) {
         vc_note(v, "palette register read: nothing on the camera does that");
         return v->pal[(a >> 2) & 15];
@@ -1150,7 +1134,7 @@ void vc_hle(vcam *v, uint32_t pc)
         settle_all(v);
         if (card_op(v)) return;
         R(0) = 0xFFFFFFFFu;
-        if (card_ok(v) && !map_path(v, s, path, sizeof path) && !stat(path, &st) && !S_ISDIR(st.st_mode)) {
+        if (!v->no_sizes && card_ok(v) && !map_path(v, s, path, sizeof path) && !stat(path, &st) && !S_ISDIR(st.st_mode)) {
             int i; long n = st.st_size;
             for (i = 0; i < VC_MAX_FILES; i++)     /* open and being written: */
                 if (v->f[i].used && v->f[i].wr && !strcmp(v->f[i].path, path)) n = 0;
@@ -1261,7 +1245,7 @@ int vc_init(vcam *v, const cpu_timing *t)
     v->photo_ms = 200;
     v->auto_off_at = FOREVER; v->rng = 12345;
     v->folder_number = 100; v->file_number = 0;
-    v->marks_cache = 8; v->marks_calls = 16; v->start_at = 0x00800000u; v->least_stack = 99999;
+    v->start_at = 0x00800000u; v->least_stack = 99999;
     memset(g_bootflags, 0xFF, sizeof g_bootflags);
     memset(g_bootflags, 0, 4);
     for (i = 0; i < 8; i++) if (g_find[i].used) { closedir(g_find[i].d); g_find[i].used = 0; }

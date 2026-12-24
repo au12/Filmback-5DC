@@ -42,7 +42,8 @@ sh prepare-card.sh /Volumes/EOS_DIGITAL
 ```
 
 (On Linux, the place where the card is mounted.) The script copies the files,
-checks them, marks the card and ejects it. Marking needs your password,
+checks them, marks the card and ejects it. That is only the card: the camera
+ignores it until step 2 is done as well. Marking needs your password,
 because the first sector can't be reached otherwise. The script looks at the
 sector first, changes 19 bytes and reads them back.
 
@@ -56,7 +57,7 @@ Run in the camera the same way as the installer there, it marks the card.
 The card now holds:
 
 ```
-AUTOEXEC.BIN            the starter: 8 KB
+AUTOEXEC.BIN            the starter
 FILMBACK/FILMBACK.BIN   the program
 FILMBACK/FILMS/         the films
 ```
@@ -70,19 +71,36 @@ Filmback that does it. Magic Lantern's installer has done this on 5Ds since
 1. Get *Beta 4* for the 5D from
    [Magic Lantern's forum](https://www.magiclantern.fm/forum/index.php?topic=1010.0).
    The first link there is dead. The moderator's note next to it has another.
-2. Put the card you just prepared back into the computer. From Magic Lantern's
-   zip, copy **only** `5dc.111.ML_INSTALL.fir` to its top level. Leave the
-   `autoexec.bin` alone: it has the same name as Filmback's and would replace
-   it. There may be only one `.fir` file on the card.
-3. Card in, full battery in, mode dial on P. MENU, *Firmware Ver.*, SET, and
+   There is also [a copy on GitHub](https://github.com/kylesandrews/Super-Magic-Lantern).
+2. Unzip it and check the one file you need. It is 942 bytes long, and
+   `shasum -a 256 5dc.111.ML_INSTALL.fir` must say
+   `045f1f183d732741122aae70be5a6be6afcce854eb526fcc79bb64e0232da847`.
+   Decoded, that file does step for step what
+   [Magic Lantern's source](https://github.com/reticulatedpines/magiclantern_simplified/blob/dev/installer/5DC.111/bootdisk.c)
+   says. Don't use another one.
+3. Put the card you just prepared back into the computer and copy **only**
+   that file to its top level. Leave the `autoexec.bin` alone: it has the same
+   name as Filmback's and would replace it. There may be only one `.fir` file
+   on the card, and a Mac likes to add a hidden second one. This doesn't:
+
+   ```sh
+   cp -X 5dc.111.ML_INSTALL.fir /Volumes/EOS_DIGITAL/
+   rm -f /Volumes/EOS_DIGITAL/._*
+   diskutil eject /Volumes/EOS_DIGITAL
+   ```
+4. Card in, full battery in, mode dial on P. MENU, *Firmware Ver.*, SET, and
    say OK.
-4. Watch the blue light.
-   - **Steady**: the switch is on.
-   - **Blinking**: it was on before, and now it is off. Do it again.
-   - **Red**: it didn't work. Take the battery out and start again with step 1.
-5. Switch off, take the battery out for ten seconds, put it back, switch on.
-6. Press the trash button. Filmback says hello.
-7. When the card is in your computer the next time, delete the `.fir` file, so
+5. Watch the blue light.
+   - **Steady**: the switch is on. The camera stays frozen like that.
+   - **Blinking**: it was on before, and now it is off. Take the
+     battery out and do it again.
+   - **Blinking red**: a check failed, and it stopped before it wrote anything.
+     Make sure that the firmware is 1.1.1.
+   - **No light after a minute**: don't try again. Ask in an
+     [issue](https://github.com/au12/Filmback-5DC/issues) first.
+6. Switch off, take the battery out for ten seconds, put it back, switch on.
+7. Press the trash button. Filmback says hello.
+8. When the card is in your computer the next time, delete the `.fir` file, so
    that nobody turns the switch off by accident.
 
 ## 3. The first roll

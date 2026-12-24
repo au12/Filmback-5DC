@@ -1,7 +1,7 @@
 FILMBACK FOR THE CANON EOS 5D (2005)
 
-This is a test version. It has run in a virtual 5D several thousand times,
-and in a real one not yet.
+This is a test version. It has started and developed photos in one real 5D,
+and run in a virtual one several thousand times.
 
 The full instructions, with what to do when something goes wrong:
 
@@ -17,9 +17,10 @@ In short:
    Windows:       copy everything inside "card" to the memory card, then
                   use EOScard to tick EOS_DEVELOP and BOOTDISK, and save.
 
-3. Only once per camera, and not if Magic Lantern or Soup Engine already
-   starts on yours: turn on the camera's start-up switch with Magic
-   Lantern's installer. The instructions have each step.
+3. Turn on the camera's start-up switch, with Magic Lantern's installer.
+   Until that is done, the camera ignores the card, and the trash button does
+   nothing. It is needed only once per camera, and not at all if Magic Lantern
+   or Soup Engine already starts on yours. The instructions have each step.
 
 4. Switch on. The trash button opens Filmback.
 

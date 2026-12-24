@@ -77,7 +77,7 @@ def screens():
        + "press set\nwait 200\n" + shot("load") + "press set\nwait 400\n" + CLOSE)
     shoot(14)
     go(OPEN + shot("home"))
-    go(OPEN + "press set\nuntil-file DCIM/ROLL0001/IMG_0006.JPG 90000\nwait 1900\n" + shot("darkroom")
+    go(OPEN + "press set\n" + shot("before") + "press set\nuntil-file DCIM/ROLL0001/IMG_0006.JPG 90000\nwait 1900\n" + shot("darkroom")
        + "until-file DCIM/ROLL0001/IMG_0014.JPG 200000\nwait 2500\n" + shot("developed"))
     # the next roll in black and white. With nothing to develop, Film is chosen first
     go(OPEN + "press set\nwait 200\npress wheel-down 9\nwait 100\n" + shot("shelf-bw") + "press set\nwait 200\npress set\nwait 400\n" + CLOSE)

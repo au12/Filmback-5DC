@@ -1,18 +1,20 @@
 /*
- * start.S - the first instructions of Filmback, and Canon's start-up.
+ * start.S - starting Canon's firmware, with half a megabyte set aside.
  *
- * Canon's own start-up code, with its start-up switch on, loads
- * AUTOEXEC.BIN from the card to 0x800000 and jumps to it. This moves
- * Filmback's small resident part to the top of Canon's memory pool, starts
- * Canon's firmware the way Canon does, but with that pool 512 KB smaller,
- * and adds one task of its own. From then on Canon is in charge.
+ * The numbers in here are Magic Lantern's: the start-up code of its 2012 build
+ * for this camera (v2.3.NEXT.2012Oct13.5DC111), byte for byte and in the same
+ * places of the file and of memory. It is the work of Trammell Hudson, Coutts
+ * and others, and GPL like this. Its source is in Magic Lantern's repository,
+ * platform/unmaintained/5DC.111 and src/reboot.c. Nothing else of Magic
+ * Lantern is in Filmback.
  *
- * start_canon is Canon's routine at FF810054 step for step. It was worked
- * out by Trammell Hudson, Coutts and others for Magic Lantern, whose 2012
- * build for this camera has been started many thousands of times; tests/
- * boot.py checks that this one makes the same calls and register writes,
- * with the same values, in the same order. Nothing in here should ever
- * need to change.
+ * Filmback's first start-up did the same steps in instructions of its own. The
+ * virtual 5D couldn't tell the two apart. A real 5D could: it ran them, and the
+ * task never came. This one it starts. So:
+ *
+ *     NEVER CHANGE ANYTHING IN HERE.
+ *
+ * Only two words are Filmback's: the task to start, and its name.
  *
  * GPL-2.0-or-later. Part of Filmback.
  */
@@ -20,324 +22,101 @@
         .cpu    arm946e-s
         .arm
 
-        .macro  ROM addr
-        .set    rom_\@, \addr
-        .type   rom_\@, %function
-        bl      rom_\@
-        .endm
-
-        .section .head, "ax"
+        /* where Canon loads the file, 0x00800000 */
+        .section .ml_head, "ax"
         .global _start
-_start: b       1f
-        .ascii  "gaonisoy"              /* Canon's start-up looks for this */
-1:      mrs     r0, cpsr
-        bic     r0, r0, #0x3F
-        orr     r0, r0, #0xD3
-        msr     cpsr_fc, r0
-        mov     sp, #0x1900
-        mov     fp, #0
+_start:
+        .word   0xEA000001, 0x6E6F6167, 0x796F7369, 0xE10F0000, 0xE3C0003F, 0xE38000D3
+        .word   0xE129F000, 0xE3A0DC19, 0xE3A0B000, 0xEA00D3FA, 0xE1A00000, 0xE1A00000
+        .word   0xE1A00000, 0xE1A00000, 0xE1A00000, 0xE1A00000
 
-        /* The resident part goes to where it will live. Everything is found
-         * from where this runs, as in Magic Lantern's build: whether that is
-         * 0x00800000 or the same memory past the cache makes no difference. */
-        adr     r0, _start
-        ldr     r1, =_resident_offset
-        add     r0, r0, r1
-        ldr     r1, =_resident
-        ldr     r2, =_resident_end
-2:      ldmia   r0!, {r3-r10}
-        stmia   r1!, {r3-r10}
-        cmp     r1, r2
-        blo     2b
+        /* 0x00980000: Canon's start-up, with a smaller memory pool */
+        .section .ml_start, "ax"
+        .word   0xEA000122, 0xE3300002, 0xE3A01078, 0xEE011F10, 0xE3A01000, 0xEE071F9A
+        .word   0xEE071F17, 0xE3A00119, 0xEE090F11, 0xEE110F10, 0xE3800801, 0xEE010F10
+        .word   0xE10F1000, 0xE3C1103F, 0xE38110D3, 0xE129F001, 0xE59F2394, 0xE3E01000
+        .word   0xE582110C, 0xE582100C, 0xE582101C, 0xE582102C, 0xE582103C, 0xE582104C
+        .word   0xE582105C, 0xE582106C, 0xE582107C, 0xE582108C, 0xE582109C, 0xE58210AC
+        .word   0xE58210BC, 0xE58210CC, 0xE58210DC, 0xE58210EC, 0xE58210FC, 0xE59F134C
+        .word   0xE3A02046, 0xE5812094, 0xE3A01103, 0xE59F2340, 0xE5812010, 0xE59FD33C
+        .word   0xE3A0B000, 0xE59FF338, 0xE1A0C00D, 0xE92DD810, 0xE24CB004, 0xE1A04000
+        .word   0xE3A03094, 0xE2833822, 0xE2833103, 0xE3A02044, 0xE5832000, 0xE59F3314
+        .word   0xE2432C19, 0xE1A03122, 0xE59F030C, 0xE3A01C19, 0xE1A02003, 0xEBBA4089
+        .word   0xE3A03094, 0xE2833822, 0xE2833103, 0xE3A02046, 0xE5832000, 0xE1A00004
+        .word   0xEB000000, 0xE91BA810, 0xE1A0C00D, 0xE92DD800, 0xE24CB004, 0xE24DD004
+        .word   0xE50B0010, 0xE51B0010, 0xEBBA4355, 0xE3A00001, 0xE3A01002, 0xEBC717A4
+        .word   0xEBC6D3B1, 0xEBBA4188, 0xEBBA4247, 0xEB000000, 0xE91BA800, 0xE1A0C00D
+        .word   0xE92DD800, 0xE24CB004, 0xE24DD008, 0xEBC718DA, 0xEBC75844, 0xE59F328C
+        .word   0xE59F028C, 0xE5931000, 0xE59F2288, 0xE3A03C01, 0xEBC746EC, 0xE59F3280
+        .word   0xE59F0280, 0xE5931000, 0xEBC746E8, 0xE59F3278, 0xE59F0278, 0xE5931000
+        .word   0xEBC746E4, 0xEBC76B15, 0xEBBA41C6, 0xE1A03000, 0xE3A02B03, 0xE58D2000
+        .word   0xE3A02000, 0xE58D2004, 0xE59F0254, 0xE3A01901, 0xE59F2228, 0xEBC74CBB
+        .word   0xE91BA800, 0xE1A0C00D, 0xE92DD800, 0xE24CB004, 0xE24DD008, 0xE50B0010
+        .word   0xE50B1014, 0xEBBA434A, 0xE51B0010, 0xE51B1014, 0xEBC72D1B, 0xE51B0010
+        .word   0xE51B1014, 0xEBC72FB6, 0xEBBA4256, 0xEBBA420B, 0xEBBA4352, 0xEBBA434A
+        .word   0xEBBA435B, 0xEBC6CEF8, 0xEB000000, 0xE91BA800, 0xE1A0C00D, 0xE92DD800
+        .word   0xE24CB004, 0xEB000000, 0xE91BA800, 0xE92D4030, 0xE3A035E1, 0xE3A05094
+        .word   0xE28339B5, 0xE2855103, 0xE24DD02C, 0xE2833D0E, 0xE2855822, 0xE59F01BC
+        .word   0xE58D3004, 0xEBC72131, 0xEBC6ABAB, 0xEBC642BF, 0xE1A00005, 0xEBC6A3CE
+        .word   0xE3A01726, 0xE3A0070A, 0xEBC6BCD3, 0xEBC660F9, 0xE59D0004, 0xEBC6B562
+        .word   0xEBC661C5, 0xEBC67DE9, 0xEBC64964, 0xE3A0033E, 0xEBC6A850, 0xEBC65268
+        .word   0xE3A00032, 0xEBC67EC0, 0xE3A02D6D, 0xE3A01008, 0xE3A00010, 0xEBC64D04
+        .word   0xEBC67661, 0xE3A00000, 0xEBC66F4F, 0xEBC65328, 0xE3A00003, 0xEBC6A591
+        .word   0xEBC6A531, 0xE28D4008, 0xE28D0004, 0xE1A01004, 0xEBC6B5E5, 0xE1A00004
+        .word   0xEBC64373, 0xEBC6B213, 0xE3A00001, 0xEBC6B640, 0xEBC6B656, 0xE1A00005
+        .word   0xEBC6A3B8, 0xE3A02706, 0xE3A03702, 0xE3A0101F, 0xE3A00002, 0xEBC68086
+        .word   0xE3A01007, 0xE3E00000, 0xEBC681CD, 0xE1A00005, 0xEBC6A39F, 0xE59F00E8
+        .word   0xE3A01000, 0xEBC6B5EE, 0xE59F30E0, 0xE5934000, 0xE3A0100A, 0xE1A00004
+        .word   0xEBC65A8D, 0xE59F30D0, 0xE2105001, 0xE5830000, 0x0A000005, 0xE1A03000
+        .word   0xE3A01006, 0xE3A00000, 0xE59F20B8, 0xEBC680C9, 0xEA000017, 0xE59F30B0
+        .word   0xE1A00004, 0xE3A01017, 0xE3A02B06, 0xE58D5000, 0xEBC661EC, 0xEB0000EF
+        .word   0xE1A03000, 0xE2130001, 0x0A000004, 0xE1A00005, 0xE3A01006, 0xE59F2084
+        .word   0xEBC680BA, 0xEA000008, 0xE3A01006, 0xE59F2078, 0xE59F3078, 0xEBC680B5
+        .word   0xEBBCDE7A, 0xEBC680FB, 0xEBC6AA6A, 0xE59F0068, 0xEBC687EF, 0xE28DD02C
+        .word   0xE8BD8030, 0xC0200000, 0xC0220000, 0xD9C50000, 0x40000FFC, 0x009800B0
+        .word   0x0002EF50, 0xFFB5CAD0, 0x00011BAC, 0x0002DC0C, 0x0002E420, 0x00011B6C
+        .word   0x00011F0C, 0x00011C28, 0x0002B948, 0x009801CC, 0xFF811000, 0xFF812018
+        .word   0xFF810FF4, 0x00001B70, 0xFF81100C, 0xFF81138C, 0xFF811038, 0xFF811060
+        .word   0x00001B68, 0xFF811078, 0xE92D4010, 0xE59F4038, 0xE3A03046, 0xE58430F0
+        .word   0xEB001CD8, 0xE3A000C8, 0xEBC660E5, 0xEB0026F1, 0xE59F0020, 0xEBC731A7
+        .word   0xE59F301C, 0xE5830000, 0xEB00004E, 0xE3A03044, 0xE58430F0, 0xE8BD4010
+        .word   0xEA001CD4, 0xC0220000, 0x00015180, 0x009C856C, 0xE52DE004, 0xE59F3020
+        .word   0xE59F1020, 0xE3A02000, 0xEA000000, 0xE4832004, 0xE1530001, 0x3AFFFFFC
+        .word   0xE3A00002, 0xEBFFFED2, 0xEAFFFFFE, 0x009B3C40, 0x009CAE40
 
-        /* out of the cache and into memory, by place and by address */
-        mov     r3, #4
-        mov     r1, #0
-3:      mov     r2, #0
-4:      orr     ip, r2, r1
-        mcr     p15, 0, ip, c7, c14, 2
-        add     r2, r2, #0x20
-        cmp     r2, #0x400
-        bne     4b
-        subs    r3, r3, #1
-        add     r1, r1, #0x40000000
-        bne     3b
-        ldr     r1, =_resident
-        ldr     r2, =_resident_end
-5:      mcr     p15, 0, r1, c7, c14, 1
-        add     r1, r1, #0x20
-        cmp     r1, r2
-        blo     5b
-        mov     r3, #0
-        mcr     p15, 0, r3, c7, c5, 0   @ forget old instructions
-        mcr     p15, 0, r3, c7, c6, 0   @ and old data
-        mcr     p15, 0, r3, c7, c10, 4  @ wait for memory to catch up
-        ldr     pc, =resident
-        .ltorg
+        /* 0x00980750: makes a task, below everything of Canon's, 8 KB of stack */
+        .section .ml_task, "ax"
+        .word   0xE92D4001, 0xE3A03000, 0xE58D3000, 0xE3A0101F, 0xE3A02A02, 0xE59F3008
+        .word   0xE59F0008, 0xEBC660F3, 0xE8BD8008, begin, name
 
+        /* the end of the file: moves the above from there to 0x00980000 */
+        .section .ml_move, "ax"
+        .word   0xE1A0000F, 0xE59F3004, 0xE0630000, 0xE12FFF1E, 0x40835008, 0xE52DE004
+        .word   0xEBFFFFF8, 0xE59F1078, 0xE59FC078, 0xE061C00C, 0xE1A0C14C, 0xE0811000
+        .word   0xE59F206C, 0xE3A03000, 0xEA000002, 0xE491E004, 0xE5A2E004, 0xE2833001
+        .word   0xE153000C, 0x1AFFFFFA, 0xE3A03004, 0xE3A01000, 0xE3A02000, 0xE182C001
+        .word   0xEE07CF5E, 0xE2822020, 0xE3520B01, 0x1AFFFFFA, 0xE2533001, 0xE2811101
+        .word   0x1AFFFFF6, 0xE3A03000, 0xEE073F15, 0xE3A03000, 0xEE073F16, 0xEE073F9A
+        .word   0xE3A03726, 0xE1A0E00F, 0xE12FFF13, 0x40801000, 0x40835000, 0x0097FFFC
+        .word   0xE1A00000, 0xE1A00000, 0xE1A00000, 0xE1A00000, 0xE1A00000, 0xE1A00000
+
+/* ---- from here on, Filmback's own ---- */
         .section .text.start, "ax"
-        .global resident
-resident:
+name:   .asciz  "FilmStart"
+        .balign 4
+
+/* Canon's system may start a task with its stack at an odd word. The
+ * compiler counts on an even one. */
+begin:  stmfd   sp!, {r4, lr}
         ldr     r3, =_bss
         ldr     r1, =_bss_end
         mov     r2, #0
 1:      cmp     r3, r1
         strlo   r2, [r3], #4
         blo     1b
-        mov     r0, #2
-
-/* ---- from here on: FF810054 ---- */
-start_canon:
-        teq     r0, #2
-        mov     r1, #0x78
-        mcr     p15, 0, r1, c1, c0, 0
-        mov     r1, #0
-        mcr     p15, 0, r1, c7, c10, 4
-        mcr     p15, 0, r1, c7, c7, 0
-        ldr     r0, =0x40000006
-        mcr     p15, 0, r0, c9, c1, 0
-        mrc     p15, 0, r0, c1, c0, 0
-        orr     r0, r0, #0x10000
-        mcr     p15, 0, r0, c1, c0, 0
-        mrs     r1, cpsr
-        bic     r1, r1, #0x3F
-        orr     r1, r1, #0xD3
-        msr     cpsr_fc, r1
-        ldr     r2, =0xC0200000         @ no interrupts yet
-        mvn     r1, #0
-        str     r1, [r2, #0x10C]
-        str     r1, [r2, #0x0C]
-        str     r1, [r2, #0x1C]
-        str     r1, [r2, #0x2C]
-        str     r1, [r2, #0x3C]
-        str     r1, [r2, #0x4C]
-        str     r1, [r2, #0x5C]
-        str     r1, [r2, #0x6C]
-        str     r1, [r2, #0x7C]
-        str     r1, [r2, #0x8C]
-        str     r1, [r2, #0x9C]
-        str     r1, [r2, #0xAC]
-        str     r1, [r2, #0xBC]
-        str     r1, [r2, #0xCC]
-        str     r1, [r2, #0xDC]
-        str     r1, [r2, #0xEC]
-        str     r1, [r2, #0xFC]
-        ldr     r1, =0xC0220000
-        mov     r2, #0x46
-        str     r2, [r1, #0x94]
-        mov     r1, #0xC0000000
-        ldr     r2, =0xD9C50000
-        str     r2, [r1, #0x10]
-        ldr     sp, =0x40000FFC
-        mov     fp, #0
-        ldr     pc, =1f
-
-1:      mov     r4, r0
-        ldr     r3, =0xC0220094
-        mov     r2, #0x44
-        str     r2, [r3]
-
-        /* So far this was only setting up the processor, as Canon's start-up
-         * does it on any version. From here on it relies on addresses in
-         * firmware 1.1.1. With any other, start Canon's from the top and leave
-         * it alone. Not looked at earlier, because this is where Canon first
-         * reads the upper part of its ROM. */
-        bl      rom_is_111
-        cmp     r0, #0
-        ldreq   pc, =0xFF810000
-
-        ldr     r3, =0x0002EF50         @ Canon's variables, from the ROM
-        sub     r2, r3, #0x1900
-        mov     r3, r2, lsr #2
-        ldr     r0, =0xFFB5CAD0
-        mov     r1, #0x1900
-        mov     r2, r3
-        ROM     0xFF810318
-        ldr     r3, =0xC0220094
-        mov     r2, #0x46
-        str     r2, [r3]
-        mov     r0, r4
-
-        ROM     0xFF810E84
-        mov     r0, #1
-        mov     r1, #2
-        ROM     0xFFB45FCC              @ cacheLibInit
-        ROM     0xFFB35004
-        ROM     0xFF810764
-        ROM     0xFF810A64
-
-        sub     sp, sp, #8
-        ROM     0xFFB464CC
-        ROM     0xFFB56278
-        ldr     r3, =0x00011BAC
-        ldr     r0, =0x0002DC0C
-        ldr     r1, [r3]
-        ldr     r2, =0x0002E420
-        mov     r3, #0x100
-        ROM     0xFFB51D30
-        ldr     r3, =0x00011B6C
-        ldr     r0, =0x00011F0C
-        ldr     r1, [r3]
-        ROM     0xFFB51D30
-        ldr     r3, =0x00011C28
-        ldr     r0, =0x0002B948
-        ldr     r1, [r3]
-        ROM     0xFFB51D30
-        ROM     0xFFB5ADF8
-        ROM     0xFF8108C0
-        mov     r3, r0
-        mov     r2, #0xC00
-        str     r2, [sp]
-        mov     r2, #0
-        str     r2, [sp, #4]
-        ldr     r0, =root
-        mov     r1, #0x4000
-        ldr     r2, =0x0002EF50
-        ROM     0xFFB534B8              @ kernelInit: does not come back
-2:      b       2b
-        .ltorg
-
-/* Canon's first task. */
-root:   stmfd   sp!, {r4, r5, r6, r7, r11, lr}
-        mov     r6, r0
-        mov     r7, r1
-        ROM     0xFF810F14
-        mov     r0, r6
-        mov     r1, r7
-        ROM     0xFFB4B664
-        mov     r0, r6
-        mov     r1, r7
-        ROM     0xFFB4C0DC
-        ROM     0xFF810B60              @ MMU_Config
-        ROM     0xFF810A38
-        ROM     0xFF810F58
-        ROM     0xFF810F3C
-        ROM     0xFF810F84
-        ROM     0xFFB33DFC
-
-        sub     sp, sp, #44
-        ldr     r3, =0x386D4380
-        ldr     r5, =0xC0220094
-        ldr     r0, =0xFF811000
-        str     r3, [sp, #4]
-        ROM     0xFFB48728
-        ROM     0xFFB2B114
-        ROM     0xFFB10D68
-        mov     r0, r5
-        ROM     0xFFB291AC
-        ldr     r1, =_resident          @ the one change: Canon says 0xA00000
-        mov     r0, #0x280000
-        ROM     0xFFB2F5CC              @ the memory pool: from, to
-        ROM     0xFFB18668
-        ldr     r0, [sp, #4]
-        ROM     0xFFB2D814
-        ROM     0xFFB189A4
-        ROM     0xFFB1FA38
-        ROM     0xFFB12828
-        mov     r0, #0xF8000000
-        ROM     0xFFB2A3E0
-        ROM     0xFFB14C44
-        mov     r0, #50
-        ROM     0xFFB1FDAC
-        ldr     r2, =0x1B40
-        mov     r1, #8
-        mov     r0, #16
-        ROM     0xFFB136CC
-        ROM     0xFFB1DC44
-        mov     r0, #0
-        ROM     0xFFB1C004
-        ROM     0xFFB14F6C
-        mov     r0, #3
-        ROM     0xFFB29918
-        ROM     0xFFB2979C
-        add     r4, sp, #8
-        add     r0, sp, #4
-        mov     r1, r4
-        ROM     0xFFB2DA7C
-        mov     r0, r4
-        ROM     0xFFB110BC
-        ROM     0xFFB2CB40
-        mov     r0, #1
-        ROM     0xFFB2DBFC
-        ROM     0xFFB2DC58
-        mov     r0, r5
-        ROM     0xFFB291E8
-        mov     r2, #0x180000
-        mov     r3, #0x80000
-        mov     r1, #0x1F
-        mov     r0, #2
-        ROM     0xFFB20534
-        mov     r1, #7
-        mvn     r0, #0
-        ROM     0xFFB20A5C
-        mov     r0, r5
-        ROM     0xFFB291AC
-        ldr     r0, =0xFF812018
-        mov     r1, #0
-        ROM     0xFFB2DAF4
-        ldr     r3, =0xFF810FF4
-        ldr     r4, [r3]
-        mov     r1, #10
-        mov     r0, r4
-        ROM     0xFFB16D84
-        ldr     r3, =0x00001B70
-        ands    r5, r0, #1
-        str     r0, [r3]
-        beq     1f
-        mov     r3, r0
-        mov     r1, #6
-        mov     r0, #0
-        ldr     r2, =0xFF81100C
-        ROM     0xFFB20698
-        b       9f
-1:      ldr     r3, =0xFF81138C         @ Canon's own start-up task
-        mov     r0, r4
-        mov     r1, #0x17
-        mov     r2, #0x1800
-        str     r5, [sp]
-        ROM     0xFFB18B40
-        bl      add_our_task
-        mov     r3, r0
-        ands    r0, r3, #1
-        beq     2f
-        mov     r0, r5
-        mov     r1, #6
-        ldr     r2, =0xFF811038
-        ROM     0xFFB20698
-        b       9f
-2:      mov     r1, #6
-        ldr     r2, =0xFF811060
-        ldr     r3, =0x00001B68
-        ROM     0xFFB20698
-        ROM     0xFF8B7DB0
-        ROM     0xFFB207B8
-        ROM     0xFFB2AD78
-        ldr     r0, =0xFF811078
-        ROM     0xFFB22394
-9:      add     sp, sp, #44
-        ldmfd   sp!, {r4, r5, r6, r7, r11, pc}
-        .ltorg
-
-/* ---- and one of ours, below everything of Canon's ---- */
-add_our_task:
-        stmfd   sp!, {r3, lr}
-        mov     r3, #0
-        str     r3, [sp]
-        mov     r1, #0x1F
-        mov     r2, #0x2000
-        ldr     r3, =begin
-        ldr     r0, =name
-        ROM     0xFFB18B40
-        ldmfd   sp!, {r3, pc}
-        .ltorg
-name:   .asciz  "FilmbackStart"
-        .balign 4
-
-/* Canon's system may start a task with its stack at an odd word. The
- * compiler counts on an even one. */
-begin:  stmfd   sp!, {r4, lr}
         mov     r4, sp
         bic     sp, sp, #7
         bl      starter
         mov     sp, r4
         ldmfd   sp!, {r4, pc}
+        .ltorg

@@ -125,6 +125,7 @@ typedef struct vcam {
     int      menu_ms;                    /* how long its menu takes to open and to close */
     uint64_t half_until;                 /* the shutter button is half down: MENU does nothing */
     int      menu_hangs;                 /* the camera hangs when its menu opens and nobody has pressed a button yet */
+    int      no_sizes;                   /* asking for a file's size says nothing */
     int      menu_sticks, stuck;         /* ... or the menu opens, and then no button does anything any more */
     uint64_t menu_at; int menu_to;       /* it is about to open or close    */
     uint64_t paint_at[3];                /* and draws itself bit by bit     */
@@ -165,7 +166,6 @@ typedef struct vcam {
     char     outdir[400];
     int      exits;                      /* Canon's own start-up was called */
     int      off_ms;                     /* from switching off to dark; 0: 1 s */
-    int      marks_cache, marks_calls;   /* how many of the marks of firmware 1.1.1 are there */
     uint32_t start_at;                   /* where AUTOEXEC.BIN is put, and run */
     int      least_stack;                /* bytes left to the program's tasks that have ended */
     int      leds;

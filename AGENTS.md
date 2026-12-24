@@ -27,16 +27,20 @@ cameras may get one of their own, so keep `engine/` free of anything about the
   They can hold the owner's name and serial number too.
 - **Never commit people's photos.** The ones in `docs/photos` are free to use,
   and `docs/photos/README.md` says why.
-- **No Magic Lantern code at run time.** Knowledge from it is welcome, with
+- **Only Magic Lantern's start-up code at run time,** the bytes in
+  `boot/start.S`. Adam agreed to that on 2026-12-24, after a real 5D didn't
+  start a rewrite of it. Nothing else of it. Knowledge from it is welcome, with
   credit. It is GPL, and so is this.
-- Don't change `boot/start.S`. If it seems to need a change, it probably
-  doesn't.
+- **Never change those bytes or move them.** `tests/boot.py` checks. The virtual
+  5D can't tell whether a real one would still start.
 
 ## How it should stay
 
 - Filmback opens over Canon's menu and never switches the screen itself.
 - Canon's menu is really open underneath. No button but PLAY may reach Canon
   from the press that opens Filmback to the one that closes it.
+- Trash has to be tapped three times during the start to leave Filmback out.
+  Once was too easy to do by accident.
 - The button and property hooks take a note and leave.
 - Nothing runs while photos are taken. Developing stops when the screen closes.
 - Assembly has a C version beside it that gives the same bits.

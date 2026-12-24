@@ -1,7 +1,7 @@
 # The first-run list
 
-For whoever puts this version in a real 5D first. It goes from the harmless to
-the interesting. Stop at anything that looks wrong, and see
+Filmback has started, loaded a film and developed frames in one real 5D so far.
+This list goes from the harmless to the interesting. Stop at anything that looks wrong, and see
 [Troubleshooting](troubleshooting.md).
 
 Use a card with nothing on it that you need, and a full battery.
@@ -47,7 +47,7 @@ Use a card with nothing on it that you need, and a full battery.
 - [ ] Leave the camera alone until it falls asleep, then wake it with a
       half-press. Trash still opens Filmback.
 - [ ] Open the card door while Filmback is open. Close it. The camera recovers.
-- [ ] Tap trash a few times right after switching on: Filmback stays away until
+- [ ] Tap trash three times right after switching on: Filmback stays away until
       the next time.
 - [ ] Switch off while a roll develops. Switch on: *Develop* goes on.
 - [ ] Set *Auto power off* back to *1 min.* and *Stay awake to develop* to *On*,

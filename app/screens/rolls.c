@@ -76,7 +76,7 @@ static void do_it(void)
     if (!roll_get(chosen, &r)) { chosen = 0; return; }
     n = actions(&r, what);
     switch (act < n ? what[act] : BACK) {
-    case DEVELOP: chosen = 0; lab_do(LAB_DEVELOP); ui_go(&darkroom); break;
+    case DEVELOP: chosen = 0; darkroom_go(); break;
     case LOOK:    prints_of = r.number; ui_go(&prints); break;
     case DELETE:
         if (!sure) { sure = 1; return; }

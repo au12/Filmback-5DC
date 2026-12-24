@@ -154,7 +154,7 @@ int main(int argc, char **argv)
     const char *boot = NULL, *prof = NULL, *plines = NULL, *logfile = "FILMBACK/LOG.TXT";
     char line[1024], def[512]; int i, quiet = 0;
     const char *card = NULL, *btrace = NULL; int trace = 0, kind = 0, gentle_cache = 0, kbs = 0, us = 0, autooff = 0, review = 0, first = 0;
-    int partial = 0, seed = 0, odd = 0, back = 0, cache = 8, calls = 16, menu = -1, hangs = 0, sticks = 0, late = -1; uint32_t at = 0x00800000u;
+    int partial = 0, seed = 0, odd = 0, back = 0, menu = -1, hangs = 0, sticks = 0, late = -1, nosize = 0; uint32_t at = 0x00800000u;
 
     for (i = 1; i < argc; i++) {
         const char *a = argv[i]; const char *n = i + 1 < argc ? argv[i + 1] : "";
@@ -176,9 +176,6 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--kind")) kind = 1;
         else if (!strcmp(a, "--coherent")) gentle_cache = 1;
         else if (!strcmp(a, "--cut-partial")) partial = 1;
-        else if (!strcmp(a, "--other-firmware")) cache = calls = 0;
-        else if (!strcmp(a, "--marks-cache")) cache = atoi(n), i++;
-        else if (!strcmp(a, "--marks-calls")) calls = atoi(n), i++;
         else if (!strcmp(a, "--start-at")) at = (uint32_t)strtoul(n, NULL, 16), i++;
         else if (!strcmp(a, "--odd")) odd = back = 1;
         else if (!strcmp(a, "--go-back")) back = atoi(n), i++;
@@ -186,6 +183,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--photo-ms")) late = atoi(n), i++;
         else if (!strcmp(a, "--menu-hangs")) hangs = 1;
         else if (!strcmp(a, "--menu-sticks")) sticks = 1;
+        else if (!strcmp(a, "--no-sizes")) nosize = 1;
         else if (!strcmp(a, "--trace")) trace = 1;
         else if (!strcmp(a, "--quiet")) quiet = 1;
         else { fprintf(stderr, "vcam: unknown option %s\n", a); return 2; }
@@ -194,7 +192,7 @@ int main(int argc, char **argv)
     if (vc_init(&v, &t)) return 2;
     snprintf(v.card, sizeof v.card, "%s", card);
     v.log = quiet ? NULL : stdout; v.trace = trace; v.cut_partial = partial; v.odd = odd; v.go_back = back;
-    v.marks_cache = cache; v.marks_calls = calls; v.start_at = at;
+    v.start_at = at;
     if (kind) { v.short_reads = v.zero_reads = v.lazy_write = 0; }
     if (kind || gentle_cache) v.dma_invalidates = v.dma_cleans = 1;
     if (kbs) v.card_kbs = kbs;
@@ -203,7 +201,7 @@ int main(int argc, char **argv)
     v.auto_off_s = autooff; v.review_s = review;
     if (menu >= 0) v.menu_ms = menu;
     if (late >= 0) v.photo_ms = late;
-    v.menu_hangs = hangs; v.menu_sticks = sticks;
+    v.menu_hangs = hangs; v.menu_sticks = sticks; v.no_sizes = nosize;
     if (first) { v.file_number = first - 1; vc_prop_set(&v, 0x02010002u, (uint32_t)first - 1); }
     if (!boot) { snprintf(def, sizeof def, "%s/AUTOEXEC.BIN", card); boot = def; }
     if (vc_load_boot(&v, boot)) { fprintf(stderr, "vcam: cannot read %s\n", boot); return 2; }

@@ -9,52 +9,37 @@
  *     version; without one, plain Canon.
  *   - a start that didn't finish: the next one is plain Canon. The one
  *     after that uses the previous version, if there is one.
- *   - the trash button, pressed while the camera starts: plain Canon.
- *   - a camera with other firmware than 1.1.1: plain Canon, before anything
- *     of Canon's has been called.
+ *   - the trash button, tapped three times while the camera starts: plain
+ *     Canon. Once is what somebody does who wants Filmback and is quick.
  *
  * GPL-2.0-or-later. Part of Filmback.
  */
 #include "starter.h"
 
-/* -------------------------------------------------- is this 1.1.1?
- * Two signs, from two sources, each made of places that are somewhere else in
- * any other version. Either is enough, and a slip or two in the notes doesn't
- * matter: a camera that isn't recognized would never start Filmback. Runs
- * during start-up, before Canon's system does. */
-
-typedef struct { uint32_t at, is; } mark;
-
-/* Instructions in the system's cache routines, from Magic Lantern's notes. */
-static const mark marks_cache[8] = {
-    {0xFFB40350, 0xEE070F3A}, {0xFFB40368, 0xEE070F5A}, {0xFFB4038C, 0xEE070F16}, {0xFFB40394, 0xEE070F36},
-    {0xFFB403A0, 0xEE070F15}, {0xFFB403AC, 0xEE070F35}, {0xFFB403D8, 0xEE070F5E}, {0xFFB403FC, 0xEE070F3E}
-};
-/* Calls from Canon's start-up into the system, from Magic Lantern's build of
- * 2012, which has a copy of that code. A call holds the distance to what it
- * calls, so these also say that nothing in between has moved. */
-static const mark marks_calls[16] = {
-    {0xFF8110A8, 0xEB0CDD9E}, {0xFF8110AC, 0xEB0C6818}, {0xFF8110B0, 0xEB0BFF2C}, {0xFF8110C4, 0xEB0C7940},
-    {0xFF8110C8, 0xEB0C1D66}, {0xFF8110D0, 0xEB0C71CF}, {0xFF8110E8, 0xEB0C0ED5}, {0xFF811100, 0xEB0C0971},
-    {0xFF811110, 0xEB0C0F95}, {0xFF811134, 0xEB0BFFE0}, {0xFF811160, 0xEB0C3CF3}, {0xFF811180, 0xEB0C725B},
-    {0xFF811194, 0xEB0C16FA}, {0xFF8111D4, 0xEB0C1E59}, {0xFF811208, 0xEB029AE8}, {0xFF811218, 0xEB0C445D}
-};
-
-static int right(const mark *m, int n)
-{
-    int i, k = 0;
-    for (i = 0; i < n; i++) k += MEM(m[i].at) == m[i].is;
-    return k;
-}
-
-int rom_is_111(void) { return right(marks_cache, 8) >= 6 || right(marks_calls, 16) >= 12; }
+#define COUNT(a) ((int)(sizeof(a) / sizeof *(a)))
 
 /* ---------------------------------------------------------------------- */
 
 fb_starter us __attribute__((section(".interface"))) = { .magic = STARTER_MAGIC, .version = STARTER_VERSION };
 
-static volatile int trash;              /* pressed since the camera started */
+static volatile int trash;              /* taps since the camera started  */
 static volatile int going_off;          /* switched off, or falling asleep  */
+
+/* What happened, for START.TXT: a word, and a number in hex. */
+static char said[1200];
+static uint32_t said_n;
+static volatile uint32_t early[12];     /* the first events: type and number */
+static volatile uint32_t early_n;
+
+static void say(const char *what, uint32_t x)
+{
+    int i;
+    if (said_n > sizeof said - 60) return;
+    while (*what) said[said_n++] = *what++;
+    said[said_n++] = ' ';
+    for (i = 28; i >= 0; i -= 4) said[said_n++] = "0123456789ABCDEF"[x >> i & 15];
+    said[said_n++] = '\n';
+}
 
 /* ------------------------------------------------- Canon's button task */
 
@@ -69,10 +54,11 @@ static void gui_task(void)
         msg_queue_receive((struct msg_queue *)MEM(GUI_QUEUE), &e, 0);
         take_semaphore((struct semaphore *)MEM(GUI_SEM), 0);
         if (!e) goto next;
+        if (early_n < COUNT(early)) early[early_n++] = e->type << 16 | (e->param & 0xFFFF);
 
         if (e->type == 0) {
             us.presses++;
-            if (e->param == B_TRASH) trash = 1;
+            if (e->param == B_TRASH) trash++;
             if (us.button && us.button(e)) goto next;
         }
         switch (e->type) {
@@ -113,18 +99,48 @@ static int gui_switch(int a, int b, int c, int d)
     return bindGUISwitchCBR(a, b, c, d);
 }
 
-static void hook_buttons(void)
+/* How far it got. With WATCH, a task of its own shows that with the blue
+ * light all the time, and so also when something hangs. */
+static volatile int step;
+
+#ifdef WATCH
+static void watch(void) __attribute__((used));
+TASK(watch)
+static void watch(void)
+{
+    int k, i, n;
+    for (k = 0; k < 14; k++) {
+        n = step;
+        for (i = 0; i < n; i++) { LED_BLUE = LED_ON; msleep(250); LED_BLUE = LED_OFF; msleep(350); }
+        msleep(2000);
+    }
+    for (;;) msleep(60000);
+}
+#endif
+
+/* 0: Canon's button task never came to rest. */
+static int hook_buttons(void)
 {
     static const char name[] = "GuiMainTask";
-    uint32_t task;
-    while ((task = QueryTaskByName(name)) == 25) msleep(100);
+    uint32_t task; int i;
+    for (i = 0; (task = QueryTaskByName(name)) == 25; i++) { if (i == 100) return 0; msleep(100); }
+    say("button task", task);
+    step = 2;
     /* only while it is idle: nothing waiting, nobody inside */
-    while (MEM(MEM(GUI_SEM) + 8) != 1 || MEM(MEM(GUI_QUEUE) + 0x18) != 0) msleep(100);
+    for (i = 0; MEM(MEM(GUI_SEM) + 8) != 1 || MEM(MEM(GUI_QUEUE) + 0x18) != 0; i++) {
+        if (i == 100) {
+            say("semaphore", MEM(GUI_SEM)); say(" count", MEM(MEM(GUI_SEM) + 8));
+            say("queue", MEM(GUI_QUEUE)); say(" waiting", MEM(MEM(GUI_QUEUE) + 0x18));
+            return 0;
+        }
+        msleep(100);
+    }
     take_semaphore((struct semaphore *)MEM(GUI_SEM), 0);
     DeleteTask(task);
     task_create(name, 0x17, STACK, gui_task_begins, 0);
     MEM(GUI_CBR) = (uint32_t)gui_switch;
     give_semaphore((struct semaphore *)MEM(GUI_SEM));
+    return 1;
 }
 
 /* ------------------------------------------------------------ the card */
@@ -152,6 +168,19 @@ static int read_at(int h, uint32_t off, uint32_t n)
 
 /* A file's size; 0 if there is none. What the function returns has not been
  * seen written down anywhere, so only the size it fills in counts. */
+static uint32_t size_of(const char *path);
+
+/* Asked in two ways, in case one of them isn't what we take it for. */
+static int is_there(const char *path)
+{
+    int h;
+    if (size_of(path)) return 1;
+    h = FIO_OpenFile(path, 0);
+    if (h == -1) return 0;
+    FIO_CloseFile(h);
+    return 1;
+}
+
 static uint32_t size_of(const char *path)
 {
     uint32_t n = ~0u;
@@ -173,9 +202,15 @@ static uint32_t crc(uint32_t c, const uint8_t *p, uint32_t n)
 static uint32_t load(const char *path, fb_main *head)
 {
     uint32_t size = size_of(path), off, n, c = 0, i; int h; uint8_t *to = (uint8_t *)MAIN_AT;
-    if (size <= sizeof *head || size > MAIN_END - MAIN_AT) return 0;
+    say("load, size", size);
     h = FIO_OpenFile(path, 0);
+    say(" handle", (uint32_t)h);
     if (h == -1) return 0;
+    if (!size) {                        /* then the file has to say it itself */
+        if (read_at(h, 0, sizeof *head)) size = ((fb_main *)bounce)->size;
+        say(" size in the file", size);
+    }
+    if (size <= sizeof *head || size > MAIN_END - MAIN_AT) { FIO_CloseFile(h); return 0; }
     for (off = 0; off < size; off += n) {
         n = size - off < PIECE ? size - off : PIECE;
         if (!read_at(h, off, n)) break;
@@ -189,6 +224,7 @@ static uint32_t load(const char *path, fb_main *head)
         } else c = crc(c, to + off, n);
     }
     FIO_CloseFile(h);
+    say(" read", off); say(" sum", c); say(" should be", head->check);
     return off == size && c == head->check && c ? c : 0;
 }
 
@@ -250,13 +286,15 @@ static void really_off(void) { msleep(4000); going_off = 0; }
 
 /* --------------------------------------------------------- our one task */
 
-static void start_main(int hooked_at)
+static int start_main(int hooked_at)
 {
     fb_guard g; fb_main m; uint32_t c, was, a; int i;
 
     /* the card can take a moment */
-    for (i = 0; i < 50 && !size_of(MAIN_FILE) && !size_of(PREVIOUS_FILE); i++) msleep(100);
-    if (i == 50) return;
+    for (i = 0; i < 50 && !is_there(MAIN_FILE) && !is_there(PREVIOUS_FILE); i++) msleep(100);
+    say("looked for the file, times", (uint32_t)i);
+    step = 6;
+    if (i == 50) return NO_FILE;
 
     guard_read(&g);
     if (g.starting) {
@@ -266,7 +304,7 @@ static void start_main(int hooked_at)
         if (was == peek(MAIN_FILE) || was == peek(PREVIOUS_FILE)) {
             g.failed = was;
             guard_write(&g);
-            return;
+            return LAST_FAILED;
         }
         g.failed = 0;
     }
@@ -281,41 +319,81 @@ static void start_main(int hooked_at)
             us.how = START_AFTER_FAIL;
         }
     }
-    if (!c) return;
+    if (!c) return BAD_FILE;
 
     /* give a hand on the trash button time to be seen */
     while ((int)tickGet() - hooked_at < 60) msleep(20);
     if (going_off) really_off();
-    if (trash) return;
+    if (trash >= 3) return TRASH_HELD;
 
+    step = 7;
     g.starting = c;
-    if (!guard_write(&g)) return;       /* no way to tell if it fails: don't */
+    if (!guard_write(&g)) return NO_NOTE;       /* no way to tell if it fails: don't */
     for (a = m.bss; a < m.bss_end; a += 4) *(uint32_t *)a = 0;
     code_ready(MAIN_AT, MAIN_AT + m.size);
     us.main_check = c;
+    step = 8;
     m.entry(&us);
+    step = 9;
 
     for (i = 0, was = us.pulse; i < 200 && !us.well && !going_off; i++) {
         msleep(50);
         if (us.pulse != was) { was = us.pulse; i = 0; }
     }
-    if (!us.well && !going_off) return; /* the next start will know */
+    if (!us.well && !going_off) return NOT_WELL;        /* the next start will know */
     g.starting = 0;
     if (us.well && g.failed == c) g.failed = 0;
     guard_write(&g);
+    step = 0;
+    return 0;
+}
+
+/* Why nothing happens: in a file, and with the blue light. */
+static void tell(int why)
+{
+    int h, i, k;
+    say("gave up, reason", (uint32_t)why);
+    step = 0;
+    say("how", us.how); say("button presses", us.presses);
+    for (i = 0; i < (int)early_n; i++) say("event", early[i]);
+    if (bounce && !going_off) {
+        for (i = 0; i < (int)said_n; i++) bounce[i] = (uint8_t)said[i];
+        h = FIO_CreateFile(TRACE_FILE);
+        if (h != -1) { FIO_WriteFile(h, bounce, said_n); FIO_CloseFile(h); }
+    }
+    for (k = 0; k < 3; k++) {
+        msleep(1500);
+        for (i = 0; i < why && !going_off; i++) { LED_BLUE = LED_ON; msleep(250); LED_BLUE = LED_OFF; msleep(350); }
+    }
 }
 
 void starter(void)
 {
-    void *lent; int hooked_at; uint32_t a;
+    void *lent; int hooked_at, why, hooked; uint32_t a;
+    LED_BLUE = LED_ON;
+    step = 1;
     msleep(200);
-    hook_buttons();
+    hooked = hook_buttons();
+    LED_BLUE = LED_OFF;
+    step = 3;
+#ifdef WATCH
+    task_create("FilmWatch", 0x1E, STACK, watch_begins, 0);
+#endif
+    /* Canon may not have the card's side of things running yet, and a call
+     * into it could then wait for ever. Magic Lantern's build lets some time
+     * pass here as well. */
+    msleep(500);
+    step = 4;
     hooked_at = (int)tickGet();
     lent = AllocateMemory(PIECE + 64);
-    if (!lent) return;
+    say("starter", STARTER_VERSION); say("memory at", (uint32_t)lent);
+    if (!lent) { tell(NO_MEMORY); return; }
     a = ((uint32_t)lent + 31) & ~31u;
     flush(a, a + PIECE);                /* whoever had it before may have left things in the cache */
     bounce = (uint8_t *)(a | UNCACHED);
-    start_main(hooked_at);
+    step = 5;
+    why = hooked ? start_main(hooked_at) : NO_BUTTONS;
+    if (why) tell(why);
+    else if (is_there(TRACE_FILE)) FIO_RemoveFile(TRACE_FILE);      /* that is over */
     FreeMemory(lent);
 }

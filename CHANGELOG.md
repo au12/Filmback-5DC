@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.2.1 — 2026-12-24
+
+**The first version that runs on a real 5D.** Earlier ones never started there: the camera worked as always, but trash did nothing. If you have one on your card, please update both `.BIN` files, or run the new `prepare-card.sh`.
+
+### Fixed
+- **Filmback starts.** Its own start-up code did the same as Magic Lantern's in the virtual 5D, but a real one didn't start it. Now it is Magic Lantern's code from 2012, byte for byte. No menus and no features of Magic Lantern's are in it.
+- **One press on trash right after switching on no longer keeps Filmback out.** It takes three now. That was meant as a way out, and it caught whoever was quick.
+- **`prepare-card.sh` says what is still missing.** It ended with "Done", but a 5D ignores the card until its start-up switch has been turned on once. The script says so now, with a link to the step.
+
+### Added
+- **A reminder before a long job.** From Canon, a 5D switches itself off after a minute, and a frame takes 18.5 seconds. So Filmback says how long it will take and where to change that, unless this camera has already stayed on for as many frames.
+- **If Filmback can't start, it says why:** in `FILMBACK/START.TXT`, and with groups of blinks of the blue light.
+
+### Changed
+- **Filmback doesn't check for firmware 1.1.1 any more,** because the code that starts reliably doesn't. With other firmware the camera probably stays dark until you take the card out. Please look in Canon's menu before you install.
+- **The step with the start-up switch is easier to get right.** There is a second place to get Magic Lantern's installer, a way to check that it is the right file, the commands for a Mac, and what each light means.
+- **The log is saved after every frame,** so it is complete even if the camera falls asleep.
+
+### Known from the first real camera
+- Three frames, 18.5 seconds each. The prints are the same as the computer's, dot for dot.
+- Not tried on a real 5D yet: a whole roll without a break, *Stay awake to develop*, and the start picture at switch-on.
+
 ## v0.2.0 — 2026-12-23
 
 Filmback opens with a picture of its own now: the frame of film from its icon, on the camera's real screen. And it has developed its first raws from a real 5D, just as it should.

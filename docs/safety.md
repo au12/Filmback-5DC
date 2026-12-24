@@ -42,7 +42,9 @@ all if Magic Lantern or Soup Engine already starts.
 
 Filmback has no installer of its own, on purpose. It would be new code in the
 one place where a mistake can't be undone. Magic Lantern's has been used on
-this camera for fourteen years.
+this camera for fourteen years. It looks for the right code in the camera first,
+and if that isn't there, or if it reads the switch wrongly, it stops before it
+writes.
 
 ## What happens if ...
 
@@ -54,11 +56,11 @@ this camera for fourteen years.
 | `FILMBACK.BIN` is damaged | it is checked before it runs. The previous version starts, or a plain 5D |
 | Filmback crashes while starting | take the battery out. The next start is a plain 5D by itself; the one after that uses the previous version, if there is one |
 | a new version doesn't start | the same: the third time you switch on, the old one is back |
-| it misbehaves later on | battery out. Tap the trash button while it starts to leave it out once, or use another card |
+| it misbehaves later on | battery out. Tap the trash button three times while it starts to leave it out once, or use another card |
 | the camera doesn't take the start picture well, if you asked for it at every start | battery out. The next start is a plain 5D. After that the picture waits until you open Filmback |
 | its screens hang | after six seconds the buttons are Canon's again |
 | something writes over Filmback in memory | it notices before it opens or develops, and gives the buttons back to Canon until the next start |
-| the camera has other firmware than 1.1.1 | Filmback notices before it calls any of it, and starts Canon's |
+| the camera has other firmware than 1.1.1 | it probably stays dark with that card. Take the card out, and the battery for ten seconds, and it starts. Nothing in the camera is changed |
 | the battery dies while a roll develops | that one frame is done again. The others are safe, and so are the raws |
 | the battery dies while it saves its own state | there are two copies, written in turn |
 | the card is full | developing stops and says so. No half print is left |
@@ -73,13 +75,13 @@ looks worse than it is.
 ## How the start works
 
 1. Canon's start-up code finds the switch on and the card marked. It loads
-   `AUTOEXEC.BIN`, the *starter*, 8 KB.
+   `AUTOEXEC.BIN`, the *starter*.
 2. The starter starts Canon's firmware the way Canon does, with half a megabyte
-   of memory set aside. The instructions for this are those that Magic
-   Lantern's build has used all these years; a test compares every step of the
-   two.
-3. Before the first call into the firmware it checks for version 1.1.1. If it
-   is another one, it jumps to Canon's normal start.
+   of memory set aside. The code for this is Magic Lantern's, from its build of
+   2012, byte for byte. It has started 5Ds all these years. A test makes sure
+   that not one byte of it changes.
+3. That code is made for firmware 1.1.1 and doesn't check for it, so please do
+   before you install.
 4. When the camera is up, it reads `FILMBACK.BIN` and checks it. It writes down
    on the card that a start has begun (`START.DAT`), starts the program, and
    removes the note once the program reports that all is well.

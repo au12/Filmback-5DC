@@ -15,7 +15,7 @@ static const char *const pages[][2] = {
     { "Your files", "Raws are never changed. The prints are in DCIM, in a folder for each roll.\n"
       "Formatting the card in the camera removes Filmback as well: copy its files back, or keep a card for it." },
     { "Without Filmback", "Take the card out, or use one without Filmback, and the camera is a plain 5D.\n"
-      "Tap the trash button a few times while the camera starts to skip Filmback once." },
+      "Tap the trash button three times while the camera starts to skip Filmback once." },
     { "Buttons", "Trash: opens and closes Filmback.\nMENU: back; from the first screen, Canon" S_QUOTE "s menu.\n"
       "Either dial or the joystick: choose. SET: do it.\nPLAY: Canon" S_QUOTE "s playback." },
 };

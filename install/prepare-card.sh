@@ -68,6 +68,10 @@ Linux)
 *) die "this script is for a Mac or Linux" ;;
 esac
 
+# Filmback leaves its notes there once it has started
+ran=0
+{ [ -f "$CARD/FILMBACK/STATE1.DAT" ] || [ -f "$CARD/FILMBACK/STATE2.DAT" ]; } && ran=1
+
 echo "Card:   $CARD"
 echo "Device: $DEV"
 echo "Copying Filmback ..."
@@ -97,4 +101,18 @@ else
     fi
 fi
 [ "$(uname -s)" = Darwin ] && diskutil eject "$DEV" > /dev/null 2>&1
-echo "Done. Put the card in the camera and switch it on."
+echo
+echo "The card is ready."
+[ $ran = 1 ] && exit 0
+cat <<'END'
+
+The camera needs one thing too, once: its start-up switch turned on. Until
+then it ignores this card and is a plain 5D. The trash button does nothing.
+
+  If Magic Lantern, Soup Engine or Filmback has started on this camera, the
+  switch is on. Put the card in, switch on and press the trash button.
+
+  If not, do step 2 now:
+  https://github.com/au12/Filmback-5DC/blob/main/docs/install.md
+END
+exit 0

@@ -8,19 +8,42 @@ doesn't react at all, take the battery out for ten seconds as well.
 
 **The camera stays dark with the card in, and starts without it.** The card is
 marked, but there is no `AUTOEXEC.BIN` on it, or a damaged one. Run
-`prepare-card.sh` again, or format the card in the camera.
+`prepare-card.sh` again, or format the card in the camera. It also happens with
+other firmware than 1.1.1.
 
-**The camera starts, but trash does nothing.** One of these:
+**The camera starts, but trash does nothing.** Look into the folder `FILMBACK`
+on the card. Without a `STATE1.DAT` or `STATE2.DAT` in there, Filmback has never
+started from this card. Then it is most likely the first of these:
 
+- The start-up switch in the camera was never turned on. `prepare-card.sh` only
+  sees to the card. Do
+  [step 2](install.md#2-turn-the-cameras-start-up-switch-on-once), once. If you
+  did, and the blue light blinked, the switch is off now. Do it once more.
 - The start before this one didn't finish, and Filmback stays away once to be
   safe. Switch off and on again.
 - The card isn't marked. Formatting removes the mark. Prepare the card again.
-- The start-up switch in the camera is off. Do
-  [step 2](install.md#2-turn-the-cameras-start-up-switch-on-once) again.
-- The camera doesn't have firmware 1.1.1.
+- The `AUTOEXEC.BIN` on the card is from 0.2.0 or before. Those didn't start on
+  a real 5D. Run the `prepare-card.sh` of a newer version.
+- You tapped trash three times or more while the camera was starting. That
+  leaves Filmback out once. Switch off and on again.
 - `FILMBACK/FILMBACK.BIN` is missing or damaged. Copy it again.
 - Canon is showing something, a photo you just took for instance. While it
   does, all buttons are Canon's.
+
+**The blue light blinks in groups after switching on.** Filmback says why it
+didn't start: the number of blinks, three times over. It is in
+`FILMBACK/START.TXT` as well, after *reason*.
+
+| | |
+|---|---|
+| 2 | no memory |
+| 3 | `FILMBACK.BIN` isn't there |
+| 4 | `FILMBACK.BIN` is damaged. Copy it again |
+| 5 | the card can't be written: full, or it refuses |
+| 6 | the last start didn't finish. Switch off and on |
+| 7 | trash was tapped three times. Switch off and on |
+| 8 | the program didn't come up. The next start leaves it out |
+| 9 | the buttons couldn't be hooked. Switch off and on |
 
 **The blue light blinked when I ran the installer.** The switch was on already
 and is off now. Run it once more.

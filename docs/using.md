@@ -50,7 +50,9 @@ develop in a JPEG.
 waits. Prints appear one after the other under the safelight.
 
 - **Set Canon's *Auto power off* to *Off* first**, or the camera falls asleep
-  in the middle. Nothing is lost when it does: *Develop* goes on where it was.
+  in the middle. Filmback [reminds you](screenshots/before.png) before a job
+  that is longer than any this camera has stayed on for. Nothing is lost if it
+  falls asleep: *Develop* goes on where it was.
   See [staying awake](#staying-awake).
 - **Half-press the shutter button at any time to take a photo.** Developing
   waits in the middle of the frame and goes on when you open Filmback again.
@@ -132,6 +134,6 @@ button skips it.
 
 ## Leaving Filmback out
 
-- **Once:** tap the trash button a few times right after switching on.
+- **Once:** tap the trash button three times right after switching on.
 - **With another card:** any card without Filmback starts a plain 5D.
 - **For good:** [Getting rid of it](install.md#getting-rid-of-it).

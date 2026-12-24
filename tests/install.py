@@ -73,7 +73,7 @@ exit 0""",
 }
 
 
-def whole(system, kind="FAT32", photo=b"a photo", arg=None, fs="MS-DOS FAT32", place="External", media="Removable", busy="0", spoil=None, shell="sh"):
+def whole(system, kind="FAT32", photo=b"a photo", arg=None, ran=False, fs="MS-DOS FAT32", place="External", media="Removable", busy="0", spoil=None, shell="sh"):
     d = tempfile.mkdtemp()
     for n, body in STANDINS.items():
         os.makedirs(d + "/bin", exist_ok=True)
@@ -82,6 +82,9 @@ def whole(system, kind="FAT32", photo=b"a photo", arg=None, fs="MS-DOS FAT32", p
     volume = d + "/Volumes/EOS DIGITAL"
     os.makedirs(volume + "/DCIM/100EOS5D")
     open(volume + "/DCIM/100EOS5D/IMG_0001.CR2", "wb").write(photo)
+    if ran:
+        os.makedirs(volume + "/FILMBACK")
+        open(volume + "/FILMBACK/STATE2.DAT", "wb").write(b"notes")
     os.makedirs(d + "/dev")
     raw = d + ("/dev/rdisk4s1" if system == "Darwin" else "/dev/disk4s1")
     disk = sector(kind) + os.urandom(65536)
@@ -103,7 +106,8 @@ for system in ("Darwin", "Linux"):
     for kind in ("FAT32", "FAT16"):
         r, volume, before, after, log = whole(system, kind)
         what = f"{system}, {kind}"
-        check(r.returncode == 0 and "Done" in r.stdout, f"{what}: it says it is done", r.stdout + r.stderr)
+        check(r.returncode == 0 and "The card is ready" in r.stdout, f"{what}: it says it is done", r.stdout + r.stderr)
+        check("start-up switch" in r.stdout and "step 2" in r.stdout, f"{what}: and what the camera still needs", r.stdout)
         same = [n for n in range(len(before)) if before[n] != after[n]]
         check(len(before) == len(after) and 0 < len(same) <= 19 and max(same) < 100, f"{what}: at most 19 bytes of the disk are different", same)
         check(b"EOS_DEVELOP" in after[:100] and b"BOOTDISK" in after[:110], f"{what}: the card is marked")
@@ -113,6 +117,8 @@ for system in ("Darwin", "Linux"):
                 check(os.path.exists(volume + "/" + p) and open(volume + "/" + p, "rb").read() == open(os.path.join(root, f), "rb").read(), f"{what}: {p} is on the card")
         check(open(volume + "/DCIM/100EOS5D/IMG_0001.CR2", "rb").read() == b"a photo", f"{what}: the photos are still there")
         check(("diskutil eject" in log) == (system == "Darwin"), f"{what}: it is ejected", log)
+r = whole("Darwin", ran=True)[0]
+check(r.returncode == 0 and "The card is ready" in r.stdout and "switch" not in r.stdout, "a card that Filmback has started from: no word about the switch", r.stdout)
 for what, r in {
     "a disk inside the Mac": whole("Darwin", place="Internal", media="Fixed"),
     "a card that isn't FAT": whole("Darwin", fs="ExFAT", kind="other"),

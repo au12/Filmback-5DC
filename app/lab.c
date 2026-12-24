@@ -188,6 +188,15 @@ int lab_waiting(void)
     return n;
 }
 
+/* As it comes from Canon, a 5D switches itself off after a minute, and a frame
+ * takes 18 seconds. Once a camera has stayed on for so many frames, or is told
+ * to stay awake, there is nothing to say; until it falls asleep over them. */
+int lab_may_sleep(void)
+{
+    int n = lab_waiting() + new_photos;
+    return n >= 3 && (st.set.at_work || (!st.set.awake && n > st.set.stayed));
+}
+
 /* The oldest roll that waits. */
 static int next_roll(roll *r)
 {
@@ -245,7 +254,7 @@ static int one_roll(roll *r)
         lab.total_done++; lab.news++;
         note("%s roll %d: %d ms, card %d ms, %d KB, check %x", lab.name, r->number, (int)took, (int)files.waited,
              (int)(result.bytes >> 10), (int)result.check);
-        if (n == 1 || !(n & 3) || rc) log_save();
+        log_save();                     /* the camera may be off before the next one */
     }
     if (r->is != ROLL_DONE) {           /* nothing was left to do */
         r->is = ROLL_DONE;
@@ -270,11 +279,17 @@ static void develop(void)
     awake_at = now();
     if (!intact()) { lab.result = lab.ended = FB_E_MEMORY; return; }
     if (!bench_make()) { lab.result = lab.ended = FB_E_MEMORY; return; }
+    if (st.set.at_work) st.set.stayed = 0;      /* it fell asleep the last time */
     st.set.at_work = 1;
     state_save();
     while (rc == FB_OK && next_roll(&r)) rc = one_roll(&r);
     bench_free();
-    if (!going_off) { st.set.at_work = 0; state_save(); }
+    if (!going_off) {
+        int n = MIN(lab.total_done, 255);
+        st.set.at_work = 0;
+        if (rc == FB_OK && n > st.set.stayed) st.set.stayed = (uint8_t)n;
+        state_save();
+    }
     lab.result = lab.ended = rc;
     note("developing ended: %s; %d prints, %d not", fb_error(rc), lab.prints, lab.failed);
     log_save();

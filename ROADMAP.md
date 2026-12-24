@@ -2,9 +2,8 @@
 
 ## Next
 
-What a real 5D has to say. The [first-run list](docs/first-run.md) asks for it,
-and the report writes most of it down: how long frames really take, how much
-memory is free, whether *Stay awake to develop* works, and whether the start
+Whole rolls on a real 5D. It has started and developed its first frames. The [first-run list](docs/first-run.md) asks for it,
+and the report writes most of it down: how much memory is free, whether *Stay awake to develop* works, and whether the start
 picture may show by itself when the camera starts.
 
 ## Ideas
@@ -39,6 +38,7 @@ picture may show by itself when the camera starts.
 
 ## Shipped
 
+- **v0.2.1** Starts on a real 5D, with Magic Lantern's own start-up code.
 - **v0.2.0** A start picture, and the first raws from a real 5D developed as
   they should be.
 - **v0.1.1** Asks nothing of the camera that hasn't been asked of a real 5D

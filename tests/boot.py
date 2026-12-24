@@ -16,6 +16,7 @@ programs know at all, and that each of them has been used on real 5Ds before
 GPL-2.0-or-later. Part of Filmback.
 """
 import glob
+import hashlib
 import os
 import re
 import struct
@@ -25,13 +26,19 @@ from rig import HERE, OUT, Card, Checks, run
 
 check = Checks("boot")
 
+# of its AUTOEXEC.BIN: from, to, sha256
+PROVEN = (
+    (0x0, 0x40, "073057132e85f24370143f7756cc80b94cbbbd9fcb27b9148c4cea497db1b93d", "the head"),
+    (0x1000, 0x14C4, "c419da8c98c6684ff21dbde433a442d4c754973dedb15e8e6c05b5ca856fa881", "the start-up"),
+    (0x1750, 0x1774, "66403f6a226d10c404e4894abff746a0c40c7366c859bb6a0728efea6ed0582f", "the task's beginning"),
+    (0x35000, 0x350C0, "dd97e904b62c9625b77d44334bcb9700d7c9e11689ad98e52102b69a537341c5", "the part that moves it"),
+)
+
 want = [l.split() for l in open(os.path.join(HERE, "boot-2012.txt"))]
 c = Card({"AUTOEXEC.BIN": os.path.join(OUT, "AUTOEXEC.BIN")})
 trace = os.path.join(OUT, "boot.trace")
 r = run(c, "wait 1000", "--quiet", "--boot-trace", trace)
 got = [l.split() for l in open(trace)]
-# before Canon's sequence begins: one more pass over the cache, by address
-got = [g for g in got if g[:2] != ["cp15", "c7,c14,1"]]
 check(not r.crashed, "it starts", r.why)
 check(len(got) == len(want), "the same number of steps", f"{len(got)} instead of {len(want)}")
 OWN = range(0x980000, 0xA00000)
@@ -46,38 +53,29 @@ for i, (g, w) in enumerate(zip(got, want)):
         same = same and ((b.startswith("(") and x in OWN) or (x in STACK and y in STACK))
     check(same, f"step {i + 1}", f"{' '.join(g)} instead of {' '.join(w)}")
 
-# ---- where the camera puts it, and how it knows firmware 1.1.1
-size = os.path.getsize(os.path.join(OUT, "AUTOEXEC.BIN"))
-check(size % 4096 == 0, "the file is a whole number of 4 KB, as Magic Lantern's is", size)
-
-
-def start(*options):
-    return run(c, "wait 1000\npress menu\nwait 300", "--quiet", *options)
-
-
-for at in ("10800000", "900000"):
-    r = start("--start-at", at)
-    check(not r.crashed and r.canon == 0 and r.menu == 1, f"it starts from 0x{at} too", r.why)
-for cache, calls in ((8, 0), (0, 16), (6, 11), (5, 12)):
-    r = start("--marks-cache", cache, "--marks-calls", calls)
-    check(not r.crashed and r.canon == 0 and r.menu == 1, f"{cache} of 8 and {calls} of 16 marks are enough", r.why)
-for cache, calls in ((5, 11), (0, 0)):
-    r = start("--marks-cache", cache, "--marks-calls", calls)
-    check(not r.crashed and r.canon == 1, f"{cache} of 8 and {calls} of 16 marks: another firmware, so a plain start", r.why)
+# ---- a real 5D starts Magic Lantern's 2012 build, and didn't start a rewrite
+# of it that did the same steps. So the bytes themselves have to stay.
+data = open(os.path.join(OUT, "AUTOEXEC.BIN"), "rb").read()
+check(len(data) == 221184, "the file is as long as Magic Lantern's", len(data))
+for a, b, sha, what in PROVEN:
+    check(hashlib.sha256(data[a:b]).hexdigest() == sha, f"{what}: byte for byte what a real 5D has started")
+check(not any(data[0x40:0x1000]) and not any(data[0x350C0:]), "nothing else around it")
+for ms in (1500,):
+    r = run(c, f"wait {ms}\npress menu\nwait 300", "--quiet")
+    check(not r.crashed and r.canon == 0 and r.menu == 1, "and the camera works", r.why)
 
 # ---- which places in Canon's ROM do the programs know?
 src = os.path.join(HERE, "..", "boot")
 known = {int(a, 16): n for n, a in re.findall(r"^\s+AT\s+(\w+),\s*0x([0-9A-F]+)", open(os.path.join(src, "canon.S")).read(), re.M)}
 start = open(os.path.join(src, "start.S")).read()
 known.update({int(a, 16): "start-up" for a in re.findall(r"0x(FF[0-9A-F]{6})", start)})
-known.update({int(a, 16): "version check" for a in re.findall(r"\{0x(FF[0-9A-F]{6})", open(os.path.join(src, "starter.c")).read())})
 proven = {}
 for line in open(os.path.join(HERE, "proven.txt")):
     if line.strip() and not line.startswith("#"):
         a, who, what = line.split(None, 2)
         proven[int(a, 16)] = (who, what.strip())
 for a, n in known.items():
-    if n not in ("start-up", "version check"):
+    if n not in ("start-up",):
         check(proven.get(a, ("",))[0] in ("2012", "soup"), f"{n} has been called on a real 5D before", f"{a:08X}")
 # what must never be in there: writing the start-up switch, and changing it
 # through Canon's firmware

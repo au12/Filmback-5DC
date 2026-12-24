@@ -7,6 +7,7 @@
 
 static int shown;                       /* which print the picture is of  */
 static int asking;
+static int first;                       /* a word before it starts          */
 
 static void left(char *t, int room)
 {
@@ -21,6 +22,19 @@ static void draw(void)
 {
     char t[80]; int busy = lab_busy(), all, x;
     d_clear(BLACK);
+    if (first && !busy) {
+        int n = lab_waiting() + new_photos;
+        put(t, sizeof t, "Develop %d frames", n);
+        d_text(24, 52, F_TITLE, WHITE, t);
+        put(t, sizeof t, "About %d min. Will the camera stay on?", MAX((n * 19 + 30) / 60, 1));
+        d_text(24, 84, F_BODY, WHITE, t);
+        d_wrap(24, 114, 672, F_BODY, st.set.at_work ? AMBER : MIST, st.set.at_work ?
+               "Last time it switched itself off. In Canon" S_QUOTE "s menu, set Auto power off to Off." :
+               "It switches itself off when nobody touches it. In Canon" S_QUOTE "s menu, set Auto power off to Off.", 2);
+        d_text(24, 200, F_BODY, WHITE, "SET develops. MENU opens Canon" S_QUOTE "s menu.");
+        d_text(24, 222, F_SMALL, GRAY, "If it switches off, nothing is lost: Develop goes on later.");
+        return;
+    }
     if (busy || lab.prints) {
         /* the paper lies under the safelight until the picture is there */
         d_box(24, 14, PHOTO_W, PHOTO_H, EMBER);
@@ -78,6 +92,12 @@ static void draw(void)
 
 static void key(int k)
 {
+    if (first && !lab_busy()) {
+        if (k == K_SET) { first = 0; lab_do(LAB_DEVELOP); }
+        else if (k == K_BACK) { first = 0; ui_canon_menu(); }
+        else if (k == K_LEFT) { first = 0; ui_back(); }
+        return;
+    }
     if (lab_busy()) {
         if (asking) { if (k == K_SET) lab.stop = 1; asking = 0; }
         else if (k == K_SET) asking = 1;
@@ -86,6 +106,13 @@ static void key(int k)
 }
 
 static void enter(void) { asking = 0; }
+
+void darkroom_go(void)
+{
+    first = lab_may_sleep();
+    if (!first) lab_do(LAB_DEVELOP);
+    ui_go(&darkroom);
+}
 
 /* Three pictures a second are plenty: drawing takes time from developing. */
 static int calm(void) { return lab_busy() ? 330 : 0; }

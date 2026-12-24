@@ -11,7 +11,7 @@
 
 #include "canon.h"
 
-#define STARTER_VERSION 2               /* 1 was never in a camera        */
+#define STARTER_VERSION 3
 
 #define STARTER_AT    0x00980000u       /* 16 KB for the starter          */
 #define MAIN_AT       0x00984000u       /* the main program, up to        */
@@ -25,6 +25,11 @@
 #define MAIN_FILE     DIR "/FILMBACK.BIN"
 #define PREVIOUS_FILE DIR "/PREVIOUS.BIN"
 #define GUARD_FILE    DIR "/START.DAT"
+#define TRACE_FILE    DIR "/START.TXT"
+
+/* Why the main program wasn't started: the blue light blinks so many times,
+ * then again, three times in all. docs/troubleshooting.md has the list. */
+enum { NO_MEMORY = 2, NO_FILE, BAD_FILE, NO_NOTE, LAST_FAILED, TRASH_HELD, NOT_WELL, NO_BUTTONS };
 
 enum {                                  /* how this start came about      */
     START_NORMAL,

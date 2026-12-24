@@ -143,7 +143,8 @@ setting(c, WHEN, 77)
 r = go(c, "wait 2500\n" + OPEN + "at home", "a value nobody knows")
 
 # -------------------------------------------------- when the camera starts
-ON = f"wait 1300\nshow on\nscreen {shot}\n"
+UP = 700        # Filmback is up so much later than the first starter was, in ms
+ON = f"wait {1300 + UP}\nshow on\nscreen {shot}\n"
 c = fresh_card()
 go(c, "wait 2500\n" + load_film(1, 36, True), "loading a film")
 setting(c, WHEN, STARTING)
@@ -181,17 +182,17 @@ r = go(c, "wait 700\npress menu\nwait 600\nshow menu\nwait 1500\nshow later", "M
 check(r.shows["menu"]["menu"] == 1 and r.shows["later"]["menu"] == 1 and r.shows["later"]["ours"] == 0, "Canon's menu before it: it stays away", r.shows)
 r = go(c, "half-press 5000\nwait 5000\nshow dark\npress trash\nwait 200\nat home\nshow home", "woken with the shutter button")
 check(dark(r, "dark") and r.shows["home"]["ours"] == 1 and c.read("FILMBACK/START.DAT") is None, "woken with the shutter button: no picture, and nothing else is different", r.shows)
-r = go(c, "half-press 9000\nwait 1500\npress trash\nwait 700\nhalf-press 1\nwait 300\npress trash\nwait 2000\nat home\nshow home", "a button while the shutter button is still down")
+r = go(c, "half-press 9000\nwait 2200\npress trash\nwait 700\nhalf-press 1\nwait 300\npress trash\nwait 2000\nat home\nshow home", "a button while the shutter button is still down")
 check(r.shows["home"]["ours"] == 1, "a button while the shutter button is still down isn't lost for long", r.shows)
 
 number = 1
 for review in (0, 2):
-    for first in range(300, 2700, 160):
+    for first in range(300, 2700 + UP, 160):
         r = go(c, f"wait {first}\n" + shots(4, wait=220) + "wait 300\nshow after\nwait 3500\nshow later\npress trash\nwait 200\nat home\nshow home",
                f"four photos from {first} ms on, looked at for {review} s", "--review", review, "--first-number", number)
         number += 4
         # (the last one can be over before Filmback is up and sees anything of it)
-        check((r.shows["after"]["menu"] == 0 or first + 660 < 1000) and dark(r, "later") and r.shows["home"]["ours"] == 1 and c.read("FILMBACK/START.DAT") is None,
+        check((r.shows["after"]["menu"] == 0 or first + 660 < 1000 + UP) and dark(r, "later") and r.shows["home"]["ours"] == 1 and c.read("FILMBACK/START.DAT") is None,
               f"four photos from {first} ms on, looked at for {review} s: they come first", r.shows)
 r = go(c, "wait 2500\n" + CLOSE + "wait 3000", "the roll after that", "--first-number", number)
 s = State(c)
@@ -199,7 +200,7 @@ check(sum(x["frames"] for x in s.rolls) == number - 1, "and none of them is miss
 
 # ------------------------------------------------ ... and Canon is different
 for ms in (1, 400, 1000, 2500):
-    r = go(c, f"wait {ms + 1300}\nscreen {shot}\nshow on\nwait {ms + 1700}\nshow after", f"at the start, a menu that takes {ms} ms", "--menu-ms", ms)
+    r = go(c, f"wait {ms + 1300 + UP}\nscreen {shot}\nshow on\nwait {ms + 1700}\nshow after", f"at the start, a menu that takes {ms} ms", "--menu-ms", ms)
     check(right(shot) and dark(r, "after") and c.read("FILMBACK/START.DAT") is None, f"at the start, a menu that takes {ms} ms is waited for, and closed", r.shows)
 r = go(c, "wait 7000\nshow canon\npress menu\nwait 5500\nshow dark\npress trash\nwait 300", "at the start, a menu that takes 5 s", "--menu-ms", 5000)
 check(r.shows["canon"]["menu"] == 1 and r.shows["canon"]["ours"] == 0 and dark(r, "dark") and c.read("FILMBACK/START.DAT") is None,

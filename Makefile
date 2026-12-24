@@ -68,11 +68,9 @@ ENGPLAIN := $(patsubst engine/%.c,$(B)/obj/plain/%.o,$(ENGINE))
 # the starter
 $(B)/starter.elf: $(B)/obj/boot/start.o $(B)/obj/boot/canon.o $(B)/obj/boot/starter.o boot/starter.ld
 	$(LINK) -Wl,-T,boot/starter.ld -Wl,-u,us -o $@ $(filter %.o,$^) -lgcc
-# Magic Lantern's is a whole number of 4 KB, so this is too: whether Canon's
-# start-up code would load a part of a sector, nobody has written down.
+# as long as Magic Lantern's: nobody knows whether that matters to the camera
 $(B)/AUTOEXEC.BIN: $(B)/starter.elf
-	$(ARM)objcopy -O binary -j .head -j .resident $< $@
-	@$(PY) -c 'import sys; f = open(sys.argv[1], "ab"); f.write(bytes(-f.tell() % 4096))' $@
+	$(ARM)objcopy -O binary -j .head -j .start -j .task -j .resident -j .move --gap-fill 0 --pad-to 0x836000 $< $@
 
 # the main program
 APP     := $(wildcard app/*.c app/screens/*.c)
