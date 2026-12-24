@@ -153,6 +153,7 @@ static void up_and_well(void)
     boot->well = 1;
     note("up and well");
     if (st.set.picture_went == PICTURE_TRYING) { st.set.picture_went = PICTURE_FINE; state_save(); }
+    if (last_photo) return;             /* somebody is taking pictures: the card is Canon's. It keeps until the next start */
     log_save();
     lab_do(LAB_KEEP);
 }
@@ -304,8 +305,9 @@ static void picture_at_start(void)
 
 /* When a roll is full, the blue light blinks. Then the screen comes on and says
  * so, and stays on until somebody presses something. Taking pictures comes
- * first: it waits until no photo is being looked at and the camera has been
- * left alone for a moment, and a finger on the shutter button ends it. */
+ * first: it waits until no photo is being looked at, the camera has been left
+ * alone for a while and the card's light is out, because a burst takes long to
+ * save. A finger on the shutter button ends it. */
 static void when_full(void)
 {
     static uint16_t told, shown; static int tries; uint16_t n = 0; int i;
@@ -315,6 +317,7 @@ static void when_full(void)
         for (i = 0; i < 6 && !going_off; i++) { LED_BLUE = LED_ON; msleep(120); LED_BLUE = LED_OFF; msleep(120); }
         return;
     }
+    if (now() - last_photo < 8000 || (LED_CARD == LED_ON && now() - last_photo < 60000)) return;
     if (st.set.full == 2 || n == shown || tries == 3 || DISPLAY_IS_ON || going_off || !fit()) return;
     tries++;
     ask(A_BUTTON);
@@ -341,7 +344,7 @@ static void ui_task(void)
 
     for (;;) {
         int w; const screen *s;
-        take_semaphore(wake, ui_open ? 20 : 250);
+        take_semaphore(wake, !ui_open ? 250 : moves ? 30 : MIN(again(opened), 50));
         alive = now();
         if (going_off) { ui_open = 0; false_alarm(); continue; }
 
@@ -370,7 +373,7 @@ static void ui_task(void)
         if (news != lab.news && now() - drawn >= (uint32_t)(s->calm ? s->calm() : 0)) dirty = 1;
         dirty |= moves; moves = 0;
         if (dirty) { news = lab.news; draw(); drawn = shown = now(); }
-        else if (now() - shown >= (uint32_t)again(opened) || d_disturbed()) { d_show(0); shown = now(); }
+        else if (now() - shown >= (uint32_t)again(opened)) { d_show(0); shown = now(); }
     }
 }
 

@@ -54,6 +54,12 @@ that by itself at the third try.
 
 ## Shooting
 
+**`Err` on the display, or photos that aren't on the card.** Switch off, take the
+battery out for ten seconds and use a card without Filmback until you know more.
+If it was 0.3.0: don't use that version, it did this on a real 5D. After any crash,
+save your photos, format the card in the camera and prepare it again: what was
+being written then may have left the card's list of files damaged.
+
 **The frame counter stays at zero.** Canon's *Quality* must be RAW, or RAW +
 JPEG. Filmback says so when it finds JPEGs only.
 
@@ -61,8 +67,7 @@ JPEG. Filmback says so when it finds JPEGs only.
 photos arrive on the card. A photo that is still being saved counts a moment
 later.
 
-**An `Err` on the display.** That is Canon's, with or without Filmback. Take
-the battery out. If it only happens with the Filmback card, please report it.
+If it happens with 0.3.1 or later, please report it.
 
 **The screen comes on by itself.** The roll is full. Any button sends it away.
 *When a roll is full* in the settings turns that off.

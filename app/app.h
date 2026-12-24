@@ -224,7 +224,6 @@ void  d_can_small(int x, int y, int h, int color);
 void  d_start(void);                    /* the start picture, in colors of its own */
 void  d_show(int all);                  /* puts the page on the screen    */
 void  d_look(const uint8_t **page, const uint32_t **colors);
-int   d_disturbed(void);                /* 1: Canon has drawn over it     */
 /* the print in the darkroom */
 #define PHOTO_W 480
 #define PHOTO_H 142

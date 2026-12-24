@@ -1,7 +1,8 @@
 # The first-run list
 
-One real 5D has been through most of this list, with 0.2.1. The lines marked
-**new** came with 0.3 and are still waiting for one. The list goes from the harmless to the interesting. Stop at anything that looks wrong, and see
+One real 5D has been through most of this list, with 0.2.1. 0.3.0 crashed on it and
+lost photos. So with 0.3.1, please begin at the top. Lines marked **new** haven't
+been tried on any. The list goes from the harmless to the interesting. Stop at anything that looks wrong, and see
 [Troubleshooting](troubleshooting.md).
 
 Use a card with nothing on it that you need, and a full battery.

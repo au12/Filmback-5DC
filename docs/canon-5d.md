@@ -59,6 +59,16 @@ either.
 
 Coming out of standby is a complete restart. (SE)
 
+**Leave the card alone at first.** Canon brings the card up in steps while the
+camera starts: a quick look first, then the real thing, from tasks of its own.
+(ROM: `fmFastPrepare`, `fmFastMountCard`, `FSUmountDevice`) 0.2.1 waits half a
+second before it opens its first file, and took whole rolls on a real 5D. 0.3.0
+waited 0.2, and its main program ran up to 0.4 seconds sooner. With it photos were
+taken, but none reached the card, and PLAY gave an *Err*. (Adam) That one caused
+the other isn't proven, but it is the only thing of 0.3.0 that ran before those
+photos. The starter is that of 0.2.1 again, byte for byte. A test holds it there,
+and the virtual 5D stops a program that uses the card sooner.
+
 ## Tasks and memory
 
 - A task's stack comes out of the system's own memory. Nobody has written down
@@ -106,13 +116,13 @@ own carry a mark, so that it doesn't take them for a person's.
   first time (Adam).
 - Canon draws its menu bit by bit when it opens, and now and then later. ML goes
   over it five times, 20 ms apart. Filmback copies its page over it every 20 ms
-  at first, then four times a second, and at once when it sees something of Canon's.
+  at first, then four times a second.
 - The screen comes on just the same when nobody has pressed a button, a second or
   two after switching on. (Adam)
-- Canon's clock or battery sign can make it draw its menu once more. It showed
-  through for a moment now and then with 0.2. Since 0.3 Filmback looks at a few
-  hundred places of the screen every 20 ms and draws its page again when
-  something else is there.
+- Canon draws parts of its menu again now and then, and they show through for a
+  moment until Filmback's next copy. 0.3.0 looked for that every 20 ms. It didn't
+  stop the flashes, and the camera crashed now and then. (Adam) Whether the one
+  caused the other isn't known; 0.3.1 is back to what 0.2.1 did.
 - Its menu is really there, under Filmback's page. So no button may reach
   Canon, from the press that opens Filmback to the one that closes it.
 - The screen is a TV signal in there: black is 16, white 235.

@@ -33,6 +33,11 @@ cameras may get one of their own, so keep `engine/` free of anything about the
   credit. It is GPL, and so is this.
 - **Never change those bytes or move them.** `tests/boot.py` checks. The virtual
   5D can't tell whether a real one would still start.
+- **Never touch the starter, `boot/`, to make something quicker.** 0.3.0 did, and
+  photos were lost on a real 5D. A test pins it to the one that is proven. The same
+  goes for anything that runs before or while somebody takes pictures.
+- **Never go over the screen more often than 0.2.1 did,** nor look at it all the
+  time to catch Canon drawing. A flash of its menu does no harm; Adam said so.
 
 ## How it should stay
 

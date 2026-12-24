@@ -143,7 +143,7 @@ setting(c, WHEN, 77)
 r = go(c, "wait 2500\n" + OPEN + "at home", "a value nobody knows")
 
 # -------------------------------------------------- when the camera starts
-UP = 0          # Filmback is up so much later than the first starter was, in ms
+UP = 700        # Filmback is up so much later than the first starter was, in ms
 ON = f"wait {1300 + UP}\nshow on\nscreen {shot}\n"
 c = fresh_card()
 go(c, "wait 2500\n" + load_film(1, 36, True), "loading a film")

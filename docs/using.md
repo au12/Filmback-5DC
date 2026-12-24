@@ -43,7 +43,7 @@ ever refused, and no frame is lost at the end of a roll.
 
 It tells you twice: the blue light blinks a few times, and
 [a screen](screenshots/full.png) says that the roll is full. It comes up once
-the camera has been left alone for a moment, never over a photo that you are
+the camera has been left alone for eight seconds and the card's light is out, never over a photo that you are
 looking at or while your finger is on the shutter button. There it stays until
 you press something. SET develops the roll, any other button sends the screen
 away, and so does the shutter button. If you missed it, because the camera fell

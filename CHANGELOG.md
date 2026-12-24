@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.3.1 — 2026-12-24
+
+**Don't use 0.3.0.** On a real 5D it crashed now and then, and photos taken with it never reached the card. This version starts exactly as 0.2.1 did, which took whole rolls without that. It passed every test, but it hasn't been in a real camera yet: please try it with photos that don't matter first.
+
+**To update:** save your photos, format the card in the camera, and run `prepare-card.sh`. Formatting matters after a crash, because the card's list of files may be damaged. Leave the camera's start-up switch alone.
+
+### Fixed
+- **The start is that of 0.2.1 again, byte for byte.** 0.3.0 was half a second quicker, and used the card while Canon was still getting it ready. That is the most likely reason for the lost photos and the *Err*. The start picture is as slow as before.
+- **No more looking at the screen every 20 ms.** That was meant to hide flashes of Canon's menu, didn't, and may have caused crashes. The flashes are harmless.
+- **The screen for a full roll waits longer:** until the camera has been left alone for eight seconds and the card's light is out, so that a burst can be saved first. The blue light still blinks at once.
+- **Filmback leaves the card alone if you take a photo right after switching on.** It used to save its log then.
+
+### Added
+- **The log says how many photos were taken** since it last looked, beside how many raws are on the card, so that a lost one shows.
+
 ## v0.3.0 — 2026-12-24
 
 Real films on the shelf, as cartridges that turn, with new colors. A full roll says so on the screen. And the Film Lab, a web page to make your own films: https://au12.github.io/Filmback-5DC/

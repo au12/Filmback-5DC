@@ -2,8 +2,8 @@
 
 ## Next
 
-Three things of 0.3 need a real 5D: whether *Stay awake to develop* now works, whether the screen for a full roll is
-welcome, and how much sooner the start picture comes. After that, whether *Stay awake to develop* should be on from the start.
+0.3.1 on a real 5D, for several rolls without a crash. Nothing new on the camera's side before that. Then whether *Stay awake
+to develop* works, and whether the screen for a full roll is welcome.
 
 Then the films, against real ones: the same scene on a roll and in a raw.
 
@@ -39,6 +39,7 @@ Then the films, against real ones: the same scene on a roll and in a raw.
 
 ## Shipped
 
+- **v0.3.1** Back to the start of 0.2.1, after crashes and lost photos with 0.3.0.
 - **v0.3.0** Twenty films by their real names, matched anew; cartridges; a screen
   for a full roll; the Film Lab; a new way to stay awake.
 - **v0.2.1** Starts on a real 5D, with Magic Lantern's own start-up code.

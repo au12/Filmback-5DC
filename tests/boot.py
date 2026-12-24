@@ -17,6 +17,7 @@ GPL-2.0-or-later. Part of Filmback.
 """
 import glob
 import hashlib
+import hashlib
 import os
 import re
 import struct
@@ -117,6 +118,10 @@ for elf in ("starter.elf", "filmback.elf"):
     for bad, what in FORBIDDEN.items():
         check(struct.pack("<I", bad) not in data, f"{elf} does not contain the address of {what}")
     check(words > 500 and len(seen) > 20, f"{elf} was really looked at", f"{words} words, {len(seen)} places")
+# The starter that took whole rolls on a real 5D (0.2.1). 0.3.0 had another
+# one, 0.3 seconds quicker, and photos were lost with it.
+starter = b"".join(open(os.path.join(HERE, "..", "boot", f), "rb").read() for f in ("start.S", "starter.c", "starter.h", "starter.ld", "canon.S"))
+check(hashlib.sha1(starter).hexdigest() == "08369f8aaf8d934074f786368e7813788dce3eab", "the starter is the one that is proven on a real 5D")
 check(visitors == VISITORS, "everything that runs on Canon's stacks was looked at", VISITORS - visitors)
 check(not asked, "nothing is used that was never tried", asked)
 lab = open(os.path.join(HERE, "..", "app", "lab.c")).read()

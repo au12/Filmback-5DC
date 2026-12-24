@@ -270,9 +270,14 @@ static void settle_all(vcam *v)
     int i; for (i = 0; i < VC_MAX_FILES; i++) if (v->f[i].used) settle(v, &v->f[i]);
 }
 
+#define CARD_FROM 0.80
 /* One use of the card. Returns 1 when the battery is pulled right here. */
 static int card_op(vcam *v)
 {
+    /* Canon brings the card up in steps while the camera starts. 0.2.1 first
+     * touched it at this point, and a real 5D took whole rolls with it. 0.3.0
+     * did 0.3 seconds sooner, and photos never reached the card. */
+    if (!v->card_ops && !v->dead && vc_seconds(v) < CARD_FROM) { died(v, "used the card %.2f s after the start, before the camera has it ready", vc_seconds(v)); return 1; }
     v->card_ops++;
     if (v->cut_at_op && v->card_ops >= v->cut_at_op) {
         vc_pull_battery(v, "battery pulled during a card operation");

@@ -104,7 +104,7 @@ static int settle(void)
 
 void rolls_look(void)
 {
-    int i, before; roll r; uint32_t t = now();
+    int i, before, taken = new_photos; roll r; uint32_t t = now();
     new_photos = 0;
     since = roll_get(0, &r) ? r.from : ~0u;
     folders = jpegs = photos = 0;
@@ -122,7 +122,7 @@ void rolls_look(void)
     for (i = jpeg_only = 0; i < jpegs; i++) jpeg_only += !photos || jpeg[i] > photo[photos - 1];
     if (settle()) state_save();
     looks++;
-    if (looks == 1 || st.set.detail) note("%d raws in %d folders, %d ms", photos, folders, (int)(now() - t));
+    if (looks == 1 || st.set.detail) note("%d raws in %d folders, %d ms; %d taken since the last look", photos, folders, (int)(now() - t), taken);
 }
 
 static const char *folder_name(int n)

@@ -301,18 +301,5 @@ void d_show(int all)
     memcpy((void *)(at | UNCACHED), page, sizeof page);
 }
 
-/* A look at every eighth row, at eight places that move along. Canon's menu
- * draws parts of itself again now and then, and what it draws is larger than
- * that. */
-int d_disturbed(void)
-{
-    uint32_t to = OVERLAY, at = to & ~UNCACHED; int x, y, i;
-    if (!DISPLAY_IS_ON || !BITMAP_READY || going_off || (to & 3) || at < 0x10000 || at + sizeof page > 0x02000000) return 0;
-    for (i = 0; i < 16; i++) if (PALETTE_COPY(i) != palette[i]) return 1;
-    for (y = 3; y < H; y += 8) for (x = y * 5 % 44 & ~3; x < W / 2; x += 44)
-        if (*(volatile uint32_t *)((at | UNCACHED) + (uint32_t)(y * (W / 2) + x)) != *(uint32_t *)(void *)&page[y][x]) return 1;
-    return 0;
-}
-
 /* The page as it is: for the film maker's web page, which has another screen. */
 void d_look(const uint8_t **p, const uint32_t **colors_) { *p = page[0]; *colors_ = palette; }
