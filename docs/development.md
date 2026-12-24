@@ -61,7 +61,7 @@ packaging or logo.
 `engine/`, the shelf and the cartridges with clang and copies `web/page/`. Open it
 with any web server on `build/site`. A new key for recipes needs a control in
 `web/page/lab.js` and its line in `web/page/recipe.js`. The page goes out with each
-release, and from *Actions* → *Film Lab* by hand.
+release, and from *Actions* → *Film Lab* by hand after a change to `web/` alone.
 
 **The start picture** is what the camera in `icon.svg` has on its screen. After
 a change to the icon, `python3 tools/mklook.py FONTDIR` takes it out of there

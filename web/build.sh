@@ -19,5 +19,8 @@ cp films/*.FLM films/ORDER.TXT films/LICENSE.md "$OUT/films/"
 cp docs/photos/*.jpg "$OUT/photos/"
 cp icon.png icon.svg docs/OFL.txt "$OUT/"
 sed -i "s/@VERSION@/$(cat VERSION)/g" "$OUT/index.html"
+# so that a browser takes the new files at once, and not the ones it has kept
+STAMP=$(cat web/page/*.js web/page/*.css "$OUT/filmback.wasm" | cksum | cut -d' ' -f1)
+sed -i "s/\(style\.css\|lab\.js\)\"/\1?$STAMP\"/g" "$OUT/index.html"
 ( cd "$OUT/films" && cat ORDER.TXT > list.txt )
 echo "The page is in $OUT"

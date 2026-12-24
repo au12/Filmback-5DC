@@ -54,14 +54,15 @@ function tell() {                       // the film, to the engine
 
 /* -------------------------------------------------------------- the photo */
 
-const after = $("after"), before = $("before"), loupe = $("loupe"), print = $("print");
+const after = $("after"), ghost = el("canvas"), before = $("before"), loupe = $("loupe"), print = $("print");
+ghost.style.cssText = "opacity: 0; pointer-events: none"; after.after(ghost);
 let base = null, big = 3, rawBytes = null, photoName = "", loupeBase = null;
 
 /* A plain print of the photo, at the size it is shown in. */
 function lay(bitmap, scale) {
   const most = 1400, k = Math.min(1, most / Math.max(bitmap.width, bitmap.height));
   W = Math.max(200, Math.round(bitmap.width * k)); H = Math.max(134, Math.round(bitmap.height * k));
-  for (const c of [after, before]) { c.width = W; c.height = H; }
+  for (const c of [after, ghost, before]) { c.width = W; c.height = H; }
   const g = before.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(bitmap, 0, 0, W, H);
   base = g.getImageData(0, 0, W, H);
   big = scale || Math.max(W, H) === W ? 4368 / W : 4368 / H;
@@ -93,11 +94,22 @@ function render() {
 let queued = 0;
 function soon() { if (!queued) queued = requestAnimationFrame(() => { queued = 0; render(); widgets.forEach((w) => w.live && w.draw()); }); }
 
-/* The picture comes up in the tray, under the red light. */
-function rise() {
-  if (calm) return;
-  after.classList.remove("rise"); void after.offsetWidth; after.classList.add("rise");
+/* From one film to another: the old finished print fades into the new finished
+ * print, and nothing else is ever on the screen. Who clicks on in the middle of
+ * it goes on from what is there. */
+let fading = null;
+function swap() {
+  if (calm || !base) { changedAll(true); return; }
+  const left = fading ? +getComputedStyle(ghost).opacity : 0, now = document.createElement("canvas"), g = now.getContext("2d");
+  now.width = W; now.height = H; g.drawImage(after, 0, 0);
+  if (left) { g.globalAlpha = left; g.drawImage(ghost, 0, 0); }
+  still();
+  ghost.getContext("2d").drawImage(now, 0, 0);
+  changedAll(true);
+  const f = fading = ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 });
+  f.onfinish = () => { if (fading === f) fading = null; };
 }
+function still() { if (fading) fading.cancel(); fading = null; }
 
 function say(t) { $("say").textContent = t; }
 function toast(t) { const b = $("toast"); b.textContent = t; b.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => b.classList.remove("on"), 3200); }
@@ -117,7 +129,7 @@ async function usePhoto(blob, name) {
       lay(await createImageBitmap(blob));
       say(name ? "A finished picture. A .CR2 from a 5D shows exactly what the camera will make." : "");
     }
-    split(0); render(); rise(); paintAll();
+    still(); split(0); render(); paintAll();
   } catch (e) {
     say(typeof e === "string" ? e : "That file can't be read as a picture."); if (typeof e !== "string") console.error(e);
     if (base) { room(); render(); }
@@ -220,7 +232,7 @@ function take(i) {
   from = shelf[i].file; film = read(shelf[i].text); film.wb = film.wb || "AS_SHOT";
   shelf.forEach((s, k) => { s.button.classList.toggle("on", k === i); s.button.setAttribute("aria-selected", k === i); });
   shelf[i].button.scrollIntoView({ inline: "center", block: "nearest", behavior: calm ? "auto" : "smooth" });
-  changedAll(true); rise();
+  swap();
 }
 
 /* ------------------------------------------------------ changing, undoing */
@@ -229,7 +241,7 @@ let stamp = 0;
 function keep() { past.push(JSON.stringify(film)); if (past.length > 120) past.shift(); future.length = 0; buttons(); }
 /* A drag is one step back, not a hundred. */
 function change(fn) { const t = performance.now(); if (t - stamp > 700) keep(); stamp = t; fn(film); soon(); remember(); }
-function back(a, b) { if (!a.length) return; b.push(JSON.stringify(film)); film = JSON.parse(a.pop()); stamp = 0; changedAll(false); buttons(); }
+function back(a, b) { if (!a.length) return; b.push(JSON.stringify(film)); film = JSON.parse(a.pop()); stamp = 0; still(); changedAll(false); buttons(); }
 function buttons() { $("undo").disabled = !past.length; $("redo").disabled = !future.length; }
 $("undo").onclick = () => back(past, future); $("redo").onclick = () => back(future, past);
 addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !/INPUT/.test(document.activeElement.tagName)) { e.preventDefault(); e.shiftKey ? back(future, past) : back(past, future); } });
@@ -361,7 +373,7 @@ samples.forEach(([f, n], i) => { const b = el("button", "thumb"); b.type = "butt
 async function takeFile(f) {
   if (/\.(flm|fs|txt)$/i.test(f.name)) {
     const r = read(await f.text()); if (!r.name) { toast("That doesn't look like a film."); return; }
-    keep(); film = r; from = ""; shelf.forEach((s) => s.button.classList.remove("on")); changedAll(true); rise(); toast(r.name + " is on the bench"); return;
+    keep(); film = r; from = ""; shelf.forEach((s) => s.button.classList.remove("on")); swap(); toast(r.name + " is on the bench"); return;
   }
   [...$("photos").children].forEach((b) => b.classList.toggle("on", b.classList.contains("own"))); usePhoto(f, f.name);
 }
@@ -385,7 +397,7 @@ $("dice").onclick = () => {
   f.contrast = i(88, 116); f.sat = clamp(f.sat + i(-18, 22), 30, 170); f.hueRot = f.hueRot.map((v) => clamp(v + i(-9, 9), -60, 60)); f.hueSat = f.hueSat.map((v) => clamp(v + i(-18, 18), 20, 190));
   const a = r(0, 6.28), s = r(0, 7), t = (x, k) => { const c = Math.cos(x) * k, d = Math.sin(x) * k; return [c, -c / 2 + 0.866 * d, -c / 2 - 0.866 * d].map(Math.round); }; f.splitSh = t(a, s); f.splitHi = t(a + 3.14 + r(-0.6, 0.6), s * 0.8);
   f.grain = clamp(Math.round(4 + Math.sqrt(iso) * r(0.5, 1.1)), 0, 90); f.grainSize = clamp(i(10, 24) + iso / 40, 8, 70); if (Math.random() < 0.3) { f.halation = [i(60, 190), i(200, 236), i(9, 22)]; f.halTint = any([[255, 60, 24], [255, 120, 40], [120, 160, 255], [255, 80, 140]]); }
-  film = f; shelf.forEach((q) => q.button.classList.remove("on")); changedAll(true); rise();
+  film = f; shelf.forEach((q) => q.button.classList.remove("on")); swap();
 };
 
 /* ---------------------------------------------------------------- begin */

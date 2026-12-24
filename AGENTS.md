@@ -53,6 +53,8 @@ cameras may get one of their own, so keep `engine/` free of anything about the
   camera has been left alone. `tests/full.py`.
 - The Film Lab (`web/`) runs the camera's own engine and shelf. A print from it is
   the camera's, dot for dot. No packages, no build tools but clang, no uploads.
+- In the Film Lab, one film's finished print fades straight into the next one's.
+  No look of its own in between: people compare films there.
 - The recipes are CC BY-SA 4.0 (`films/LICENSE.md`), the rest is GPL.
 - No Move up and Move down. Films are ordered by `ORDER.TXT`.
 - Text on the screens, in the docs and in comments is short and plain, and says
