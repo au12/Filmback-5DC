@@ -1,0 +1,22 @@
+# Velvia 50. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Velvia 50
+MAKER      Fujifilm
+DESC       Deep, dense color for land and sky
+ISO        50
+KIND       SLIDE
+WB         DAYLIGHT
+ACCENT     28  140   74
+ACCENT2    120   60  160
+LABEL      5
+CURVE_R    0 2  32 18  64 42  96 79  128 124  160 170  192 209  224 237  255 255
+CURVE_G    0 2  32 17  64 41  96 77  128 123  160 169  192 207  224 235  255 254
+CURVE_B    0 5  32 22  64 47  96 80  128 125  160 170  192 208  224 236  255 254
+MIX         110  -13    2    -9  109    0    -4    4  100
+SAT        102
+HUE_SAT     102  109  106  118  102  110
+HUE_ROT      -2   -1    2    1    0   -3
+HUE_LUM      99  101   99   97  100   96
+FADE          4   15
+GRAIN      7
+GRAIN_SIZE 16
+SHARP      44

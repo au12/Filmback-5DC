@@ -123,7 +123,7 @@ static uint32_t small_light(int v)
 }
 
 /* Reads the small picture and leaves its brightness, on the working scale,
- * in k->glow. Returns 0 if there is none to read. */
+ * in the lower 11 bits of k->glow. Returns 0 if there is none to read. */
 static int meter_read(work *k, uint32_t gr, uint32_t gb)
 {
     const fb_raw *r = &k->r->raw; uint32_t x, y, c, off, row = (uint32_t)r->small_w * 3;
@@ -147,9 +147,12 @@ static int meter_read(work *k, uint32_t gr, uint32_t gb)
             if (j.got != (int32_t)j.len) return 0;
         }
         for (x = 0; x < GLOW_W; x++) {
-            const uint8_t *a = p + (off - j.off) + x * 6, *b = a + row; uint32_t s = 0;
-            for (c = 0; c < 3; c++) s += lin[c * 256 + a[c]] + lin[c * 256 + a[c + 3]] + lin[c * 256 + b[c]] + lin[c * 256 + b[c + 3]];
-            k->glow[y * GLOW_W + x] = (uint16_t)fb_e_of(s);
+            const uint8_t *a = p + (off - j.off) + x * 6, *b = a + row; uint32_t s, q[4] = { 0, 0, 0, 0 }, top; int e;
+            for (c = 0; c < 3; c++) { q[0] += lin[c * 256 + a[c]]; q[1] += lin[c * 256 + a[c + 3]]; q[2] += lin[c * 256 + b[c]]; q[3] += lin[c * 256 + b[c + 3]]; }
+            s = q[0] + q[1] + q[2] + q[3];
+            top = FB_MAX(FB_MAX(q[0], q[1]), FB_MAX(q[2], q[3])) * 4;
+            e = fb_e_of(s);             /* and above it, how much brighter the brightest of the four is */
+            k->glow[y * GLOW_W + x] = (uint16_t)(e | (top > s + s / 4 ? FB_MIN((fb_e_of(top) - e) >> 4, 31) << 11 : 0));
         }
     }
     return 1;
@@ -164,7 +167,7 @@ static int meter(const work *k)
     for (y = 4; y < GLOW_H - 4; y++) for (x = 6; x < GLOW_W - 6; x++) {
         /* the center counts double */
         uint32_t wt = x > 48 && x < 144 && y > 32 && y < 100 ? 2 : 1;
-        hist[k->glow[y * GLOW_W + x] >> 5] += wt; n += wt;
+        hist[(k->glow[y * GLOW_W + x] & 2047) >> 5] += wt; n += wt;
     }
     for (i = 0; i < 63 && s + hist[i] < n / 2; i++) s += hist[i];
     mid = i * 32 + 16;
@@ -181,10 +184,13 @@ static int glow_make(work *k, int ev)
 {
     const fb_tables *t = k->t; uint16_t *g = k->glow; int i, x, y, n, pass, any = 0;
     int shift = ev * FB_E_STOP / 100;
+    uint16_t *near = (uint16_t *)(void *)k->clean[0];   /* both of them: nothing is in there yet */
     uint32_t var, k1, k0;                               /* in 1/256ths */
     for (i = 0; i < GLOW_W * GLOW_H; i++) {
-        int v = (t->tone[FB_CLAMP(g[i] + shift, 0, FB_E_MAX) + FB_TONE_LO] >> 3) + 128;
-        g[i] = (uint16_t)(t->glow_map[FB_CLAMP(v, 0, 255)] * 4);
+        int e = (g[i] & 2047) + (g[i] >> 11) * 16, v = (t->tone[FB_CLAMP(e + shift, 0, FB_E_MAX) + FB_TONE_LO] >> 3) + 128;
+        /* a lamp that has run out of the scale is much brighter than white paper */
+        v = t->glow_map[FB_CLAMP(v, 0, 255)] * (64 + FB_CLAMP((e - 1180) * 4, 0, 960));
+        g[i] = (uint16_t)(v >> 4);
         any |= g[i];
     }
     if (!any) return 0;
@@ -193,7 +199,10 @@ static int glow_make(work *k, int ev)
     n = (int)(var / 128) + 1; if (n > 12) n = 12;
     k1 = var / (uint32_t)(2 * n); if (k1 > 85) k1 = 85;
     k0 = 256 - 2 * k1;
-    for (pass = 0; pass < n; pass++) {
+    /* light that comes back from the film's base: most of it close by, and
+     * some of it from farther */
+    for (pass = 0; pass < 2 * n + 4; pass++) {
+        if (pass == n) { memcpy(near, g, sizeof k->glow); k1 = 85; k0 = 86; }
         for (y = 0; y < GLOW_H; y++) {
             uint16_t *p = g + y * GLOW_W; uint32_t a = p[0], b = p[0], c;
             for (x = 0; x < GLOW_W; x++) { c = x + 1 < GLOW_W ? p[x + 1] : b; p[x] = (uint16_t)((k0 * b + k1 * (a + c) + 128) >> 8); a = b; b = c; }
@@ -202,6 +211,11 @@ static int glow_make(work *k, int ev)
             uint16_t *p = g + x; uint32_t a = p[0], b = p[0], c;
             for (y = 0; y < GLOW_H; y++) { c = y + 1 < GLOW_H ? p[(y + 1) * GLOW_W] : b; p[y * GLOW_W] = (uint16_t)((k0 * b + k1 * (a + c) + 128) >> 8); a = b; b = c; }
         }
+    }
+    /* it levels off, so that a page full of lamps stays red */
+    for (i = 0; i < GLOW_W * GLOW_H; i++) {
+        uint32_t v = (near[i] * 13u + g[i] * 5u) >> 4;
+        g[i] = (uint16_t)(v ? v * 640 / (v + 640) : 0);
     }
     return 1;
 }

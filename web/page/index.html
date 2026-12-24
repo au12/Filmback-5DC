@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Film Lab - make films for Filmback</title>
+<meta name="description" content="Make your own film for Filmback on the Canon EOS 5D. The page runs the camera's own engine: what you see is what the camera prints.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="lab.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="https://github.com/au12/Filmback-5DC"><img src="icon.png" alt="" width="40" height="40"><span><b>Filmback</b> Film Lab</span></a>
+  <div class="tools">
+    <button id="undo" class="icon" title="Undo (Ctrl Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M5 12h9a5 5 0 0 1 0 10h-2" /></svg></button>
+    <button id="redo" class="icon" title="Redo (Ctrl Shift Z)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M19 12h-9a5 5 0 0 0 0 10h2" /></svg></button>
+    <button id="dice" title="A film nobody has made yet">Surprise me</button>
+    <button id="open" title="Open a .FLM or a Soup Engine .fs file">Open</button>
+    <button id="share" title="A link that holds this film">Share</button>
+    <button id="save" class="go">Save film</button>
+  </div>
+</header>
+
+<section class="shelfbox" aria-label="Films to start from">
+  <button class="nudge" id="left" aria-label="Back along the shelf"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+  <div id="shelf" class="shelf" role="listbox" aria-label="Films"></div>
+  <button class="nudge" id="right" aria-label="On along the shelf"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+</section>
+
+<main>
+  <section class="bench">
+    <canvas id="can" aria-label="Your film's cartridge. Drag to turn it."></canvas>
+    <label class="field wide"><span>Name</span><input id="name" maxlength="19" autocomplete="off" spellcheck="false"></label>
+    <div class="row">
+      <label class="field"><span>Maker</span><input id="maker" maxlength="19" autocomplete="off" spellcheck="false"></label>
+      <label class="field iso"><span>ISO</span><input id="iso" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+    </div>
+    <label class="field wide"><span>In a few words</span><input id="desc" maxlength="55" autocomplete="off"></label>
+    <div id="kinds" class="chips"></div>
+    <div class="label"><div id="labels" class="labels" role="radiogroup" aria-label="Label design"></div>
+      <label class="swatch" title="Its color"><input type="color" id="accent" aria-label="The film's color"></label>
+      <label class="swatch" title="Its second color"><input type="color" id="accent2" aria-label="The second color"></label></div>
+  </section>
+
+  <section class="table">
+    <div class="frame" id="frame">
+      <div class="holes"></div>
+      <div class="print" id="print">
+        <canvas id="after"></canvas><canvas id="before"></canvas>
+        <div class="split" id="split" role="slider" tabindex="0" aria-label="Compare with a plain print" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+        <canvas id="loupe"></canvas>
+        <div class="drop">Drop it. It never leaves your browser.</div>
+      </div>
+      <div class="holes"></div>
+    </div>
+    <div class="under">
+      <div id="photos" class="photos" role="listbox" aria-label="Photos to try it on"></div>
+      <div class="say" id="say" role="status"></div>
+      <button id="full" hidden>Print it as the camera does</button>
+    </div>
+    <div class="cam">
+      <div class="lcdbox"><canvas id="lcd" width="720" height="240" aria-label="The shelf on the 5D's screen, drawn by the camera's own code"></canvas></div>
+      <div class="camtext">
+        <h2>On your 5D</h2>
+        <p>This is the camera's own screen code, with your film on the shelf. Turn the dial.</p>
+        <div class="dial"><button id="prev" aria-label="Dial back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><div class="ring" id="ring"></div><button id="next" aria-label="Dial on"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
+        <p class="fine">Save the film, copy the file into <b>FILMBACK/FILMS</b> on the card, and it is on the shelf.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <nav id="tabs" class="tabs" role="tablist"></nav>
+    <div id="pages"></div>
+  </section>
+</main>
+
+<footer>
+  <p>The engine on this page is the one in the camera, version @VERSION@, built for the browser. Your photos stay on your device.</p>
+  <p>Film names belong to their makers, who have nothing to do with Filmback. The looks are impressions: <a href="https://github.com/au12/Filmback-5DC/blob/main/docs/films.md">how they were matched</a>. <a href="https://github.com/au12/Filmback-5DC">Source</a>, GPL 2 or later. Films, CC BY-SA 4.0.</p>
+</footer>
+<input type="file" id="pick" hidden accept=".cr2,.CR2,image/*">
+<input type="file" id="pickfilm" hidden accept=".flm,.FLM,.fs,.FS,text/plain">
+<div id="toast" role="status"></div>
+</body>
+</html>

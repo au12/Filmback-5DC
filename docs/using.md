@@ -20,7 +20,8 @@ you just took, all buttons are Canon's. So trash still erases in playback.
 
 ## Load a film
 
-*Film* opens the shelf. Turn the dial through the films, press SET, choose:
+*Film* opens the shelf. Turn the dial through the cartridges and press SET. Then
+choose:
 
 - **Length:** 12, 24, 36 or 72 frames, or no limit.
 - **Push or pull:** the whole roll lighter or darker, up to two stops either
@@ -37,9 +38,17 @@ Set Canon's *Quality* to RAW (or RAW + JPEG) and take photos as always.
 **Nothing of Filmback runs while you do.** It works out later which photos
 belong to which roll, from the files on the card.
 
-When a roll is full, a new one with the same film begins by itself. The blue
-light blinks a few times to tell you. Nothing is ever refused, and no frame is
-lost at the end of a roll.
+When a roll is full, a new one with the same film begins by itself. Nothing is
+ever refused, and no frame is lost at the end of a roll.
+
+It tells you twice: the blue light blinks a few times, and
+[a screen](screenshots/full.png) says that the roll is full. It comes up once
+the camera has been left alone for a moment, never over a photo that you are
+looking at or while your finger is on the shutter button. There it stays until
+you press something. SET develops the roll, any other button sends the screen
+away, and so does the shutter button. If you missed it, because the camera fell
+asleep for example, it is the first thing you see when you open Filmback.
+*When a roll is full* in the settings leaves out the screen, or both.
 
 If the camera saves JPEG only, the first screen says so. There is nothing to
 develop in a JPEG.
@@ -49,8 +58,8 @@ develop in a JPEG.
 *Develop* takes the film out and develops it, along with every other roll that
 waits. Prints appear one after the other under the safelight.
 
-- **Set Canon's *Auto power off* to *Off* first**, or the camera falls asleep
-  in the middle. Filmback [reminds you](screenshots/before.png) before a job
+- **Switch on *Stay awake to develop*, or set Canon's *Auto power off* to
+  *Off***, or the camera falls asleep in the middle. Filmback [reminds you](screenshots/before.png) before a job
   that is longer than any this camera has stayed on for. Nothing is lost if it
   falls asleep: *Develop* goes on where it was.
   See [staying awake](#staying-awake).
@@ -68,11 +77,14 @@ A camera that nobody touches switches itself off, after a minute as it comes
 from Canon, and developing a roll takes longer than that. There are two ways
 around it:
 
-- *Auto power off* → *Off* in Canon's menu. This always works.
-- *Stay awake to develop* in Filmback's settings. It tells the camera every
-  few seconds that somebody is still there. Magic Lantern does this on later
-  Canons. Whether a 5D listens to it, nobody has written down, so it is off
-  until you turn it on. If you try it, please
+- *Auto power off* → *Off* in Canon's menu. This always works, and the camera
+  then stays on all day if you forget it.
+- *Stay awake to develop* in Filmback's settings. Only while it develops, it asks
+  the camera to leave auto power off alone, the way Canon's own firmware does
+  while it erases photos. Afterwards everything is as you set it. This is new in
+  0.3 and hasn't been tried on a real 5D yet, so it is off until you turn it on.
+  The one in 0.2 didn't work: it used a message of later Canons that the 5D
+  doesn't know. If you try it, please
   [say what happened](https://github.com/au12/Filmback-5DC/issues).
 
 ## Where the prints are
@@ -106,7 +118,7 @@ is never replaced.
 | Even out brightness | Lifts dark photos and calms bright ones, frame by frame, the way a photo lab would. Off: every frame as exposed |
 | Grain, Glow around lights | Without them, if you like the colors but not that |
 | Prints go | In a folder for each roll, or beside the raws |
-| Light when a roll is full | The blue light |
+| When a roll is full | The blue light and a screen, only the light, or nothing |
 | Stay awake to develop | See [above](#staying-awake) |
 | MENU opens | Filmback, or Canon's menu as before |
 | Start picture | See [below](#the-start-picture) |

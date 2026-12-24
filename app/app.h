@@ -9,6 +9,7 @@
  *     films.c     the film recipes on the card
  *     lab.c       develops rolls, and everything else that takes a while
  *     draw.c      letters, boxes, pictures
+ *     can.c       film cartridges
  *     ui.c        the screen and its buttons
  *     screens/    one file for each screen
  *     report.c    the log, and the report for finding faults
@@ -100,7 +101,7 @@ typedef struct {
     uint8_t no_grain, no_glow;
     uint8_t menu_is_canon;              /* 1: MENU opens Canon's menu     */
     uint8_t beside;                     /* 1: prints go beside the raws   */
-    uint8_t no_blink;                   /* 1: no light when a roll is full */
+    uint8_t full;                       /* a roll is full: 0 light and screen, 1 nothing, 2 light only */
     uint8_t length;                     /* the last roll's                */
     int8_t  push;
     char    film[FILE_NAME];
@@ -113,7 +114,8 @@ typedef struct {
     uint8_t picture;                    /* when the start picture shows, PICTURE_... */
     uint8_t picture_went;               /* the start with it, PICTURE_... */
     uint8_t stayed;                     /* most frames developed in one go without falling asleep */
-    uint8_t spare[17];
+    uint8_t full_seen[2];               /* the number of the last full roll that somebody has been told of */
+    uint8_t spare[15];
 } settings;
 
 typedef struct {
@@ -146,7 +148,11 @@ int   photos_loose(uint32_t *from);     /* raws that are on no roll       */
 
 /* ---- films.c */
 #define FILMS 40
-typedef struct { char file[FILE_NAME]; char name[FB_NAME_MAX], desc[FB_DESC_MAX]; uint8_t accent[3], contrast, color, grain, glow, bw; } film_card;
+typedef struct {
+    char    file[FILE_NAME], name[FB_NAME_MAX], maker[FB_NAME_MAX], desc[FB_DESC_MAX];
+    uint8_t accent[3], accent2[3], label, kind, contrast, color, grain, glow, bw;
+    uint16_t iso;
+} film_card;
 extern film_card film[FILMS];
 extern int films;
 void  films_load(void);
@@ -200,13 +206,25 @@ void  d_round(int x, int y, int w, int h, int r, int c);     /* r: rows    */
 void  d_frame(int x, int y, int w, int h, int c);            /* an outline */
 int   d_text(int x, int y, int font, int c, const char *s);  /* y: the line the letters stand on; returns where it ends */
 int   d_width(int font, const char *s);
+void d_name(int x, int y, int room, const char *s);
 void  d_right(int x, int y, int font, int c, const char *s);
 void  d_center(int x, int y, int font, int c, const char *s);
 int   d_wrap(int x, int y, int w, int font, int c, const char *s, int lines);   /* returns the next line's y */
 void  d_icon(int x, int y, int icon, int c);                 /* top left  */
 void  d_accent(const uint8_t rgb[3]);
+void  d_dot(int x, int y, int c);       /* anywhere, on the screen or not */
+void  d_column(int x, int y, int n, const uint8_t *what, const uint8_t *dot);
+void  d_color(int place, const uint8_t rgb[3]);              /* until the next d_clear() */
+/* can.c: film cartridges */
+#define CANS 3                          /* at a time: slot 0..2           */
+int   can_width(int h);
+int   d_can(int x, int y, int h, const film_card *f, int slot, int turn, int out);
+void  d_film(int x, int y, int w, int h, int tongue);
+void  d_can_small(int x, int y, int h, int color);
 void  d_start(void);                    /* the start picture, in colors of its own */
 void  d_show(int all);                  /* puts the page on the screen    */
+void  d_look(const uint8_t **page, const uint32_t **colors);
+int   d_disturbed(void);                /* 1: Canon has drawn over it     */
 /* the print in the darkroom */
 #define PHOTO_W 480
 #define PHOTO_H 142
@@ -229,13 +247,14 @@ void  ui_go(const screen *s);
 void  ui_back(void);
 void  ui_only(const screen *s);         /* forget how we got here         */
 void  ui_redraw(void);
+void  ui_soon(void);                    /* once more, as soon as it can: something moves */
 void  ui_leave(void);                   /* back to taking pictures        */
 void  ui_canon_menu(void);
 int   ui_button(struct event *e);       /* these two run in Canon's button task */
 int   ui_dial(int clicks);
 
 /* ---- screens */
-extern const screen home, shelf, load_film, darkroom, rolls_list, prints, setup, help, welcome;
+extern const screen full, home, shelf, load_film, darkroom, rolls_list, prints, setup, help, welcome;
 extern int  shelf_for;                  /* the number of the roll that gets the film, or 0: a new one */
 extern int  prints_of;                  /* the number of the roll to look at */
 void  push_text(int push, char *t, int room);       /* +1 1/3 stops */

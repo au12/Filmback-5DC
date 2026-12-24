@@ -73,7 +73,7 @@ exit 0""",
 }
 
 
-def whole(system, kind="FAT32", photo=b"a photo", arg=None, ran=False, fs="MS-DOS FAT32", place="External", media="Removable", busy="0", spoil=None, shell="sh"):
+def whole(system, kind="FAT32", photo=b"a photo", arg=None, ran=False, films={}, fs="MS-DOS FAT32", place="External", media="Removable", busy="0", spoil=None, shell="sh"):
     d = tempfile.mkdtemp()
     for n, body in STANDINS.items():
         os.makedirs(d + "/bin", exist_ok=True)
@@ -85,6 +85,9 @@ def whole(system, kind="FAT32", photo=b"a photo", arg=None, ran=False, fs="MS-DO
     if ran:
         os.makedirs(volume + "/FILMBACK")
         open(volume + "/FILMBACK/STATE2.DAT", "wb").write(b"notes")
+    for n, text in films.items():
+        os.makedirs(volume + "/FILMBACK/FILMS", exist_ok=True)
+        open(f"{volume}/FILMBACK/FILMS/{n}", "wb").write(text)
     os.makedirs(d + "/dev")
     raw = d + ("/dev/rdisk4s1" if system == "Darwin" else "/dev/disk4s1")
     disk = sector(kind) + os.urandom(65536)
@@ -117,6 +120,13 @@ for system in ("Darwin", "Linux"):
                 check(os.path.exists(volume + "/" + p) and open(volume + "/" + p, "rb").read() == open(os.path.join(root, f), "rb").read(), f"{what}: {p} is on the card")
         check(open(volume + "/DCIM/100EOS5D/IMG_0001.CR2", "rb").read() == b"a photo", f"{what}: the photos are still there")
         check(("diskutil eject" in log) == (system == "Darwin"), f"{what}: it is ejected", log)
+# the films of 0.2: gone if they are as they came, kept if somebody made them their own
+OLD = open(os.path.join(HERE, "old-honey200.flm"), "rb").read()
+for system in ("Darwin", "Linux"):
+    volume = whole(system, films={"HONEY200.FLM": OLD, "MINE.FLM": b"NAME Mine\n"})[1] + "/FILMBACK/FILMS/"
+    check(not os.path.exists(volume + "HONEY200.FLM") and os.path.exists(volume + "MINE.FLM"), f"{system}: an old film goes, one's own stays")
+    volume = whole(system, films={"HONEY200.FLM": OLD + b"GRAIN 40\n"})[1] + "/FILMBACK/FILMS/"
+    check(os.path.exists(volume + "HONEY200.FLM"), f"{system}: an old film that was changed stays")
 r = whole("Darwin", ran=True)[0]
 check(r.returncode == 0 and "The card is ready" in r.stdout and "switch" not in r.stdout, "a card that Filmback has started from: no word about the switch", r.stdout)
 for what, r in {

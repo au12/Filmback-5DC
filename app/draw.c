@@ -38,26 +38,33 @@ static void mix_with(int a)
     }
 }
 
+/* The usual colors, but whatever ACCENT is at the moment. */
 static void colors(void)
 {
-    int i;
-    if (palette[0] && !borrowed) return;
-    borrowed = 0;
-    for (i = 0; i < 16; i++) palette[i] = look_palette[i];
-    for (i = 0; i < 16; i++) mix_with(i);
+    int i; uint32_t is;
+    if (!palette[0] || borrowed) {
+        borrowed = 0;
+        memcpy(palette, look_palette, sizeof palette);
+        for (i = 0; i < 16; i++) mix_with(i);
+        return;
+    }
+    for (is = 0, i = 0; i < 16; i++) if (i != ACCENT && palette[i] != look_palette[i]) { palette[i] = look_palette[i]; is |= 1u << i; }
+    for (i = 0; i < 16; i++) if (is >> i & 1) mix_with(i);
 }
 
-void d_accent(const uint8_t rgb[3])
+/* Another color in one place of the palette, until the next d_clear(). */
+void d_color(int place, const uint8_t rgb[3])
 {
     int r = rgb[0], g = rgb[1], b = rgb[2], y, u, v; uint32_t w;
-    colors();
     y = (299 * r + 587 * g + 114 * b) / 1000;
     u = (b - y) * 564 * 224 / 255000; v = (r - y) * 713 * 224 / 255000;
     w = 3u << 24 | (uint32_t)(16 + y * 219 / 255) << 16 | (uint32_t)(u & 255) << 8 | (uint32_t)(v & 255);
-    if (w == palette[ACCENT]) return;
-    palette[ACCENT] = w;
-    mix_with(ACCENT);
+    if (w == palette[place]) return;
+    palette[place] = w;
+    mix_with(place);
 }
+
+void d_accent(const uint8_t rgb[3]) { d_color(ACCENT, rgb); }
 
 /* ------------------------------------------------------- dots and boxes */
 
@@ -65,6 +72,21 @@ static void dot(int x, int y, int c)
 {
     uint8_t *p = &page[y][x >> 1];
     *p = (uint8_t)(x & 1 ? (*p & 0x0F) | c << 4 : (*p & 0xF0) | c);
+}
+
+void d_dot(int x, int y, int c) { if ((unsigned)x < W && (unsigned)y < H) dot(x, y, c); }
+
+/* n dots downwards. dot: four colors that take turns, by the row; what: which
+ * four of them each dot takes, or NULL. */
+void d_column(int x, int y, int n, const uint8_t *what, const uint8_t *dot)
+{
+    uint8_t *p; int keep = x & 1 ? 0x0F : 0xF0, up = x & 1 ? 4 : 0;
+    if ((unsigned)x >= W) return;
+    if (y < 0) { n += y; if (what) what -= y; y = 0; }
+    if (y + n > H) n = H - y;
+    p = &page[0][0] + y * (W / 2) + (x >> 1);
+    if (what) for (; n > 0; n--, y++, p += W / 2) *p = (uint8_t)((*p & keep) | dot[*what++ * 4 + (y & 3)] << up);
+    else for (; n > 0; n--, y++, p += W / 2) *p = (uint8_t)((*p & keep) | dot[y & 3] << up);
 }
 
 static int dot_at(int x, int y) { uint8_t v = page[y][x >> 1]; return x & 1 ? v >> 4 : v & 15; }
@@ -156,6 +178,8 @@ static int width_of(int font, const char *s, int n)
 }
 
 int  d_width(int font, const char *s) { return width_of(font, s, 1000); }
+/* A film's name, as large as there is room for. */
+void d_name(int x, int y, int room, const char *s) { d_text(x, y, d_width(F_TITLE, s) <= room ? F_TITLE : d_width(F_HEAD, s) <= room ? F_HEAD : F_BODY, WHITE, s); }
 void d_right(int x, int y, int font, int c, const char *s) { d_text(x - d_width(font, s), y, font, c, s); }
 void d_center(int x, int y, int font, int c, const char *s) { d_text(x - d_width(font, s) / 2, y, font, c, s); }
 
@@ -276,3 +300,19 @@ void d_show(int all)
     }
     memcpy((void *)(at | UNCACHED), page, sizeof page);
 }
+
+/* A look at every eighth row, at eight places that move along. Canon's menu
+ * draws parts of itself again now and then, and what it draws is larger than
+ * that. */
+int d_disturbed(void)
+{
+    uint32_t to = OVERLAY, at = to & ~UNCACHED; int x, y, i;
+    if (!DISPLAY_IS_ON || !BITMAP_READY || going_off || (to & 3) || at < 0x10000 || at + sizeof page > 0x02000000) return 0;
+    for (i = 0; i < 16; i++) if (PALETTE_COPY(i) != palette[i]) return 1;
+    for (y = 3; y < H; y += 8) for (x = y * 5 % 44 & ~3; x < W / 2; x += 44)
+        if (*(volatile uint32_t *)((at | UNCACHED) + (uint32_t)(y * (W / 2) + x)) != *(uint32_t *)(void *)&page[y][x]) return 1;
+    return 0;
+}
+
+/* The page as it is: for the film maker's web page, which has another screen. */
+void d_look(const uint8_t **p, const uint32_t **colors_) { *p = page[0]; *colors_ = palette; }

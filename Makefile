@@ -4,6 +4,7 @@
 #     make zip        the same with the installer, as it is published
 #     make test       everything that can be tested without a camera (nine minutes)
 #     make host       only the programs for the computer: fbdev and vcam
+#     make site       the Film Lab, the page to make films with (needs clang and lld)
 #     make screens    takes the pictures in the documentation again
 #
 # Needs gcc, arm-none-eabi-gcc and python3; the tests also need numpy and
@@ -24,7 +25,7 @@ LINK    := $(ARM)gcc -mcpu=arm946e-s -marm -nostdlib -Wl,--gc-sections
 ENGINE  := $(wildcard engine/*.c)
 ENGASM  := $(wildcard engine/arm/*.S)
 
-.PHONY: all card zip host test test-long screens clean
+.PHONY: all card zip host site test test-long screens clean
 .SECONDARY:
 all: card
 
@@ -78,7 +79,7 @@ APPOBJ  := $(patsubst app/%.c,$(B)/obj/app/%.o,$(APP))
 $(B)/obj/app/%.o: app/%.c VERSION | $(B)/obj/app/ $(B)/obj/app/screens/
 	$(ARMCC) $(SMALL) '-DVERSION="$(VERSION)"' -c -o $@ $<
 # error diffusion on the darkroom's picture is worth some speed
-$(B)/obj/app/draw.o: SMALL := -O2
+$(B)/obj/app/draw.o $(B)/obj/app/can.o: SMALL := -O2
 $(B)/filmback.elf: $(APPOBJ) $(ENGFAST) $(B)/obj/boot/canon.o app/app.ld
 	$(LINK) -Wl,-T,app/app.ld -Wl,-Map,$(B)/filmback.map -o $@ $(filter %.o,$^) -lgcc
 $(B)/FILMBACK.BIN: $(B)/filmback.elf tools/pack.py
@@ -104,6 +105,10 @@ zip: card
 	chmod +x $(B)/$(NAME)/prepare-card.sh
 	cd $(B) && find $(NAME) -type f | sort | zip -q -X $(NAME).zip -@
 	@echo "$(B)/$(NAME).zip"
+
+# the Film Lab: the engine and the camera's own screen, in a web page
+site:
+	sh web/build.sh $(B)/site
 
 # stand-ins for the main program, to test the starter with
 STUBS := $(foreach b,good slow crash hang never,$(foreach v,1 2,$(B)/$(b)$(v).BIN))
@@ -134,6 +139,8 @@ test: card $(TESTERS) $(B)/filmback.nm
 	$(PY) tests/starter.py
 	$(PY) tests/engine.py
 	$(PY) tests/app.py
+	$(PY) tests/full.py
+	$(PY) tests/web.py
 	$(PY) tests/opening.py
 	$(PY) tests/trouble.py 12
 

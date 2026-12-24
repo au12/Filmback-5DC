@@ -1,0 +1,24 @@
+# Portra 800. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Portra 800
+MAKER      Kodak
+DESC       Portra after sunset: richer, a little grain
+ISO        800
+KIND       NEGATIVE
+WB         DAYLIGHT
+ACCENT     204  120   70
+ACCENT2    250  232  214
+LABEL      1
+CURVE_R    0 12  32 41  64 73  96 107  128 143  160 176  192 206  224 233  255 253
+CURVE_G    0 11  32 38  64 69  96 102  128 137  160 170  192 201  224 227  255 249
+CURVE_B    0 11  32 37  64 65  96 95  128 127  160 161  192 191  224 217  255 241
+MIX          96  -11   15     8   99   -7    -9   11   99
+SAT        87
+HUE_SAT     137  137  101   99  128  116
+HUE_ROT      -7   -6    0  -12  -12   -8
+HUE_LUM     103   99   94  105   98  101
+FADE          3   15
+HALATION     24  230   13
+HAL_TINT    255   90   44
+GRAIN      24
+GRAIN_SIZE 42
+SHARP      28

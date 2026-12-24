@@ -1,0 +1,22 @@
+# Ektar 100. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Ektar 100
+MAKER      Kodak
+DESC       Crisp and vivid, with strong reds
+ISO        100
+KIND       NEGATIVE
+WB         DAYLIGHT
+ACCENT     204   40   44
+ACCENT2    250  238  224
+LABEL      3
+CURVE_R    0 5  32 24  64 52  96 90  128 133  160 174  192 209  224 236  255 255
+CURVE_G    0 5  32 25  64 53  96 88  128 130  160 171  192 206  224 233  255 253
+CURVE_B    0 8  32 30  64 57  96 89  128 128  160 168  192 202  224 228  255 249
+MIX         107  -10    3     2   94    3    -5   19   86
+SAT        82
+HUE_SAT     130  131  122  117  138  133
+HUE_ROT      -1    0    0   -1    0   -4
+HUE_LUM     102   98   99  101   99  101
+FADE          0   15
+GRAIN      6
+GRAIN_SIZE 18
+SHARP      42

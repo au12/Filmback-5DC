@@ -23,13 +23,18 @@ Every print is a full-size JPEG, 4368 x 2912, made from the raw.
 ## What it does
 
 - **Rolls.** 12, 24, 36 or 72 frames, or no end. When one is full, the next
-  begins by itself.
+  begins by itself, and [a screen](docs/screenshots/full.png) and the blue light
+  tell you.
 - **Nothing runs while you shoot.** Filmback works out afterwards which photo is
   on which roll, so there is nothing that could slow the camera down.
 - **Full-size prints from the raw,** not from the camera's JPEG. White balance,
   highlights and shadows come from the sensor's own numbers.
-- **Thirteen films,** from soft and creamy to coarse and black. Each is a small
-  text file you can change. Soup Engine's recipes work too.
+- **Twenty films by their real names,** from Portra 400 and Gold 200 to
+  CineStill 800T, Kodachrome 64 and Tri-X 400, each matched to
+  [what is known of it](docs/films.md#how-close-are-they).
+- **Cartridges on the shelf** that turn as you go through them.
+- **[Film Lab](https://au12.github.io/Filmback-5DC/):** make your own films on a web
+  page, with your own photos, and see exactly the print that the camera will make.
 - **Push and pull,** grain, halation, black and white through a filter.
 - **Print a roll again** on another film. The raws never change.
 - **Its own screens,** large and plain, with a print appearing as it develops,
@@ -39,8 +44,22 @@ Every print is a full-size JPEG, 4368 x 2912, made from the raw.
 
 [How to use it](docs/using.md) · [The films](docs/films.md)
 
-![Six of the films: Honey 200, Mint 400, Alpine 50, then Postcard 64, Matinee 800, Newsprint 400](docs/films/sheet.jpg)
-*Honey 200, Mint 400, Alpine 50. Postcard 64, Matinee 800, Newsprint 400.*
+![Six of the films: Portra 400, Gold 200, Velvia 50, then Kodachrome 64, CineStill 800T, Tri-X 400](docs/films/sheet.jpg)
+*Portra 400, Gold 200, Velvia 50. Kodachrome 64, CineStill 800T, Tri-X 400.*
+
+## Film Lab
+
+<p align="center">
+<img src="docs/screenshots/lab-desktop.jpg" width="76%" alt="The Film Lab: a shelf of cartridges, a photo half with the film and half without, and the film's curve">
+<img src="docs/screenshots/lab-phone.jpg" width="21.5%" alt="The same on a phone">
+</p>
+
+**[au12.github.io/Filmback-5DC](https://au12.github.io/Filmback-5DC/)** Start from
+any film, bend its curves, turn its colors, set grain and glow, design the
+cartridge. Open a JPEG, or a raw from your 5D: then *Print it as the camera does*
+runs the camera's own engine and gives the same file, dot for dot, in half a
+second. Save the film, copy it to `FILMBACK/FILMS`, done. Your photos stay on your
+computer; nothing is uploaded.
 
 ## Safe by design
 
@@ -72,7 +91,7 @@ You need the first 5D, from 2005, with firmware 1.1.1.
 
 ## Speed
 
-A full-size print took 18.5 seconds on the first real 5D. That is about 4
+A full-size print takes 18 to 19 seconds on the first real 5D. That is about 4
 minutes for a roll of 12 and 11 for 36. Photos come first at any time: half-press the shutter button and developing waits.
 
 [How it works](docs/how-it-works.md)
@@ -83,14 +102,18 @@ minutes for a roll of 12 and 11 for 36. Photos come first at any time: half-pres
 - It develops raws. With *Quality* on JPEG only there is nothing to develop.
 - Canon's playback doesn't show the prints. Filmback does.
 - Formatting a card in the camera removes Filmback from it.
-- Set Canon's *Auto power off* to *Off* before you develop a roll, or the
-  camera falls asleep in the middle and goes on later.
+- Switch on *Stay awake to develop* before you develop a roll, or set Canon's *Auto
+  power off* to *Off*. Otherwise the camera falls asleep in the middle and goes on
+  later. (The first of the two is new and hasn't been tried on a real 5D yet.)
+- The films are as close as tables and scans can bring them. Nobody has compared
+  them with a real roll of the same scene.
 
 ## The screens
 
 | | |
 |---|---|
 | ![The start picture: a frame of film, half raw and half mountains](docs/screenshots/start.png) | ![A roll is done](docs/screenshots/developed.png) |
+| ![The roll is full](docs/screenshots/full.png) | ![The film shelf, in black and white](docs/screenshots/shelf-bw.png) |
 | ![The film shelf](docs/screenshots/shelf.png) | ![A new roll](docs/screenshots/load.png) |
 | ![The rolls](docs/screenshots/rolls.png) | ![What you can do with a roll](docs/screenshots/roll.png) |
 | ![Looking at the prints](docs/screenshots/prints.png) | ![The settings](docs/screenshots/settings.png) |
@@ -101,7 +124,7 @@ minutes for a roll of 12 and 11 for 36. Photos come first at any time: half-pres
 |---|---|
 | [Installing](docs/install.md) | the card, the switch, updating, getting rid of it |
 | [Using it](docs/using.md) | buttons, rolls, developing, settings |
-| [Films](docs/films.md) | all thirteen, and how to write your own |
+| [Films](docs/films.md) | all twenty, how they were matched, and how to make your own |
 | [Safety](docs/safety.md) | what it does to the camera, and what happens if |
 | [The first-run list](docs/first-run.md) | for whoever tries it first |
 | [Troubleshooting](docs/troubleshooting.md) | and reporting a fault |
@@ -112,8 +135,8 @@ minutes for a roll of 12 and 11 for 36. Photos come first at any time: half-pres
 
 ## Thanks
 
-Filmback has no Magic Lantern in it and runs without it, but it wouldn't exist
-without what its people found out.
+Filmback runs without Magic Lantern. Only the few bytes that start it are theirs.
+But it wouldn't exist without what its people found out.
 
 - [Magic Lantern](https://magiclantern.fm): how to start next to Canon's
   firmware, and nearly every address in it. Their installer turns the switch.
@@ -122,6 +145,10 @@ without what its people found out.
   format is its own.
 - [M-Film](https://github.com/HNGSeries/mfilm-canon-film-simulation): shoot
   first, develop the roll later.
+- The [RawTherapee Film Simulation Collection](https://rawpedia.rawtherapee.com/Film_Simulation)
+  by Pat David, Pavlov Dmitry and Michael Ezra: how each film turns its colors.
+- [Soup Stocks](https://jiijii0.github.io/soup-stocks/), the first page to make
+  films for a 5D.
 - dcraw, LibRaw and ExifTool, for what is in a CR2.
 - [Barlow](https://github.com/jpt/barlow), the letters on the screen, by Jeremy
   Tribby, under the SIL Open Font License.
@@ -130,7 +157,9 @@ without what its people found out.
 
 [GPL-2.0-or-later](LICENSE), like the projects it builds on. The letters in
 `app/look.c` are made from Barlow and stay under the
-[SIL Open Font License](docs/OFL.txt).
+[SIL Open Font License](docs/OFL.txt). The film recipes in `films/` are under
+[CC BY-SA 4.0](films/LICENSE.md).
 
-Canon and EOS are trademarks of Canon Inc., which has nothing to do with this
-and doesn't support it. You use it at your own risk.
+Canon and EOS are trademarks of Canon Inc. The names of the films and their
+makers belong to their owners. None of them has anything to do with this or
+supports it. You use it at your own risk.

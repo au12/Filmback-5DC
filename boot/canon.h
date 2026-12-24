@@ -105,7 +105,7 @@ void    *prop_cleanup(void *token, uint32_t id);
 void     prop_request_change(uint32_t id, const void *buf, uint32_t len);
 
 #define PROP_FILE       0x02010002u
-#define PROP_AUTO_OFF   0x80030024u     /* 3: start counting again. Never tried on a 5D */
+#define PROP_AUTO_OFF   0x80030009u     /* 2: no auto power off, 1: as set in the menu again. Canon does this around erasing a photo */
 #define PROP_SHUTDOWN   0x80010001u     /* 0: asked to switch off, 3: does, 4: doesn't */
 
 

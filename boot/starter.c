@@ -321,8 +321,11 @@ static int start_main(int hooked_at)
     }
     if (!c) return BAD_FILE;
 
-    /* give a hand on the trash button time to be seen */
-    while ((int)tickGet() - hooked_at < 60) msleep(20);
+    /* somebody has begun to tap trash: time for the rest */
+    while (trash && trash < 3 && (int)tickGet() - hooked_at < 120) msleep(20);
+    /* and switched off again before anyone was listening for it: the camera
+     * would be gone by now. Reading the real program takes about as long. */
+    while ((int)tickGet() - hooked_at < 25) msleep(20);
     if (going_off) really_off();
     if (trash >= 3) return TRASH_HELD;
 
@@ -382,7 +385,7 @@ void starter(void)
     /* Canon may not have the card's side of things running yet, and a call
      * into it could then wait for ever. Magic Lantern's build lets some time
      * pass here as well. */
-    msleep(500);
+    msleep(200);
     step = 4;
     hooked_at = (int)tickGet();
     lent = AllocateMemory(PIECE + 64);

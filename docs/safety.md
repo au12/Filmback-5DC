@@ -5,7 +5,8 @@ to the camera's settings memory. Take the card out and you have the 5D you
 always had. What is left is the one start-up switch, and that has been turned
 on and off on this camera since 2012.
 
-**None of this has run on a real camera yet.** It has run in a
+**It runs on one real 5D,** since December 24, 2026: whole rolls, without a crash
+so far. Before that and with every version it runs in a
 [virtual 5D](development.md#the-virtual-5d) several thousand times, with
 batteries pulled and cards refusing. That finds a lot, but it can't find what
 the virtual camera gets wrong about the real one.
@@ -22,10 +23,14 @@ the virtual camera gets wrong about the real one.
 | Everything else | Lives in memory, and is gone when you switch off. |
 
 Everything Filmback asks of Canon's firmware, other programs have asked of real
-5Ds before. There are two exceptions, and both are off until you turn them on.
-*Stay awake to develop* sends the camera a message that is only known from
-later models. *Start picture: When the camera starts* opens Canon's menu
-without anybody having pressed a button.
+5Ds before, with one exception that is off until you turn it on. *Stay awake to
+develop* asks the camera to leave auto power off alone for a while. Canon's own
+firmware asks the same around erasing a photo. It is a message, not a setting:
+nothing of it is stored, and it is over when the camera is switched off.
+
+The screen that says a roll is full, and *Start picture: When the camera starts*,
+open Canon's menu without anybody having pressed a button. A real 5D has done
+that for the start picture, and nothing came of it.
 
 A bricked camera is one whose own firmware is damaged. For that, something has
 to write to it. The only programs in this story that write to the camera at

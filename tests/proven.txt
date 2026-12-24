@@ -4,6 +4,7 @@
 #   2012   by Magic Lantern's build of 2012 for this camera: read off its own
 #          branch instructions and tables
 #   soup   by Soup Engine, on its author's 5D
+#   rom    by Canon itself, in the ordinary use of the camera: read in the ROM
 #   asked  by nobody that we know of; only used when somebody switches it on
 
 FFB187F4 2012  msleep
@@ -46,4 +47,4 @@ FFAB3CD4 2012  prop_cleanup
 FFAB3D44 2012  prop_request_change
 02010002 2012  property: the last photo's number
 80010001 2012  property: switching off
-80030024 asked property: start counting to auto power off again
+80030009 rom   property: auto power off, 2 not now, 1 as set

@@ -1,0 +1,24 @@
+# Portra 400. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Portra 400
+MAKER      Kodak
+DESC       Soft, warm, kind to skin. The people film
+ISO        400
+KIND       NEGATIVE
+WB         DAYLIGHT
+ACCENT     236  176   84
+ACCENT2    250  240  226
+LABEL      1
+CURVE_R    0 11  32 48  64 82  96 115  128 145  160 173  192 199  224 226  255 253
+CURVE_G    0 11  32 47  64 80  96 112  128 141  160 169  192 196  224 223  255 250
+CURVE_B    0 12  32 47  64 79  96 107  128 133  160 162  192 188  224 214  255 244
+MIX         100  -30   29     8  103  -11   -14    5  109
+SAT        85
+HUE_SAT     128  127   60   98  115   89
+HUE_ROT      -7  -14   -5  -13  -22  -12
+HUE_LUM     100   97   96  106   96  104
+FADE         40   15
+HALATION     18  234   12
+HAL_TINT    255   96   50
+GRAIN      16
+GRAIN_SIZE 34
+SHARP      28

@@ -7,11 +7,11 @@
 
 static const char *const pages[][2] = {
     { "Shoot", "Set the camera" S_QUOTE "s Quality to RAW and take photos as always. Nothing of Filmback runs while you do.\n"
-      "Every raw taken after you load a film is a frame on that roll." },
+      "Every raw taken after you load a film is a frame on that roll. When it is full, the blue light blinks and the screen says so." },
     { "Develop", "Develop turns the whole roll into full-size JPEGs, one after the other.\n"
       "Half-press the shutter button to take a photo. Developing waits, and goes on when you open Filmback again." },
-    { "Falling asleep", "Developing takes a while. In Canon" S_QUOTE "s menu, set Auto power off to Off first, or the camera falls asleep in the middle. Nothing is lost: it goes on where it was.\n"
-      "Stay awake to develop, in the settings, may do it for you. It has never been tried on a 5D." },
+    { "Falling asleep", "Developing takes a while. Switch on Stay awake to develop, in the settings, or set Auto power off to Off in Canon" S_QUOTE "s menu. Otherwise the camera falls asleep in the middle.\n"
+      "Nothing is lost then: it goes on where it was." },
     { "Your files", "Raws are never changed. The prints are in DCIM, in a folder for each roll.\n"
       "Formatting the card in the camera removes Filmback as well: copy its files back, or keep a card for it." },
     { "Without Filmback", "Take the card out, or use one without Filmback, and the camera is a plain 5D.\n"

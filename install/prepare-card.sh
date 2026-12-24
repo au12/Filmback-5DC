@@ -4,8 +4,9 @@
 #     sh prepare-card.sh /Volumes/EOS_DIGITAL
 #
 # It copies the files, and marks the card as one the camera may start from:
-# the words EOS_DEVELOP and BOOTDISK in the card's first sector. Nothing else
-# on the card changes; your photos stay where they are.
+# the words EOS_DEVELOP and BOOTDISK in the card's first sector. Films of an
+# older Filmback that now have another name are replaced, unless you changed
+# them. Nothing else on the card changes; your photos stay where they are.
 #
 # It needs your password for that one sector. Before writing it, it checks
 # that this really is a memory card's first sector, and afterwards it reads
@@ -45,7 +46,7 @@ mark() {
 # for the tests: only the sector, in a file
 if [ "${1:-}" = --sector ]; then mark "$2" "$3"; exit 0; fi
 
-[ $# = 1 ] || { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[ $# = 1 ] || { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 CARD=${1%/}
 FILES=$HERE/card
 [ -f "$FILES/AUTOEXEC.BIN" ] && [ -f "$FILES/FILMBACK/FILMBACK.BIN" ] || die "the folder 'card' is not beside this script"
@@ -82,6 +83,25 @@ for f in "$FILES"/FILMBACK/FILMS/*; do cp "$f" "$CARD/FILMBACK/FILMS/" || die "t
 cp "$FILES/AUTOEXEC.BIN" "$CARD/" || die "the card can't be written"
 sync
 for f in AUTOEXEC.BIN FILMBACK/FILMBACK.BIN; do cmp -s "$FILES/$f" "$CARD/$f" || die "$f arrived damaged. Try again, or another card"; done
+# The twelve films of Filmback 0.1 and 0.2 have new recipes and names. Their
+# files go, unless somebody has changed one: then it is that person's film.
+while read -r sum size f; do
+    old=$CARD/FILMBACK/FILMS/$f
+    [ -f "$old" ] && [ "$(cksum < "$old" | tr -s ' ' | sed 's/^ //')" = "$sum $size" ] && rm -f "$old"
+done <<'END'
+2933189614 593 ALPINE50.FLM
+4216746964 572 CARMINE.FLM
+3735131031 644 CORNER.FLM
+1141478803 581 HONEY200.FLM
+1690152201 583 LINEN400.FLM
+2283797370 664 MATINEE.FLM
+3720558646 359 MIDNIGHT.FLM
+1446078336 582 MINT400.FLM
+1647965839 329 NEWSPRNT.FLM
+1548121920 578 POSTCARD.FLM
+2312484366 372 SILVER.FLM
+3329976177 580 STUDIO.FLM
+END
 rm -f "$CARD"/._* "$CARD"/FILMBACK/._* "$CARD"/FILMBACK/FILMS/._* 2>/dev/null
 
 echo "Marking the card as one to start from (this asks for your password) ..."

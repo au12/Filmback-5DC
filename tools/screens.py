@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 import mkraw  # noqa: E402
-from rig import CARD, CLOSE, OPEN, OUT, fresh_card, run  # noqa: E402
+from rig import CARD, CLOSE, OPEN, OUT, fresh_card, load_film, run  # noqa: E402
 
 PHOTOS = os.path.join(ROOT, "docs", "photos")
 SHOTS = os.path.join(ROOT, "docs", "screenshots")
@@ -73,18 +73,22 @@ def screens():
         go("".join(f"shoot {raw[NAMES[(start + i) % 5]]}\nwait 250\n" for i in range(n)) + "wait 1500")
         number += n
 
-    go("press trash\n" + shot("start") + "wait 900\n" + shot("welcome") + "press set\nwait 200\npress wheel-down\n" + shot("shelf")
-       + "press set\nwait 200\n" + shot("load") + "press set\nwait 400\n" + CLOSE)
+    go("press trash\n" + shot("start") + "wait 900\n" + shot("welcome") + "press set\nwait 900\npress wheel-down\nwait 700\n" + shot("shelf")
+       + "press set\nwait 900\n" + shot("load") + "press set\nwait 400\n" + CLOSE)
     shoot(14)
     go(OPEN + shot("home"))
     go(OPEN + "press set\n" + shot("before") + "press set\nuntil-file DCIM/ROLL0001/IMG_0006.JPG 90000\nwait 1900\n" + shot("darkroom")
        + "until-file DCIM/ROLL0001/IMG_0014.JPG 200000\nwait 2500\n" + shot("developed"))
     # the next roll in black and white. With nothing to develop, Film is chosen first
-    go(OPEN + "press set\nwait 200\npress wheel-down 9\nwait 100\n" + shot("shelf-bw") + "press set\nwait 200\npress set\nwait 400\n" + CLOSE)
+    go(OPEN + "press set\nwait 200\npress wheel-down 14\nwait 100\n" + shot("shelf-bw") + "press set\nwait 900\npress set\nwait 400\n" + CLOSE)
     shoot(26, 1)
     go(OPEN + "press right 2\npress set\n" + shot("rolls") + "press wheel-down\npress set\n" + shot("roll") + "press set\nwait 300\npress wheel-down 2\n" + shot("prints"))
-    go(OPEN + "press right 3\npress set\npress wheel-down\n" + shot("settings"))
+    go(OPEN + "press right 3\npress set\npress wheel-down 7\npress set\n" + shot("settings"))
     go(OPEN + "press info\nwait 200\n" + shot("help") + "press set\n" + shot("how"))
+    c.close()
+    c, number = fresh_card(), 1         # twelve frames, and the screen comes up by itself
+    go(load_film(9, 12, True))
+    go("".join(f"shoot {raw[NAMES[i % 5]]}\nwait 250\n" for i in range(12)) + "wait 4500\n" + shot("full"))
     c.close()
     for f in os.listdir(SHOTS):         # a screen has sixteen colors
         if f.endswith(".png"):
@@ -110,7 +114,7 @@ def samples():
             s.paste(printed(f, n, 360, 240), (i * 366, 0))
         s.save(os.path.join(SAMPLES, f.split(".")[0].lower() + ".jpg"), quality=86)
     s = Image.new("RGB", (480 * 3 + 16, 320 * 2 + 8), (255, 255, 255))
-    for i, f in enumerate(["HONEY200.FLM", "MINT400.FLM", "ALPINE50.FLM", "POSTCARD.FLM", "MATINEE.FLM", "NEWSPRNT.FLM"]):
+    for i, f in enumerate(["PORTR400.FLM", "GOLD200.FLM", "VELVIA50.FLM", "KODACHRM.FLM", "CINE800T.FLM", "TRIX400.FLM"]):
         s.paste(printed(f, "cat" if i < 3 else "rocket", 480, 320), (i % 3 * 488, i // 3 * 328))
     s.save(os.path.join(SAMPLES, "sheet.jpg"), quality=88)
 

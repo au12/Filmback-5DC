@@ -86,6 +86,7 @@ uint32_t crc32(const void *p, uint32_t n)
     return ~c;
 }
 
+#ifndef FB_WEB                          /* only the camera has these */
 /* Two tasks may change the same word; an interrupt could switch between
  * them halfway. */
 void cli_and(volatile uint32_t *v, uint32_t mask)
@@ -113,6 +114,7 @@ void cli_or(volatile uint32_t *v, uint32_t mask)
 void cache_clean(const void *p, uint32_t n)  { LINES("c7, c10, 1"); }
 void cache_drop(void *p, uint32_t n)         { LINES("c7, c14, 1"); }
 void cache_forget(void *p, uint32_t n)       { LINES("c7, c6, 1"); }
+#endif
 
 /* ----------------------------------- what the compiler expects to exist */
 

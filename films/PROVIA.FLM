@@ -1,0 +1,22 @@
+# Provia 100F. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Provia 100F
+MAKER      Fujifilm
+DESC       A neutral slide with a little snap
+ISO        100
+KIND       SLIDE
+WB         DAYLIGHT
+ACCENT     70  130  176
+ACCENT2    226  232  236
+LABEL      4
+CURVE_R    0 3  32 24  64 52  96 89  128 131  160 172  192 207  224 235  255 255
+CURVE_G    0 3  32 25  64 53  96 89  128 131  160 172  192 207  224 235  255 255
+CURVE_B    0 5  32 29  64 57  96 91  128 131  160 172  192 207  224 234  255 254
+MIX         102    4   -6    -5  110   -5    -7   23   84
+SAT        87
+HUE_SAT     119  119  101  117  123  127
+HUE_ROT       0   -2    0    0    0   -1
+HUE_LUM     102  100  102   99  100  100
+FADE          0   15
+GRAIN      7
+GRAIN_SIZE 16
+SHARP      42

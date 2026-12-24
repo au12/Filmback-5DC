@@ -46,6 +46,14 @@ cameras may get one of their own, so keep `engine/` free of anything about the
 - Assembly has a C version beside it that gives the same bits.
 - Prints from the camera and from `fbdev` are the same, dot for dot.
 - A setting takes its byte from `spare`, so that old state files still fit.
+- Films have their real names. The cartridges are Filmback's own designs: never a
+  maker's packaging, colors as they print them, or logo.
+- A film's file name has eight letters at most before the dot.
+- The screen for a full roll never gets in the way of a photo: it waits until the
+  camera has been left alone. `tests/full.py`.
+- The Film Lab (`web/`) runs the camera's own engine and shelf. A print from it is
+  the camera's, dot for dot. No packages, no build tools but clang, no uploads.
+- The recipes are CC BY-SA 4.0 (`films/LICENSE.md`), the rest is GPL.
 - No Move up and Move down. Films are ordered by `ORDER.TXT`.
 - Text on the screens, in the docs and in comments is short and plain, and says
   what it means for the person holding the camera.
@@ -80,7 +88,7 @@ every line break in the notes of a release.
 ## Adam's to decide
 
 - Whether *Stay awake to develop* should be on from the start, once a real 5D
-  has shown that it works.
-- Whether the start picture should show at every switch-on from the start, once
-  a real 5D has shown that it works. It shows at every wake-up then, too.
+  has shown that it works. The one in 0.2 didn't; 0.3 uses another property.
+- Whether the start picture should show at every switch-on from the start. It
+  works on his 5D. It shows at every wake-up then, too.
 - What comes after the first real run: see `ROADMAP.md`.

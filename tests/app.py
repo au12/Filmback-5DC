@@ -24,7 +24,7 @@ from rig import (CARD, CLOSE, DEVELOP, OPEN, OUT, PHOTOS, Card, Checks, State, f
 
 check = Checks("app")
 photos.make()
-LINEN, HONEY = "LINEN400.FLM", "HONEY200.FLM"
+LINEN, HONEY = "PORTR400.FLM", "GOLD200.FLM"
 
 
 def go(card, script, what, *options, keep=True, tail="wait 300"):
@@ -123,7 +123,7 @@ for i in range(5):
     cam = c.read(f"DCIM/ROLL0001/IMG_{i + 1:04d}.JPG")
     check(as_on_pc(cam, i, HONEY), f"print {i + 1} is, dot for dot, what the computer makes")
     check(thumbnail(cam) == (160, 108), f"print {i + 1} has a thumbnail", thumbnail(cam))
-check(b"Honey 200" in cam[:4096] and b"Roll 1, frame 5" in cam[:4096] and b"Canon EOS 5D" in cam[:4096], "the print says what it is")
+check(b"Gold 200" in cam[:4096] and b"Roll 1, frame 5" in cam[:4096] and b"Canon EOS 5D" in cam[:4096], "the print says what it is")
 
 # printing it again on another film, and deleting prints
 r = go(c, OPEN + "press right 1\npress set\nwait 200\npress set\nwait 200\npress wheel-down\npress set\nwait 200\n"
@@ -146,10 +146,10 @@ check(len(c.names("DCIM/ROLL0002")) == 5, "one press deletes nothing")
 # ---------- where nobody knows what a Canon function returns: the other answer
 c = fresh_card()
 os.rename(c.path("FILMBACK/FILMS/" + HONEY), c.path("FILMBACK/FILMS/My golden film.flm"))
-c.put("FILMBACK/FILMS/ORDER.TXT", b"mint400.flm\r\nMY GOLDEN FILM.FLM\r\n")
+c.put("FILMBACK/FILMS/ORDER.TXT", b"pro400h.flm\r\nMY GOLDEN FILM.FLM\r\n")
 r = go(c, load_film(2, 36, True), "odd answers: loading a film", "--odd")
 s = State(c)
-check(len(s.rolls) == 1 and s.rolls[0]["film"] == "ALPINE50.FLM", "odd answers: ORDER.TXT leaves the rest by name", s.rolls)
+check(len(s.rolls) == 1 and s.rolls[0]["film"] == "ACROS100.FLM", "odd answers: ORDER.TXT leaves the rest by name", s.rolls)
 r = go(c, OPEN + "press set\nwait 200\npress wheel-up 1\npress set\nwait 300\n" + CLOSE, "a film with a long name", "--odd")
 r = go(c, shots(3) + "wait 1000\n" + OPEN + DEVELOP + wait_for_prints("ROLL0001", "IMG_0003"), "odd answers: a roll", "--odd")
 s = State(c).roll(1)
@@ -189,7 +189,7 @@ check(s["frames"] == 2 and s["from_"] == key(100, 3), "a roll starts after the p
 c = fresh_card()                        # ... which can go on the roll as well
 for i in range(3):
     c.put(f"DCIM/100EOS5D/IMG_{i + 1:04d}.CR2", small(i))
-go(c, OPEN + "press set\nwait 200\npress set\nwait 200\npress up\npress set\nwait 100\npress down\npress set\nwait 1000\n" + CLOSE, "starting with them")
+go(c, OPEN + "press set\nwait 200\npress set\nwait 1300\npress up\npress set\nwait 100\npress down\npress set\nwait 1000\n" + CLOSE, "starting with them")
 s = State(c).roll(1)
 check(s and s["frames"] == 3 and s["from_"] == 0, "photos that were there can start a roll", s)
 
@@ -342,7 +342,7 @@ def fits(card, script, what, *options):
 
 
 c = fresh_card()
-fits(c, OPEN + "at welcome\npress set\nwait 200\nat shelf\n" + "press wheel-down\nwait 60\n" * 14 + "press set\nwait 100\nat load_film\npress down\n"
+fits(c, OPEN + "at welcome\npress set\nwait 200\nat shelf\n" + "press wheel-down\nwait 60\n" * 22 + "press set\nwait 1500\nat load_film\npress down\n"
      + "press right\nwait 60\n" * 5 + "press down\n" + "press right\nwait 60\n" * 12 + "press left 5\nat load_film\npress up 2\npress set\nwait 500\nat home",
      "the shelf and a new roll")
 fits(c, shots(3) + "wait 500\n" + OPEN + "at home\npress right 2\npress set\nwait 200\nat rolls_list\npress set\nwait 200\npress down 3\nwait 100\n"
@@ -356,7 +356,7 @@ fits(c, OPEN + "press set\nwait 700\nat darkroom\npress set\nwait 200\npress whe
      "the darkroom, a developed roll and its prints", "--first-number", 4)
 c = fresh_card()
 go(c, OPEN + "press menu\nwait 200\nat home\n" + CLOSE + shots(1), "a raw before any film")
-fits(c, OPEN + "wait 200\nat home\npress set\nwait 200\npress set\nwait 100\nat load_film\npress up\nwait 100\npress right\nwait 100\npress set 2\nwait 300",
+fits(c, OPEN + "wait 200\nat home\npress set\nwait 200\npress set\nwait 1300\nat load_film\npress up\nwait 100\npress right\nwait 100\npress set 2\nwait 300",
      "photos that are on no roll", "--first-number", 2)
 c = started(1, 36)
 c.put("DCIM/100EOS5D/IMG_0001.JPG", canon_jpeg)
@@ -371,7 +371,7 @@ check(State(c).settings[38] == 1, "it remembers that it was cut off")
 c = started(1, 36)
 r = go(c, OPEN + "press info\nwait 200\npress wheel-down\npress set\nwait 5000", "a report")
 d = (c.read("FILMBACK/REPORT.TXT") or b"").decode("latin-1")
-check("SUMMARY" in d and "Honey" in d.replace("HONEY", "Honey") and "MHz" in d and "LOG" in d, "a report says how things are")
+check("SUMMARY" in d and "GOLD200" in d and "MHz" in d and "LOG" in d, "a report says how things are")
 r = go(c, OPEN + "press info\nwait 200\npress wheel-down 2\npress set\nuntil-file FILMBACK/ROM1.BIN 60000\nwait 500", "a copy of the ROM")
 check(len(c.read("FILMBACK/ROM1.BIN") or b"") == 8 << 20, "the ROM copy is 8 MB")
 r = go(c, OPEN + "press info\nwait 200\npress set\nwait 200\npress wheel-down 7\npress menu\nwait 200\npress menu\nwait 200", "reading the help")

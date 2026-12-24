@@ -1,0 +1,15 @@
+# T-Max 100. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       T-Max 100
+MAKER      Kodak
+DESC       Razor sharp, almost no grain
+ISO        100
+KIND       BW
+WB         AS_SHOT
+ACCENT     112   72  140
+ACCENT2    236  234  240
+LABEL      3
+BW           10   69   21
+CURVE      0 4  32 24  64 50  96 84  128 126  160 167  192 201  224 231  255 254
+GRAIN      13
+GRAIN_SIZE 16
+SHARP      48

@@ -13,8 +13,8 @@ card.
 
 A raw from the 5D holds 13 million numbers of 12 bits, one color each. A
 print needs three colors for each of its 12.7 million dots, a film's idea of
-them, grain, and all of it packed as a JPEG. The camera has a 133 MHz
-processor without a floating point unit, 4 KB of fast memory for data, and
+them, grain, and all of it packed as a JPEG. The camera has a 106 MHz
+processor without a floating point unit, 8 KB of fast memory for data, and
 about 2 MB to spare.
 
 1. **Read and meter.** The shooting data, the white balance, and a small
@@ -36,7 +36,7 @@ Everything is worked out in whole numbers, on a logarithmic scale of light.
 Highlights and shadows get the same care, and pushing a roll is an addition.
 
 The loops that matter are written in ARM assembly and arranged around the
-processor's 4 KB cache. Each has a plain C version that the tests hold it to,
+processor's small cache. Each has a plain C version that the tests hold it to,
 bit for bit. A print from the camera and one made with the same raw on a
 computer are identical, dot for dot.
 
@@ -53,8 +53,8 @@ size, 4368 x 2912:
 | A roll of 36 | 9 to 10 minutes |
 | The same frame without the assembly | twice as long |
 
-**The first real 5D took 18.5 seconds for a frame,** a quarter more. A roll of 36
-is about 11 minutes then.
+**The first real 5D takes 18 to 19 seconds for a frame,** a quarter more. A roll
+of 36 is about 11 minutes then.
 Soup Engine's preview mode takes 11 to 13 seconds in the same virtual camera,
 and its author reports 15 to 20 on a real one. *Save a report* writes down how
 long frames really take, and how fast the camera's memory is.
@@ -69,6 +69,9 @@ From the raw it needs about 100 and 216 seconds for those sizes.
   MENU on Canon's behalf and waits for the screen to be ready. It never
   switches the screen on or off itself. Magic Lantern has done it this way for
   many years.
+- **The cartridges** are worked out dot by dot as they turn: a label wrapped
+  around a cylinder, with light from the left. A film's two colors borrow three
+  of the screen's sixteen while it shows.
 - **Taking photos comes first.** Developing runs at a lower priority than
   anything of Canon's, and stops altogether while Filmback's screen is closed.
 - **Memory** for developing, about 800 KB, is borrowed from Canon while a roll

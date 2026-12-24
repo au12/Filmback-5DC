@@ -26,6 +26,24 @@ static int good(const saved *b, int n)
            b->size <= sizeof b->s && n == (int)(sizeof *b - sizeof b->s + b->size) && crc32(&b->s, b->size) == b->check;
 }
 
+/* Until 0.2 the films had names of their own. Rolls that were loaded or
+ * developed then go on with the film that each of them stood for. */
+static void rename_film(char *file)
+{
+    static const char *const was[][2] = {
+        { "LINEN400.FLM", "PORTR400.FLM" }, { "HONEY200.FLM", "GOLD200.FLM" }, { "MINT400.FLM", "PRO400H.FLM" },
+        { "CORNER.FLM", "SUPERIA4.FLM" }, { "CARMINE.FLM", "EKTAR100.FLM" }, { "STUDIO.FLM", "PROVIA.FLM" },
+        { "ALPINE50.FLM", "VELVIA50.FLM" }, { "POSTCARD.FLM", "KODACHRM.FLM" }, { "MATINEE.FLM", "CINE800T.FLM" },
+        { "NEWSPRNT.FLM", "TRIX400.FLM" }, { "SILVER.FLM", "ACROS100.FLM" }, { "MIDNIGHT.FLM", "DELTA32.FLM" } };
+    char path[48]; int i;
+    for (i = 0; i < COUNT(was) && !same(file, was[i][0]); i++) { }
+    if (i == COUNT(was)) return;
+    put(path, sizeof path, DIR "/FILMS/%s", file);
+    if (card_size(path) > 0) return;                        /* it is still there */
+    put(path, sizeof path, DIR "/FILMS/%s", was[i][1]);
+    if (card_size(path) > 0) copy(file, was[i][1], FILE_NAME);
+}
+
 /* Values that a later version, or bad luck, could have left behind. */
 static void sane(void)
 {
@@ -35,9 +53,11 @@ static void sane(void)
     if (st.set.picture > PICTURE_OFF) st.set.picture = PICTURE_OPENING;
     if (st.set.push < -9 || st.set.push > 9) st.set.push = 0;
     st.set.film[FILE_NAME - 1] = 0;
+    rename_film(st.set.film);
     for (i = k = 0; i < ROLLS; i++) {
         roll *r = &st.r[i];
         r->film[FILE_NAME - 1] = 0;
+        rename_film(r->film);
         if (!r->number || r->number > 9999 || r->is < ROLL_LOADED || r->is > ROLL_DONE) continue;
         if (r->push < -9 || r->push > 9) r->push = 0;
         if (k != i) st.r[k] = *r;

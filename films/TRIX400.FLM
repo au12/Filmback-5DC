@@ -1,0 +1,15 @@
+# Tri-X 400. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Tri-X 400
+MAKER      Kodak
+DESC       Reportage. Deep, gritty, forgiving
+ISO        400
+KIND       BW
+WB         AS_SHOT
+ACCENT     64   66   74
+ACCENT2    240  190   60
+LABEL      2
+BW           22   52   26
+CURVE      0 11  32 26  64 52  96 92  128 138  160 183  192 217  224 240  255 251
+GRAIN      54
+GRAIN_SIZE 46
+SHARP      40

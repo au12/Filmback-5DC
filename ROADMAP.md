@@ -2,9 +2,10 @@
 
 ## Next
 
-Whole rolls on a real 5D. It has started and developed its first frames. The [first-run list](docs/first-run.md) asks for it,
-and the report writes most of it down: how much memory is free, whether *Stay awake to develop* works, and whether the start
-picture may show by itself when the camera starts.
+Three things of 0.3 need a real 5D: whether *Stay awake to develop* now works, whether the screen for a full roll is
+welcome, and how much sooner the start picture comes. After that, whether *Stay awake to develop* should be on from the start.
+
+Then the films, against real ones: the same scene on a roll and in a raw.
 
 ## Ideas
 
@@ -16,8 +17,8 @@ picture may show by itself when the camera starts.
 - **Format that keeps Filmback.** Empty the card without preparing it again.
 - **The frame counter after each photo,** in the corner of Canon's review.
 - **A card script for Windows,** so that EOScard isn't needed.
-- **A page that makes films,** with sliders and the camera's own engine in the
-  browser.
+- **Faster developing.** The real camera has twice the cache that the engine was
+  arranged for.
 - **Other cameras,** each in a repository of its own around the same
   [engine](docs/development.md#another-camera). The 5DS R first, if a copy of
   its ROM can be had.
@@ -38,6 +39,8 @@ picture may show by itself when the camera starts.
 
 ## Shipped
 
+- **v0.3.0** Twenty films by their real names, matched anew; cartridges; a screen
+  for a full roll; the Film Lab; a new way to stay awake.
 - **v0.2.1** Starts on a real 5D, with Magic Lantern's own start-up code.
 - **v0.2.0** A start picture, and the first raws from a real 5D developed as
   they should be.

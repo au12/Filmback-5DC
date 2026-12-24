@@ -6,7 +6,8 @@
 #include "../app.h"
 
 enum { LOAD, LENGTH, PUSH, FROM, ITEMS };
-static int at, older, loose;
+enum { X = 280 };                       /* right of the cartridge and its film */
+static int at, older, loose, out;
 static uint32_t loose_from;
 
 static const uint8_t lengths[] = { 12, 24, 36, 72, 0 };
@@ -37,15 +38,16 @@ static void draw(void)
         "Raws that are on the card but on no roll can go on this one." };
     int i, f = film_find(st.set.film); char t[40];
     d_clear(BLACK);
-    if (f >= 0) d_accent(film[f].accent);
-    d_text(24, 22, F_SMALL, GRAY, "NEW ROLL");
-    d_text(24, 52, F_TITLE, WHITE, f >= 0 ? film[f].name : st.set.film);
+    if (f >= 0) d_can(20, 12, 150, &film[f], 0, 0, out);
+    if (out < 60) { out += 12; ui_soon(); }
+    d_text(X, 22, F_SMALL, GRAY, "NEW ROLL");
+    d_name(X, 50, 692 - X, f >= 0 ? film[f].name : st.set.film);
     for (i = LENGTH; i < ITEMS; i++) {
         int y = 68 + (i - 1) * 30, on = i == at;
         if (i == FROM && !loose) continue;
-        if (on) d_round(12, y, 696, 28, 5, COAL);
-        if (on) d_box(12, y + 5, 5, 18, ACCENT);
-        d_text(28, y + 20, F_BODY, on ? WHITE : MIST, name[i]);
+        if (on) d_round(X - 14, y, 708 - X + 14, 28, 5, COAL);
+        if (on) d_box(X - 14, y + 5, 5, 18, ACCENT);
+        d_text(X, y + 20, F_BODY, on ? WHITE : MIST, name[i]);
         value(t, sizeof t, i);
         d_right(692, y + 20, F_BODY, on ? ACCENT : MIST, t);
     }
@@ -95,6 +97,6 @@ static void key(int k)
     else if (k == K_SET) { if (at == LOAD) load(); else change(1); }
 }
 
-static void enter(void) { at = LOAD; older = 0; loose = photos_loose(&loose_from); }
+static void enter(void) { at = LOAD; out = 0; older = 0; loose = photos_loose(&loose_from); }
 
 const screen load_film = { enter, draw, key, NULL };

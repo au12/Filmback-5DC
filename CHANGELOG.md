@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.3.0 — 2026-12-24
+
+Real films on the shelf, as cartridges that turn, with new colors. A full roll says so on the screen. And the Film Lab, a web page to make your own films: https://au12.github.io/Filmback-5DC/
+
+**To update:** run `prepare-card.sh` on your card. Leave the camera's start-up switch alone: running Magic Lantern's installer again would turn it off.
+
+### Added
+- **A screen for a full roll.** The blue light blinks as before, then the screen comes on by itself and stays until you press something. SET develops the roll, any other button sends it away. It waits while you look at a photo or have a finger on the shutter button. *When a roll is full* in the settings has *Light only* and *Nothing* as well.
+- **Twenty films by their real names.** Portra 160, 400 and 800, Gold 200, UltraMax 400, Ektar 100, Pro 400H, Superia 400, CineStill 800T, Vision3 500T, Kodachrome 64, Ektachrome E100, Provia 100F, Velvia 50, Tri-X 400, HP5 Plus, FP4 Plus, T-Max 100, Acros 100 and Delta 3200.
+- **Cartridges.** Every film is a 35 mm cartridge, shaded and turning, on the shelf, on the first screen, in the darkroom and beside each roll. The labels are Filmback's own designs, not the makers'.
+- **Film Lab.** Curves, colors, grain, glow and the cartridge's label, on a web page, on a computer or a phone. Open your own JPEG or 5D raw; the big button makes the very print that the camera will make, in half a second. Photos never leave your computer. It opens Soup Engine's recipes, too.
+- **New words for recipes:** `MIX`, `FADE`, `MAKER`, `ISO`, `KIND`, `LABEL`, `ACCENT2`. Old recipes still work.
+
+### Changed
+- **All colors, curves, grain and glow are new.** Hues were fitted to the RawTherapee film simulation tables, tones to what is known of each film, and for Portra 400 and Gold 200 also to scans of real rolls. Gold 200, UltraMax 400, Pro 400H, CineStill 800T and Vision3 500T had no table of their own and are tuned by hand. How close they are is in the docs.
+- **Glow around lights** now has a tight, bright ring and a faint, wide one, and small lamps count. On CineStill they get the red halo it is known for.
+- **Grain** is clumped, as in film, and no longer looks like noise.
+- **The films of before are gone from the shelf,** unless you had changed one. Rolls that were on them move to the new ones: Honey 200 to Gold 200, Linen 400 to Portra 400, Matinee 800 to CineStill 800T, and so on. Prints that are done stay as they are.
+
+### Fixed
+- **Stay awake to develop** did nothing on a real 5D: it used a message of later cameras. It now uses the one that Canon's own firmware uses while it erases photos, found in a copy of a 5D's ROM. That hasn't been tried on a real 5D yet, so it stays off until you turn it on.
+- **Canon's menu showed through for a moment** now and then. Filmback notices within 20 ms and draws its page again.
+
+### Faster
+- **The start picture** at switch-on comes about half a second sooner, and so does everything else after switching on.
+
 ## v0.2.1 — 2026-12-24
 
 **The first version that runs on a real 5D.** Earlier ones never started there: the camera worked as always, but trash did nothing. If you have one on your card, please update both `.BIN` files, or run the new `prepare-card.sh`.

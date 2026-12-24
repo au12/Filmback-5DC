@@ -1,0 +1,42 @@
+name: Film Lab
+
+# The web page to make films with, https://au12.github.io/Filmback-5DC/
+# Goes out with every release (the same trigger as build.yml), or by hand.
+on:
+  push:
+    branches: [main]
+    paths: ['VERSION']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  page:
+    name: Build and publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.out.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Compiler
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang lld
+      - run: make site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/site
+      - id: out
+        uses: actions/deploy-pages@v4

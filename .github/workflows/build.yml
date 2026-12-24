@@ -61,7 +61,7 @@ jobs:
       - name: Compilers
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi python3-numpy python3-pil zip
+          sudo apt-get install -y -qq gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi python3-numpy python3-pil zip clang lld
           arm-none-eabi-gcc --version | head -1
       - run: make test PY=/usr/bin/python3
       - run: make zip PY=/usr/bin/python3

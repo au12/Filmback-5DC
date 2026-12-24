@@ -1,98 +1,188 @@
 # Films
 
-Thirteen come with Filmback. Each is a small text file in `FILMBACK/FILMS` on
-the card. Change them, delete them, or write your own.
-
-They are impressions of what such films are known for. None is measured from
-the real thing, and none is the real thing. *Leans towards* says where the
-idea came from; those names belong to their owners.
+Twenty come with Filmback, and *Plain*. Each is a small text file in
+`FILMBACK/FILMS` on the card. Change them, delete them, or make your own in the
+[Film Lab](https://au12.github.io/Filmback-5DC/), a page that shows what each
+change does.
 
 The four photos are the same every time: a red cup on wood, a cat, a rocket at
 dusk under floodlights, and the space station above an aurora. ([Where they
 are from.](photos/README.md))
 
-## Linen 400
+## Color negative
 
-Soft light on faces. The film for people. Leans towards Kodak Portra 400.
+### Kodak Portra 400
 
-![Linen 400](films/linen400.jpg)
+Bright, soft contrast, gentle warmth in the middle tones. Lit faces keep their detail. The one to start with.
 
-## Honey 200
+![Portra 400](films/portr400.jpg)
 
-The film from the drugstore, holidays and birthdays. Leans towards Kodak Gold 200.
+### Kodak Gold 200
 
-![Honey 200](films/honey200.jpg)
+Yellow light, red a little ahead, blue a little behind. Shadows stay open. *Tuned by hand,* see below.
 
-## Mint 400
+![Gold 200](films/gold200.jpg)
 
-Airy and pale, with cool shadows and clean greens. Leans towards Fujifilm Pro 400H.
+### Kodak Portra 160
 
-![Mint 400](films/mint400.jpg)
+Portra 400 with less of everything: less color, less grain, softer still.
 
-## Corner 400
+![Portra 160](films/portr160.jpg)
 
-Whatever the corner shop had. Green shadows, cool and casual. Leans towards Fujifilm Superia 400.
+### Kodak Portra 800
 
-![Corner 400](films/corner.jpg)
+Warmer and denser than the 400, for lamps and late light.
 
-## Carmine 100
+![Portra 800](films/portr800.jpg)
 
-Crisp, fine and loud, for travel and color. Leans towards Kodak Ektar 100.
+### Kodak UltraMax 400
 
-![Carmine 100](films/carmine.jpg)
+More color and contrast than Gold, less yellow. Blue skies stay blue. *Tuned by hand,* see below.
 
-## Studio 100
+![UltraMax 400](films/ultramax.jpg)
 
-A neutral slide. Clean whites, honest color, a little snap. Leans towards Fujifilm Provia 100F and Kodak Ektachrome E100.
+### Kodak Ektar 100
 
-![Studio 100](films/studio.jpg)
+The strongest color of the negatives, very fine grain. Loves red, less kind to faces.
 
-## Alpine 50
+![Ektar 100](films/ektar100.jpg)
 
-Slide film for landscapes. Deep, dense and saturated. Leans towards Fujifilm Velvia 50.
+### Fujifilm Pro 400H
 
-![Alpine 50](films/alpine50.jpg)
+Pale greens, light and airy. The wedding film. At its best a stop over: push the roll +1. *Tuned by hand,* see below.
 
-## Postcard 64
+![Pro 400H](films/pro400h.jpg)
 
-The colors of old travel magazines. Leans towards Kodak Kodachrome 64.
+### Fujifilm Superia 400
 
-![Postcard 64](films/postcard.jpg)
+The supermarket film. Green in the shadows, warm light.
 
-## Matinee 800
+![Superia 400](films/superia4.jpg)
 
-Cinema film after dark. Lights bleed red, shadows go teal. Leans towards CineStill 800T and Kodak Vision3 500T.
+## Cinema
 
-![Matinee 800](films/matinee.jpg)
+### CineStill 800T
 
-## Newsprint 400
+Movie film without the layer that stops light from bouncing back. So every lamp gets a red halo. Teal shadows. With *White balance* on *The film's*, daylight turns blue. *Tuned by hand,* see below.
 
-Reportage. Punchy grays and honest grain. Leans towards Kodak Tri-X 400.
+![CineStill 800T](films/cine800t.jpg)
 
-![Newsprint 400](films/newsprnt.jpg)
+### Kodak Vision3 500T
 
-## Silver 100
+The movie film underneath, as it is meant to be: flat, soft, open shadows, no red halos. *Tuned by hand,* see below.
 
-Smooth tones and deep blacks, with a yellow filter's sky. Leans towards Fujifilm Acros 100 and Kodak T-Max 100.
+![Vision3 500T](films/vision5.jpg)
 
-![Silver 100](films/silver.jpg)
+## Slide
 
-## Midnight 3200
+### Kodak Kodachrome 64
 
-Made for no light at all. Coarse and black. Leans towards Ilford Delta 3200.
+Dense shadows, brick reds, yellowish light. Old magazines.
 
-![Midnight 3200](films/midnight.jpg)
+![Kodachrome 64](films/kodachrm.jpg)
 
-## Plain
+### Kodak Ektachrome E100
+
+Slide film: clear, a little cool, clean whites.
+
+![Ektachrome E100](films/ektachr.jpg)
+
+### Fujifilm Provia 100F
+
+The neutral slide.
+
+![Provia 100F](films/provia.jpg)
+
+### Fujifilm Velvia 50
+
+For landscapes. Greens and blues go deep, contrast is high. Not for faces.
+
+![Velvia 50](films/velvia50.jpg)
+
+## Black and white
+
+### Kodak Tri-X 400
+
+Strong contrast, grain you can see.
+
+![Tri-X 400](films/trix400.jpg)
+
+### Ilford HP5 Plus 400
+
+The same speed, flatter and more even.
+
+![HP5 Plus 400](films/hp5.jpg)
+
+### Ilford FP4 Plus 125
+
+Finer and smoother, a bit more snap than HP5.
+
+![FP4 Plus 125](films/fp4.jpg)
+
+### Kodak T-Max 100
+
+The sharpest and nearly without grain.
+
+![T-Max 100](films/tmax100.jpg)
+
+### Fujifilm Acros 100
+
+As smooth, with more contrast; blue skies go darker.
+
+![Acros 100](films/acros100.jpg)
+
+### Ilford Delta 3200
+
+The coarsest grain on the shelf, gray blacks.
+
+![Delta 3200](films/delta32.jpg)
+
+## No film
+
+### Plain
 
 No film at all. The camera's own colors, as clean as they come.
 
 ![Plain](films/plain.jpg)
 
+## How close are they?
+
+Closer than the ones before 0.3, and still not the real thing. A roll of film
+looks different from every scanner and every lab, so there is no single right
+answer to hit. This is what they were matched to:
+
+- **Tones.** The shape of each curve follows what is known of the film: how hard
+  it is, how open its shadows are, which color leads where. For Portra 400 and
+  Gold 200 that was also measured in scans of real rolls that people put
+  online. Portra's scans are bright and nearly neutral; Gold's middle tones have
+  more red and clearly less blue.
+- **Color.** What happens to each hue was fitted to the RawTherapee Film
+  Simulation Collection, tables that others made by comparing real film with
+  digital photos. Blues follow them only part of the way, because several of the
+  tables turn skies in a way that the scans don't.
+- **Five are tuned by hand.** There was no table for Gold 200, UltraMax 400, Pro
+  400H, CineStill 800T and Vision3 500T. They start from the closest relative and
+  go on from there by eye and by description.
+- **Grain** is clumped and strongest in the middle tones, as in film. Its
+  strength and size go by what each film is known for, from Acros to Delta 3200.
+- **Halation.** Light that goes through the film, bounces off the back and
+  exposes it again from behind. Very bright spots get a tight, bright ring and a
+  faint wide one. Most films have a layer against it, so it is hardly there;
+  CineStill has it taken off.
+
+Nobody has held a print next to a frame of real film from the same scene yet.
+If you do, a photo of each would help more than anything.
+
+The recipes are under [CC BY-SA 4.0](../films/LICENSE.md). The film and maker
+names belong to their owners, who have nothing to do with Filmback. The
+cartridges on the screen are its own designs, not the makers' packaging.
+
 ## Your own
 
 A film is a text file: one key and its values a line, `#` for a comment. The
-quickest way is to copy one that is close and change a few numbers.
+quickest way is the [Film Lab](https://au12.github.io/Filmback-5DC/): turn the
+knobs, watch your own photo change, save the file. By hand works as well: copy
+one that is close and change a few numbers.
 
 ```
 # My film: warm, soft, a little faded.
@@ -109,7 +199,8 @@ GRAIN      20
 GRAIN_SIZE 34
 ```
 
-Save it as `BACKYARD.FLM` in `FILMBACK/FILMS`. The name may have up to 24
+Save it as `BACKYARD.FLM` in `FILMBACK/FILMS`. Eight letters and `.FLM` always
+work. The name may have up to 24
 characters, ending included, and must not begin with `.` or `_`: that is what a
 Mac calls its own leftovers. The shelf holds 40 films; `ORDER.TXT` says which
 come first, and the others follow by name.
@@ -118,12 +209,19 @@ come first, and the others follow by name.
 |---|---|---|
 | `NAME` | up to 19 characters | needed; everything else can be left out |
 | `DESC` | up to 55 characters | the line under the name |
-| `ACCENT` | red green blue, 0 to 255 | the film's color on the screen |
+| `MAKER` | up to 19 characters | who makes it |
+| `ISO` | 1 to 12800 | the number on the cartridge. It changes nothing in the print |
+| `KIND` | `NEGATIVE` `SLIDE` `BW` `CINE` | the word below the number |
+| `ACCENT` | red green blue, 0 to 255 | the cartridge's color, and the screen's |
+| `ACCENT2` | the same | the cartridge's second color |
+| `LABEL` | 0 to 7 | which of eight designs |
 | `WB` | `AS_SHOT` `DAYLIGHT` `SHADE` `CLOUDY` `TUNGSTEN` `FLUORESCENT` `FLASH` | the light it is made for. Counts only when the setting *White balance* is *The film's* |
 | `EXPOSURE` | -3 to 3 | stops lighter or darker |
 | `CONTRAST` | 40 to 200 | of the base print; 100 is normal |
 | `CURVE` | pairs, 0 to 255 | in, out, in, out ... up to 20 pairs. A straight line changes nothing |
 | `CURVE_R` `CURVE_G` `CURVE_B` | the same | for one color, after the common curve |
+| `MIX` | nine, in percent | how much of red, green and blue goes into red, then into green, then into blue. Film layers see a bit of each other's color. Each row is brought to 100 |
+| `FADE` | two, -50 to 100 | how much color goes away in the deepest shadows and in the brightest light, in percent. 41 and 55 if left out |
 | `SAT` | 0 to 400 | how much color, in percent |
 | `HUE_SAT` | six, 0 to 400 | the same for reds, yellows, greens, cyans, blues, magentas |
 | `HUE_ROT` | six, -120 to 120 | turns those hues, in degrees |
@@ -137,11 +235,10 @@ come first, and the others follow by name.
 | `GRAIN_SIZE` | 0 to 100 | how coarse |
 | `SHARP` | 0 to 100 | how crisp |
 
-The keys mean the same as in Soup Engine's `.fs` files, so those work here too:
-drop them in the folder. There is a
-[web page to make them with](https://jiijii0.github.io/soup-stocks/). They will
-look close to what Soup Engine makes of them but not the same, because the
-print underneath is a different one.
+The older keys mean the same as in Soup Engine's `.fs` files, so those work here
+too: drop them in the folder, or open them in the Film Lab. They will look close
+to what Soup Engine makes of them but not the same, because the print underneath
+is a different one.
 
 If a recipe has a mistake, Filmback leaves that film off the shelf and says
 which line it was in the report (INFO, *Save a report*).

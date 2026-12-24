@@ -1,7 +1,7 @@
 # The first-run list
 
-Filmback has started, loaded a film and developed frames in one real 5D so far.
-This list goes from the harmless to the interesting. Stop at anything that looks wrong, and see
+One real 5D has been through most of this list, with 0.2.1. The lines marked
+**new** came with 0.3 and are still waiting for one. The list goes from the harmless to the interesting. Stop at anything that looks wrong, and see
 [Troubleshooting](troubleshooting.md).
 
 Use a card with nothing on it that you need, and a full battery.
@@ -30,7 +30,7 @@ Use a card with nothing on it that you need, and a full battery.
 **A roll**
 
 - [ ] In Canon's menu, set *Auto power off* to *Off*.
-- [ ] Load a film, 12 frames. Take five photos of different things: daylight,
+- [ ] Load a film, 12 frames. The cartridges turn as you go along the shelf. Take five photos of different things: daylight,
       a face, a lamp in a dark room.
 - [ ] Shoot a burst. It must be as fast and as long as without Filmback.
 - [ ] Filmback counts the frames correctly.
@@ -50,8 +50,12 @@ Use a card with nothing on it that you need, and a full battery.
 - [ ] Tap trash three times right after switching on: Filmback stays away until
       the next time.
 - [ ] Switch off while a roll develops. Switch on: *Develop* goes on.
-- [ ] Set *Auto power off* back to *1 min.* and *Stay awake to develop* to *On*,
-      and develop a roll. Does the camera stay awake?
+- [ ] **New:** Set *Auto power off* back to *1 min.* and *Stay awake to develop* to
+      *On*, and develop at least five frames. Does the camera stay awake? And
+      does it fall asleep as always a minute after it is done?
+- [ ] **New:** Fill a roll of 12. The blue light blinks, then a screen says that
+      the roll is full. Go on taking photos while it is about to come up: is
+      anything in the way? SET develops, any other button sends it away.
 - [ ] Set *Start picture* to *When the camera starts*, and switch off and on.
       The frame of film shows by itself for a moment, then the screen is dark.
       Let the camera fall asleep, wake it with the shutter button and take a

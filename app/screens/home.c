@@ -9,33 +9,27 @@
 enum { DEVELOP, FILM, ROLLS_, SETUP, CAMERA, ITEMS };
 static int at = -1;
 
-/* The cartridge with its strip of film; a light for every frame taken. */
-static void strip(int y, const roll *r)
+enum { X = 224 };                       /* right of the cartridge         */
+
+/* The cartridge, and its film with a light for every frame taken. */
+static void strip(int y, const roll *r, const film_card *f)
 {
-    enum { X = 24, CAN = 74, H_ = 44, END = 696 };
-    int from = X + CAN, n, i, gap, wide, shown, taken;
-    int color = r ? ACCENT : SLATE;
-    /* film */
-    d_box(from - 6, y + 5, END - from + 6, H_ - 10, COAL);
-    for (i = from + 8; i < END - 8; i += 18) { d_box(i, y + 8, 8, 3, BLACK); d_box(i, y + H_ - 11, 8, 3, BLACK); }
+    enum { TALL = 40, END = 700 };
+    static const film_card none = { .accent = { 70, 72, 78 }, .accent2 = { 110, 112, 118 }, .label = 4 };
+    int from = d_can(20, 12, 150, f ? f : &none, f ? 0 : 1, 0, 0), n, i, gap, wide, shown, taken;
+    d_box(from, y, END - from, TALL, COAL);
+    for (i = from + 10; i < END - 8; i += 18) { d_box(i, y + 3, 8, 3, BLACK); d_box(i, y + TALL - 6, 8, 3, BLACK); }
+    from = MAX(from, X - 6);
     n = r && r->length ? r->length : 24;
     taken = r ? r->frames : 0;
     shown = r && !r->length && taken > n ? n : taken;
-    wide = (END - from - 12) * 16 / n; gap = n > 24 ? 4 : 6;
+    wide = (END - from - 10) * 16 / n; gap = n > 36 ? 2 : n > 24 ? 4 : 6;
     for (i = 0; i < n; i++) {
         int x = from + 6 + (i * wide >> 4), w = (wide >> 4) - gap;
-        if (i < shown) d_box(x, y + 14, w, H_ - 28, ACCENT);
-        else if (r && (r->length || i == shown)) d_box(x, y + 14, w, H_ - 28, SLATE);
-        else d_box(x, y + 14, w, H_ - 28, r ? COAL : BLACK);
+        if (i < shown) d_box(x, y + 9, w, TALL - 18, ACCENT);
+        else if (r && (r->length || i == shown)) d_box(x, y + 9, w, TALL - 18, SLATE);
+        else d_box(x, y + 9, w, TALL - 18, r ? COAL : BLACK);
     }
-    /* cartridge */
-    d_round(X + 20, y - 4, 34, 8, 2, MIST);
-    d_round(X, y, CAN, H_, 3, MIST);
-    d_box(X, y + 5, CAN, H_ - 10, color);
-    d_box(X, y + 5, CAN, 2, SLATE); d_box(X, y + H_ - 7, CAN, 2, SLATE);
-    d_box(X + 10, y + 7, 6, H_ - 14, r ? WHITE : GRAY);
-    d_box(X + CAN - 6, y + 3, 10, H_ - 6, SLATE);
-    if (r && r->length) { char t[8]; put(t, sizeof t, "%d", r->length); d_center(X + 42, y + 29, F_HEAD, BLACK, t); }
 }
 
 static void dock(int y)
@@ -51,53 +45,52 @@ static void dock(int y)
     }
 }
 
-static const char asleep[] = "Fell asleep? Set Auto power off to Off.";
+static const char asleep[] = "Fell asleep? Try Stay awake.";
 
 static void draw(void)
 {
     roll r; char t[80]; int have = roll_get(0, &r), i = have ? film_find(r.film) : -1, x, waiting = rolls_that_are(ROLL_WAITING);
     uint32_t from; int loose = photos_loose(&from), ready = lab_waiting(), cut = st.set.at_work && waiting && !lab_busy();
     if (have && new_photos) { r.frames = (uint16_t)(r.frames + new_photos); ready += new_photos; }
-    if (i >= 0) d_accent(film[i].accent);
     if (at < 0) at = ready ? DEVELOP : FILM;
 
     d_clear(BLACK);
+    strip(80, have ? &r : NULL, i >= 0 ? &film[i] : NULL);
     if (have) {
-        put(t, sizeof t, "ROLL %d", r.number);
-        d_text(24, 22, F_SMALL, GRAY, t);
+        put(t, sizeof t, i >= 0 && film[i].maker[0] ? "ROLL %d  " S_DOT "  %s" : "ROLL %d", r.number, i >= 0 ? film[i].maker : "");
+        d_text(X, 22, F_SMALL, GRAY, t);
         if (r.push) { push_text(r.push, t, sizeof t); d_right(696, 22, F_SMALL, GRAY, t); }
-        d_text(24, 52, F_TITLE, WHITE, i >= 0 ? film[i].name : r.film);
-        if (i >= 0) d_text(24, 70, F_SMALL, MIST, film[i].desc);
+        d_name(X, 50, 692 - X, i >= 0 ? film[i].name : r.film);
+        if (i >= 0) d_text(X, 69, F_SMALL, MIST, film[i].desc);
     } else {
-        d_text(24, 22, F_SMALL, GRAY, "FILMBACK");
-        d_text(24, 52, F_TITLE, WHITE, "No film loaded");
-        d_text(24, 70, F_SMALL, MIST, "Choose a film, shoot raw, develop the roll when it is full.");
+        d_text(X, 22, F_SMALL, GRAY, "FILMBACK");
+        d_text(X, 50, F_TITLE, WHITE, "No film loaded");
+        d_text(X, 69, F_SMALL, MIST, "Choose a film, shoot raw, develop the roll.");
     }
-    strip(83, have ? &r : NULL);
 
     if (have) {
         int left = r.length - r.frames;
         put(t, sizeof t, "%d", r.frames);
-        x = d_text(22, 178, F_BIG, WHITE, t) + 8;
-        if (r.length) { put(t, sizeof t, "/%d", r.length); x = d_text(x, 178, F_TITLE, GRAY, t); }
-        x = MAX(x + 26, 210);
+        x = d_text(X - 2, 164, F_BIG, WHITE, t) + 8;
+        if (r.length) { put(t, sizeof t, "/%d", r.length); x = d_text(x, 164, F_TITLE, GRAY, t); }
+        x = MAX(x + 22, X + 170);
         if (r.length && left > 0) put(t, sizeof t, left == 1 ? "1 frame left" : "%d frames left", left);
         else if (r.length) put(t, sizeof t, "Roll full, ready to develop");
         else put(t, sizeof t, r.frames == 1 ? "frame taken" : "frames taken");
-        d_text(x, 157, F_BODY, WHITE, t);
-        if (cut) d_text(x, 176, F_SMALL, AMBER, asleep);
-        else if (jpeg_only) { d_text(x, 176, F_SMALL, AMBER, "JPEG only. Set Quality to RAW."); }
-        else if (waiting) { put(t, sizeof t, waiting == 1 ? "1 more roll waits, %d frames" : "%d more rolls wait, %d frames", waiting == 1 ? ready - r.frames : waiting, ready - r.frames); d_text(x, 176, F_SMALL, MIST, t); }
+        d_text(x, 145, F_BODY, WHITE, t);
+        if (cut) d_text(x, 163, F_SMALL, AMBER, asleep);
+        else if (jpeg_only) { d_text(x, 163, F_SMALL, AMBER, "JPEG only. Shoot raw."); }
+        else if (waiting) { put(t, sizeof t, waiting == 1 ? "1 more roll waits, %d frames" : "%d more rolls wait, %d frames", waiting == 1 ? ready - r.frames : waiting, ready - r.frames); d_text(x, 163, F_SMALL, MIST, t); }
     } else if (ready) {
         put(t, sizeof t, "%d", ready);
-        x = d_text(22, 178, F_BIG, WHITE, t);
-        d_text(MAX(x + 26, 130), 157, F_BODY, WHITE, ready == 1 ? "frame waits to be developed" : "frames wait to be developed");
-        if (cut) d_text(MAX(x + 26, 130), 176, F_SMALL, AMBER, asleep);
+        x = d_text(X - 2, 164, F_BIG, WHITE, t);
+        d_text(MAX(x + 22, X + 90), 145, F_BODY, WHITE, ready == 1 ? "frame to develop" : "frames to develop");
+        if (cut) d_text(MAX(x + 22, X + 90), 163, F_SMALL, AMBER, asleep);
     } else if (loose) {
         put(t, sizeof t, "%d", loose);
-        x = d_text(22, 178, F_BIG, WHITE, t);
-        d_text(MAX(x + 26, 130), 157, F_BODY, WHITE, loose == 1 ? "raw on the card is on no roll" : "raws on the card are on no roll");
-        d_text(MAX(x + 26, 130), 176, F_SMALL, MIST, loose == 1 ? "Load a film to put it on one." : "Load a film to put them on one.");
+        x = d_text(X - 2, 164, F_BIG, WHITE, t);
+        d_text(MAX(x + 22, X + 90), 145, F_BODY, WHITE, loose == 1 ? "raw is on no roll yet" : "raws are on no roll yet");
+        d_text(MAX(x + 22, X + 90), 163, F_SMALL, MIST, loose == 1 ? "Load a film to put it on one." : "Load a film to put them on one.");
     }
     dock(191);
 }

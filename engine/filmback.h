@@ -46,14 +46,23 @@ typedef struct { uint8_t n, x[FB_CURVE_MAX], y[FB_CURVE_MAX]; } fb_curve;
 enum { FB_WB_CAMERA, FB_WB_DAYLIGHT, FB_WB_SHADE, FB_WB_CLOUDY,
        FB_WB_TUNGSTEN, FB_WB_FLUORESCENT, FB_WB_FLASH };
 
+/* how the film is made: for the words and the cartridge on the screen */
+enum { FB_NEGATIVE, FB_SLIDE, FB_BW, FB_CINE };
+#define FB_LABELS 8                     /* designs of a cartridge's label */
+
 typedef struct {
-    char     name[FB_NAME_MAX], desc[FB_DESC_MAX];
+    char     name[FB_NAME_MAX], desc[FB_DESC_MAX], maker[FB_NAME_MAX];
+    uint16_t iso;                   /* 0: it has none                     */
+    uint8_t  kind;                  /* FB_NEGATIVE ...                    */
+    uint8_t  label, accent2[3];     /* its cartridge: design, second color */
     uint8_t  wb;                    /* FB_WB_...                          */
     uint8_t  accent[3];             /* the film's color on screen, RGB   */
     int16_t  exposure;              /* 1/100 stop                         */
     int16_t  contrast;              /* of the base print, 100 = normal    */
     fb_curve curve[4];              /* master, red, green, blue           */
+    int16_t  mix[3][3];             /* percent of R, G, B in each of the film's three layers */
     int16_t  sat;                   /* 100 = unchanged                    */
+    int16_t  fade[2];               /* percent of color lost in black, in white */
     int16_t  hue_sat[6], hue_rot[6], hue_lum[6];   /* R Y G C B M          */
     int16_t  split_sh[3], split_hi[3];
     int16_t  hal_amount, hal_thresh, hal_radius, hal_tint[3];
@@ -100,6 +109,10 @@ typedef struct {
 
 /* cam_xyz: the camera's color matrix as Adobe publishes it, x10000. */
 int  fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], fb_tables *t);
+
+/* What the film makes of one color of a plain print, 0..255 each. For the
+ * film maker's page and the tools; the camera doesn't need it. */
+void fb_film_look(const fb_film *f, const float *rgb, int n, float *out);
 
 /* --------------------------------------------------------- reading a raw */
 

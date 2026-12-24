@@ -1,0 +1,22 @@
+# Kodachrome 64. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Kodachrome 64
+MAKER      Kodak
+DESC       Rich reds, deep shadows, old magazines
+ISO        64
+KIND       SLIDE
+WB         DAYLIGHT
+ACCENT     206   72   40
+ACCENT2    246  226  196
+LABEL      6
+CURVE_R    0 5  32 24  64 50  96 87  128 130  160 173  192 210  224 237  255 254
+CURVE_G    0 4  32 22  64 48  96 83  128 126  160 169  192 205  224 233  255 252
+CURVE_B    0 6  32 24  64 49  96 79  128 119  160 161  192 193  224 220  255 243
+MIX         102    6   -8     0  106   -6    -7   21   86
+SAT        84
+HUE_SAT     120  124  101  104  129  115
+HUE_ROT      -1   -2   -5   -2    1   -1
+HUE_LUM     103  100  104  101  101   95
+FADE          7   15
+GRAIN      9
+GRAIN_SIZE 18
+SHARP      44

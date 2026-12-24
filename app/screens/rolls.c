@@ -29,6 +29,7 @@ static int actions(const roll *r, uint8_t *what)
 
 static void draw(void)
 {
+    static const uint8_t cans[6] = { BROWN, SKIN, SKY, NAVY, EMBER, MOSS };
     char a[48], b[48]; int i, n = count();
     if (chosen) {
         static const char *const name[] = { "Back", "Develop all that wait", "Change its film", "Take it out",
@@ -36,9 +37,9 @@ static void draw(void)
         roll r; uint8_t what[4]; int f;
         if (!roll_get(chosen, &r)) { chosen = 0; return; }
         f = film_find(r.film);
-        if (f >= 0) d_accent(film[f].accent);
         put(a, sizeof a, "Roll %d", r.number);
         list_title(a, r.is == ROLL_DONE ? "Developed" : r.is == ROLL_WAITING ? "Waits to be developed" : "In the camera");
+        if (f >= 0) d_can(596, 36, 66, &film[f], 0, 0, 0);
         d_text(24, 66, F_TITLE, WHITE, f >= 0 ? film[f].name : r.film);
         put(a, sizeof a, r.frames == 1 ? "%d frame" : "%d frames", r.frames);
         if (r.is == ROLL_DONE) put(a, sizeof a, "%d frames, %d prints, %d min", r.frames, r.prints, (int)(r.seconds + 30) / 60);
@@ -64,8 +65,9 @@ static void draw(void)
         else put(b, sizeof b, "%d frames", r->frames);
         if (!list_row(&l, i, "", b, r->is == ROLL_DONE ? GRAY : r->is == ROLL_WAITING ? AMBER : GREEN)) continue;
         put(a, sizeof a, "%d", r->number);
-        d_right(80, LIST_Y + (i - l.top) * LIST_STEP + 18, F_BODY, GRAY, a);
-        d_text(98, LIST_Y + (i - l.top) * LIST_STEP + 18, F_BODY, i == l.at ? WHITE : MIST, f >= 0 ? film[f].name : r->film);
+        if (f >= 0) { d_color(cans[(i - l.top) % 6], film[f].accent); d_can_small(84, LIST_Y + (i - l.top) * LIST_STEP + 3, 19, cans[(i - l.top) % 6]); }
+        d_right(74, LIST_Y + (i - l.top) * LIST_STEP + 18, F_BODY, GRAY, a);
+        d_text(120, LIST_Y + (i - l.top) * LIST_STEP + 18, F_BODY, i == l.at ? WHITE : MIST, f >= 0 ? film[f].name : r->film);
     }
     d_text(24, 226, F_SMALL, GRAY, "SET shows what you can do with a roll.");
 }

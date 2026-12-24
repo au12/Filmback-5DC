@@ -101,6 +101,9 @@ int fb_film_parse(const char *text, uint32_t len, fb_film *f, int *bad_line)
 
     memset(f, 0, sizeof *f);
     f->contrast = 100; f->sat = 100; f->sharp = 35;
+    f->fade[0] = 41; f->fade[1] = 55;
+    for (i = 0; i < 3; i++) f->mix[i][i] = 100;
+    f->accent2[0] = f->accent2[1] = f->accent2[2] = 235;
     f->accent[0] = 230; f->accent[1] = 160; f->accent[2] = 60;
     for (i = 0; i < 6; i++) f->hue_sat[i] = f->hue_lum[i] = 100;
     f->hal_tint[0] = 255; f->hal_tint[1] = 80; f->hal_tint[2] = 40;
@@ -122,6 +125,21 @@ int fb_film_parse(const char *text, uint32_t len, fb_film *f, int *bad_line)
         else if (!n || skipping) { }
         else if (is(key, "NAME")) { words(&s, f->name, FB_NAME_MAX); named = f->name[0] != 0; }
         else if (is(key, "DESC")) words(&s, f->desc, FB_DESC_MAX);
+        else if (is(key, "MAKER")) words(&s, f->maker, FB_NAME_MAX);
+        else if (is(key, "ISO"))   { if (number(&s, 1, &x)) f->iso = (uint16_t)FB_CLAMP(x, 0, 12800); }
+        else if (is(key, "KIND")) {
+            static const char *const w[] = { "NEGATIVE", "SLIDE", "BW", "CINE" };
+            char v[16];
+            words(&s, v, sizeof v);
+            for (i = 0; v[i]; i++) v[i] = (char)up(v[i]);
+            for (i = 0; i < 4; i++) if (is(v, w[i])) f->kind = (uint8_t)i;
+        }
+        else if (is(key, "LABEL")) { if (number(&s, 1, &x)) f->label = (uint8_t)FB_CLAMP(x, 0, FB_LABELS - 1); }
+        else if (is(key, "ACCENT2")) {
+            int16_t a[3] = { 235, 235, 235 };
+            list(&s, a, 3, 0, 255);
+            for (i = 0; i < 3; i++) f->accent2[i] = (uint8_t)a[i];
+        }
         else if (is(key, "WB")) {
             static const char *const w[] = { "AS_SHOT", "DAYLIGHT", "SHADE", "CLOUDY",
                                              "TUNGSTEN", "FLUORESCENT", "FLASH" };
@@ -141,6 +159,16 @@ int fb_film_parse(const char *text, uint32_t len, fb_film *f, int *bad_line)
         else if (is(key, "CURVE_R"))    curve(&s, &f->curve[1]);
         else if (is(key, "CURVE_G"))    curve(&s, &f->curve[2]);
         else if (is(key, "CURVE_B"))    curve(&s, &f->curve[3]);
+        else if (is(key, "MIX")) {
+            /* gray stays gray: what each layer gets has to add up */
+            for (i = 0; i < 3; i++) {
+                int sum;
+                list(&s, f->mix[i], 3, -200, 300);
+                sum = f->mix[i][0] + f->mix[i][1] + f->mix[i][2];
+                if (sum < 20) s.bad = 1;
+            }
+        }
+        else if (is(key, "FADE"))       list(&s, f->fade, 2, -50, 100);
         else if (is(key, "SAT"))        list(&s, &f->sat, 1, 0, 400);
         else if (is(key, "HUE_SAT"))    list(&s, f->hue_sat, 6, 0, 400);
         else if (is(key, "HUE_ROT"))    list(&s, f->hue_rot, 6, -120, 120);

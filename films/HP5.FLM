@@ -1,0 +1,15 @@
+# HP5 Plus 400. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       HP5 Plus 400
+MAKER      Ilford
+DESC       Even, open grays for any light
+ISO        400
+KIND       BW
+WB         AS_SHOT
+ACCENT     92  112  136
+ACCENT2    236  236  230
+LABEL      4
+BW           16   49   35
+CURVE      0 10  32 30  64 59  96 94  128 134  160 174  192 207  224 233  255 251
+GRAIN      49
+GRAIN_SIZE 44
+SHARP      38

@@ -1,0 +1,24 @@
+# Pro 400H. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Pro 400H
+MAKER      Fujifilm
+DESC       Airy, pale and minty
+ISO        400
+KIND       NEGATIVE
+WB         DAYLIGHT
+ACCENT     96  190  160
+ACCENT2    236  246  240
+LABEL      4
+CURVE_R    0 12  32 48  64 83  96 116  128 144  160 172  192 198  224 225  255 252
+CURVE_G    0 14  32 54  64 89  96 120  128 148  160 175  192 199  224 225  255 252
+CURVE_B    0 15  32 55  64 90  96 120  128 148  160 174  192 199  224 224  255 250
+MIX          79   16    5     7   87    6     0   20   80
+SAT        110
+HUE_SAT     116  107   90   94  104  109
+HUE_ROT      -7    2    2   -6    4    0
+HUE_LUM     101  100   96  101   97  105
+FADE         21   15
+HALATION     16  236   12
+HAL_TINT    255  110   70
+GRAIN      17
+GRAIN_SIZE 32
+SHARP      28

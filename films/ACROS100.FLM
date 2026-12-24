@@ -1,0 +1,15 @@
+# Acros 100. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Acros 100
+MAKER      Fujifilm
+DESC       Dark skies, glassy smooth
+ISO        100
+KIND       BW
+WB         AS_SHOT
+ACCENT     96  170  110
+ACCENT2    226  230  226
+LABEL      5
+BW           11   85    4
+CURVE      0 3  32 20  64 44  96 79  128 121  160 162  192 198  224 227  255 254
+GRAIN      11
+GRAIN_SIZE 14
+SHARP      48

@@ -64,9 +64,13 @@ later.
 **An `Err` on the display.** That is Canon's, with or without Filmback. Take
 the battery out. If it only happens with the Filmback card, please report it.
 
+**The screen comes on by itself.** The roll is full. Any button sends it away.
+*When a roll is full* in the settings turns that off.
+
 ## Developing
 
-**The camera falls asleep.** Set *Auto power off* to *Off* in Canon's menu.
+**The camera falls asleep.** Switch on *Stay awake to develop* in Filmback's
+settings. If it still does, set *Auto power off* to *Off* in Canon's menu.
 [More about that.](using.md#staying-awake)
 
 **It stopped with "The card is full".** Make room and choose *Develop* again.
@@ -86,10 +90,15 @@ frame. Pushing or pulling changes the whole roll.
 **Lamps make everything orange, or not.** That is the setting *White balance*:
 the camera's or the film's.
 
+**My roll's film has another name now.** Before 0.3 the films had names of their
+own. Rolls that were on Honey 200 are on Gold 200, Linen on Portra 400, and so
+on. Prints that are done stay as they are.
+
 ## The screen
 
-**Canon's menu flashes up before Filmback.** That is how it opens: it draws
-over Canon's menu.
+**Canon's menu flashes up before Filmback, or for a moment while it is open.**
+Canon's menu is really there, and Filmback draws over it. When Canon draws
+something again, it can show for a blink. It does no harm.
 
 **Colors in Canon's menu look odd after Filmback closed.** They come back when
 the screen has been off for a moment.

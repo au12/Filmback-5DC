@@ -1,0 +1,15 @@
+# Delta 3200. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Delta 3200
+MAKER      Ilford
+DESC       For no light at all. Coarse and moody
+ISO        3200
+KIND       BW
+WB         AS_SHOT
+ACCENT     150   48   70
+ACCENT2    236  232  230
+LABEL      1
+BW           22   47   31
+CURVE      0 19  32 29  64 54  96 92  128 134  160 176  192 211  224 236  255 249
+GRAIN      88
+GRAIN_SIZE 64
+SHARP      30

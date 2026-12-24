@@ -1,0 +1,24 @@
+# CineStill 800T. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       CineStill 800T
+MAKER      CineStill
+DESC       Neon nights: teal shadows, red halos
+ISO        800
+KIND       CINE
+WB         TUNGSTEN
+ACCENT     30  150  170
+ACCENT2    230   50   60
+LABEL      7
+CURVE_R    0 11  32 33  64 62  96 99  128 135  160 170  192 206  224 234  255 254
+CURVE_G    0 14  32 42  64 71  96 103  128 137  160 170  192 200  224 227  255 249
+CURVE_B    0 19  32 49  64 78  96 105  128 137  160 167  192 192  224 217  255 241
+MIX          97   -3    6     6   97   -3    -7   10   97
+SAT        106
+HUE_SAT     108  110   93   89  100  102
+HUE_ROT      -6   -2    2   -8   -2   -5
+HUE_LUM     102   99   95  102   99  100
+FADE          0   15
+HALATION    300  150   26
+HAL_TINT    255   48   16
+GRAIN      27
+GRAIN_SIZE 42
+SHARP      28

@@ -22,6 +22,7 @@ static void draw(void)
 {
     char t[80]; int busy = lab_busy(), all, x;
     d_clear(BLACK);
+    d_accent(lab.accent);
     if (first && !busy) {
         int n = lab_waiting() + new_photos;
         put(t, sizeof t, "Develop %d frames", n);
@@ -29,8 +30,8 @@ static void draw(void)
         put(t, sizeof t, "About %d min. Will the camera stay on?", MAX((n * 19 + 30) / 60, 1));
         d_text(24, 84, F_BODY, WHITE, t);
         d_wrap(24, 114, 672, F_BODY, st.set.at_work ? AMBER : MIST, st.set.at_work ?
-               "Last time it switched itself off. In Canon" S_QUOTE "s menu, set Auto power off to Off." :
-               "It switches itself off when nobody touches it. In Canon" S_QUOTE "s menu, set Auto power off to Off.", 2);
+               "Last time it switched itself off. Try Stay awake, in the settings, or Auto power off in Canon" S_QUOTE "s menu." :
+               "It may switch itself off. Try Stay awake, in the settings, or Auto power off in Canon" S_QUOTE "s menu.", 2);
         d_text(24, 200, F_BODY, WHITE, "SET develops. MENU opens Canon" S_QUOTE "s menu.");
         d_text(24, 222, F_SMALL, GRAY, "If it switches off, nothing is lost: Develop goes on later.");
         return;
@@ -50,6 +51,7 @@ static void draw(void)
         put(t, sizeof t, "Roll %d", lab.roll);
         d_text(526, 70, F_BODY, MIST, t);
         d_text(526, 90, F_SMALL, GRAY, lab.film);
+        d_can_small(652, 16, 36, ACCENT);
         d_text(526, 122, F_SMALL, GRAY, lab.name);
         d_wrap(526, 138, 186, F_SMALL, GRAY, lab.exposure, 2);
         /* the whole job */
@@ -76,6 +78,7 @@ static void draw(void)
         d_text(526, 70, F_BODY, MIST, t);
         d_text(526, 90, F_SMALL, GRAY, lab.film);
     }
+    if (lab.prints) d_can_small(526, 104, 48, ACCENT);
     if (lab.failed) { put(t, sizeof t, "%d with a fault", lab.failed); d_text(526, 122, F_SMALL, AMBER, t); }
     if (lab.text[0]) d_wrap(24, 190, 672, F_BODY, AMBER, lab.text, 2);
     else if (lab.ended == FB_E_WRITE) d_wrap(24, 190, 672, F_BODY, AMBER, "The card is full or can" S_QUOTE "t be written. Make room, then develop again: it goes on where it stopped.", 2);

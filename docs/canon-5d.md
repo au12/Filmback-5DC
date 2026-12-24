@@ -11,6 +11,7 @@ doubt.
   ROM and tried on a real 5D
 - **Adam**: his 5D with firmware 1.1.1, the first one Filmback ran on, on
   2026-12-24
+- **ROM**: read off a copy of the ROM of Adam's camera, which stays with him
 - **files**: four raws from a real 5D with firmware 1.1.1, others from the 350D
   and 400D, which are of the same kind, and what programs that read raws know
   about them (dcraw, LibRaw, ExifTool, dnglab)
@@ -23,9 +24,9 @@ way: ROM dumps belong to Canon and can hold the owner's name.
 | | |
 |---|---|
 | Processor | DIGIC II, an ARM946E-S, ARMv5TE. No floating point unit |
-| Clock | about 133 MHz, inferred from timings; the report measures it |
-| Caches | taken as 4 KB each for data and instructions. The report reads the real sizes |
-| Memory | 32 MB at 0; the same past the cache at 0x10000000 (SE) |
+| Clock | about 106 MHz, as the report measured it (Adam) |
+| Caches | 8 KB each for data and instructions (Adam) |
+| Memory | 32 MB at 0; the same past the cache at 0x10000000 (SE). 100 MB a second to read, 60 to write, 25 to read past the cache (Adam) |
 | ROM | 8 MB at 0xFF800000 |
 | Operating system | VxWorks |
 | Raw | 4476 x 2954 samples of 12 bits, 4368 x 2912 of them picture |
@@ -105,7 +106,13 @@ own carry a mark, so that it doesn't take them for a person's.
   first time (Adam).
 - Canon draws its menu bit by bit when it opens, and now and then later. ML goes
   over it five times, 20 ms apart. Filmback copies its page over it every 20 ms
-  at first, then four times a second.
+  at first, then four times a second, and at once when it sees something of Canon's.
+- The screen comes on just the same when nobody has pressed a button, a second or
+  two after switching on. (Adam)
+- Canon's clock or battery sign can make it draw its menu once more. It showed
+  through for a moment now and then with 0.2. Since 0.3 Filmback looks at a few
+  hundred places of the screen every 20 ms and draws its page again when
+  something else is there.
 - Its menu is really there, under Filmback's page. So no button may reach
   Canon, from the press that opens Filmback to the one that closes it.
 - The screen is a TV signal in there: black is 16, white 235.
@@ -137,16 +144,27 @@ own carry a mark, so that it doesn't take them for a person's.
 ## Properties
 
 Canon's word for settings and events that tasks tell each other about. Some are
-stored for good when they change. Filmback listens to two and changes none:
+stored for good when they change. Filmback listens to two:
 
 | Property | |
 |---|---|
 | 0x02010002 | the number of the last photo |
 | 0x80010001 | 0: asked to switch off |
 
-Another, 0x80030024, resets the auto power off timer on later cameras. It is
-sent only if *Stay awake to develop* is on. Nobody has written down whether the
-5D knows it.
+It sends one, and only if *Stay awake to develop* is on:
+
+| Property | |
+|---|---|
+| 0x80030009 | auto power off: 2 not now, 1 as it is set |
+
+That is what Canon's firmware does itself around erasing a photo: 2 before, 1
+after, through the same function that Filmback uses. (ROM) It isn't a setting,
+and nothing of it is stored. What 3 means isn't clear; Canon's part for the
+cable uses it. Whether a 5D stays awake for minutes with it is still to be seen.
+
+**0x80030024 does nothing on a 5D.** Later cameras take it as a sign of life.
+Filmback 0.2 sent it, and the camera fell asleep all the same. (Adam) It is
+nowhere in the ROM.
 
 ## Raw files
 
@@ -170,18 +188,14 @@ sent only if *Stay awake to develop* is on. Nobody has written down whether the
 
 ## Speed
 
-A frame with a black-and-white film, from raw to print: 18.5 seconds, of which
-0.06 waiting for the card. Baking the film took 2.1 seconds. (Adam) The virtual
+A frame from raw to print: 18 to 19.4 seconds over 36 frames on four rolls, of
+which 0.06 waiting for the card. Baking a film took 2.1 to 2.3 seconds. (Adam) The virtual
 5D says 14 to 15 for a frame, so the real one is about a quarter slower. Its
 three prints were the same as `fbdev`'s, dot for dot.
 
 ## Not known yet
 
-A copy of a real 5D's ROM would answer most of these.
-
-- Whether 0x80030024 keeps it awake.
-- Whether the screen comes on when nobody has pressed a button, a second after
-  switching on. *Start picture: When the camera starts* finds out.
+- Whether 0x80030009 keeps it awake as long as a roll takes.
 - What MENU does while the shutter button is half down. Filmback expects
   nothing, and lets the next press count.
 - When the number of the last photo changes: at the shutter, or when the photo
@@ -192,4 +206,3 @@ A copy of a real 5D's ROM would answer most of these.
   thumbnails out from then on.
 - Whether a file may be open twice. Filmback reads the two halves of a raw
   through a handle each, and makes do with one if it must.
-- How fast the memory really is.

@@ -1191,9 +1191,9 @@ void vc_hle(vcam *v, uint32_t pc)
             v->nvram_writes++;
             vc_note(v, "SETTING CHANGED: property 0x%08X = 0x%X (kept in the camera)", id, val[0]);
         } else vc_note(v, "property request 0x%08X = 0x%X", id, val[0]);
-        if (id == 0x80030024u) {
+        if (id == 0x80030009u) {
             v->poweroff_prohibit = val[0] == 2 ? 1 : val[0] == 1 ? 0 : v->poweroff_prohibit;
-            if (val[0] == 3 && !v->off && v->auto_off_s) v->auto_off_at = v->c.cyc + (uint64_t)v->auto_off_s * VCAM_HZ;
+            if ((val[0] == 3 || val[0] == 1) && !v->off && v->auto_off_s) v->auto_off_at = v->c.cyc + (uint64_t)v->auto_off_s * VCAM_HZ;
         }
         prop_store(v, id, val, (int)n);
         ret(v, 0); return; }

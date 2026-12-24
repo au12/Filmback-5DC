@@ -5,10 +5,11 @@
 On Linux, or a Mac with the same tools:
 
 ```sh
-sudo apt install gcc make gcc-arm-none-eabi binutils-arm-none-eabi python3-numpy python3-pil zip
+sudo apt install gcc make clang lld nodejs gcc-arm-none-eabi binutils-arm-none-eabi python3-numpy python3-pil zip
 make                # the card: build/card
 make test           # everything, about nine minutes
 make zip            # what gets published
+make site           # the Film Lab: build/site
 ```
 
 `make host` builds two programs for the computer: `build/fbdev` develops a raw
@@ -24,6 +25,7 @@ with a film, and `build/vcam` is the virtual 5D.
 | `app/` | The main program: rolls, the darkroom, the card, the screens |
 | `app/screens/` | One file a screen |
 | `films/` | The recipes |
+| `web/` | The [Film Lab](https://au12.github.io/Filmback-5DC/): the page, and the engine built for the browser |
 | `vcam/` | The virtual 5D |
 | `tools/` | Sample raws, letters, icons and the start picture, packing, the pictures for these pages |
 | `tests/` | |
@@ -31,7 +33,8 @@ with a film, and `build/vcam` is the virtual 5D.
 
 ## Adding things
 
-**A film:** a text file in `films/`, and a line in `films/ORDER.TXT`.
+**A film:** a text file in `films/`, eight letters at most before the dot, and a
+line in `films/ORDER.TXT`.
 [The keys.](films.md#your-own)
 
 **A setting:** a field in `settings` in `app/app.h` (take it from `spare`, so
@@ -49,6 +52,16 @@ can go into the tables, it costs nothing per frame.
 
 **Something that takes a while:** a `LAB_...` job in `app/lab.c`. It runs below
 everything of Canon's.
+
+**A label for the cartridges:** `label()` in `app/can.c`, and the same in
+`web/page/can.js`. They are Filmback's own designs. Please don't copy a maker's
+packaging or logo.
+
+**The Film Lab** has no build tools and no packages: `web/build.sh` compiles
+`engine/`, the shelf and the cartridges with clang and copies `web/page/`. Open it
+with any web server on `build/site`. A new key for recipes needs a control in
+`web/page/lab.js` and its line in `web/page/recipe.js`. The page goes out with each
+release, and from *Actions* → *Film Lab* by hand.
 
 **The start picture** is what the camera in `icon.svg` has on its screen. After
 a change to the icon, `python3 tools/mklook.py FONTDIR` takes it out of there
@@ -120,6 +133,8 @@ does something else, teach it to the virtual one first, then fix Filmback.
 | `starter.py` | Good, crashing, hanging, damaged main programs; the battery out at every moment |
 | `engine.py` | Assembly against C against the computer, dot for dot; gray, exposure, grain; damaged files |
 | `app.py` | Filmback used the way people use it. Every screen, every text |
+| `full.py` | A full roll: the light, and the screen that comes up by itself |
+| `web.py` | The Film Lab prints the same as the camera, dot for dot |
 | `opening.py` | The start picture, buttons and photos in the middle of it, and a camera that doesn't take it well |
 | `trouble.py` | The battery out, writes and reads refused, a monkey at the buttons |
 

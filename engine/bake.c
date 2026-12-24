@@ -104,6 +104,7 @@ typedef struct {
     float base_a, base_c, gain;
     float curves[3][257];               /* master and own curve together  */
     float hs[7], hr[7], hl[7];
+    float mix[3][3]; int mixes;
 } look;
 
 /* The base print: contrast like Canon's Standard, with a longer shoulder.
@@ -132,36 +133,22 @@ static void fit(float *c, float hi)
     for (i = 0; i < 3; i++) c[i] = clampf(c[i], 0, hi);
 }
 
-/* rgb: light in the camera's colors, white balanced, 1 = green clips.
- * Out: the finished print, 0..255. */
-static void film_color(const look *k, const float *rgb, float *v)
+/* From a plain print to the film's, 0..255: its layers, curves, colors, tints. */
+static void film_look(const look *k, float *v)
 {
-    const fb_film *f = k->f; int i, j; float y;
+    const fb_film *f = k->f; int i; float y;
 
-    for (i = 0; i < 3; i++) {
-        v[i] = 0;
-        for (j = 0; j < 3; j++) v[i] += k->m[i][j] * FB_MAX(rgb[j], 0.0f);
-    }
-    /* colors outside sRGB: ease them in */
-    {
-        float mn = FB_MIN(v[0], FB_MIN(v[1], v[2]));
-        if (mn < 0) {
-            y = FB_MAX(0.2126f * v[0] + 0.7152f * v[1] + 0.0722f * v[2], 0.0f);
-            y = y > 0 ? y / (y - mn) : 0;
-            { float g = FB_MAX(0.2126f * v[0] + 0.7152f * v[1] + 0.0722f * v[2], 0.0f);
-              for (i = 0; i < 3; i++) v[i] = g + (v[i] - g) * y; }
-        }
-    }
-
-    if (f->bw) {                        /* black and white: mix, then tone */
-        y = 0; j = 0;
-        for (i = 0; i < 3; i++) { y += v[i] * (float)f->bw_mix[i]; j += f->bw_mix[i]; }
-        y = y / (float)(j ? j : 100);
-        v[0] = v[1] = v[2] = FB_MAX(y, 0.0f);
+    /* the film's layers each see a little of the other colors, and hold each
+     * other back: this is where films differ most */
+    if (k->mixes && !f->bw) {
+        float c[3];
+        for (i = 0; i < 3; i++) c[i] = k->mix[i][0] * v[0] + k->mix[i][1] * v[1] + k->mix[i][2] * v[2];
+        fit(c, 255.0f);
+        for (i = 0; i < 3; i++) v[i] = c[i];
     }
 
     for (i = 0; i < 3; i++) {
-        float x = 255.0f * srgb(base_print(k, v[i])); int n = (int)x;
+        float x = v[i]; int n = (int)x;
         x -= (float)n;
         v[i] = n >= 255 ? k->curves[i][255]
                         : k->curves[i][n] + (k->curves[i][n + 1] - k->curves[i][n]) * x;
@@ -208,12 +195,44 @@ static void film_color(const look *k, const float *rgb, float *v)
     {   /* film loses color towards black and white */
         float w = 1.0f;
         y = clampf(luma(v), 0, 255.0f);
-        if (y < 24.0f) w = 0.586f + y * (0.414f / 24.0f);
-        else if (y > 112.0f) w = 1.0f - (y - 112.0f) * (0.547f / 143.0f);
+        if (y < 24.0f) w = 1.0f - (float)f->fade[0] * 0.01f * (1.0f - y / 24.0f);
+        else if (y > 112.0f) w = 1.0f - (y - 112.0f) * ((float)f->fade[1] * 0.01f / 143.0f);
         y = luma(v);
         for (i = 0; i < 3; i++) v[i] = y + (v[i] - y) * w;
     }
     fit(v, 255.0f);
+}
+
+/* rgb: light in the camera's colors, white balanced, 1 = green clips.
+ * Out: the finished print, 0..255. */
+static void film_color(const look *k, const float *rgb, float *v)
+{
+    const fb_film *f = k->f; int i, j; float y;
+
+    for (i = 0; i < 3; i++) {
+        v[i] = 0;
+        for (j = 0; j < 3; j++) v[i] += k->m[i][j] * FB_MAX(rgb[j], 0.0f);
+    }
+    /* colors outside sRGB: ease them in */
+    {
+        float mn = FB_MIN(v[0], FB_MIN(v[1], v[2]));
+        if (mn < 0) {
+            y = FB_MAX(0.2126f * v[0] + 0.7152f * v[1] + 0.0722f * v[2], 0.0f);
+            y = y > 0 ? y / (y - mn) : 0;
+            { float g = FB_MAX(0.2126f * v[0] + 0.7152f * v[1] + 0.0722f * v[2], 0.0f);
+              for (i = 0; i < 3; i++) v[i] = g + (v[i] - g) * y; }
+        }
+    }
+
+    if (f->bw) {                        /* black and white: mix, then tone */
+        y = 0; j = 0;
+        for (i = 0; i < 3; i++) { y += v[i] * (float)f->bw_mix[i]; j += f->bw_mix[i]; }
+        y = y / (float)(j ? j : 100);
+        v[0] = v[1] = v[2] = FB_MAX(y, 0.0f);
+    }
+
+    for (i = 0; i < 3; i++) v[i] = 255.0f * srgb(base_print(k, v[i]));
+    film_look(k, v);
 }
 
 static int round_i(float x) { return (int)(x < 0 ? x - 0.5f : x + 0.5f); }
@@ -265,6 +284,13 @@ static uint32_t axis_entry(const int16_t *node, int x, int step)
     return (uint32_t)fr << 16 | (uint32_t)(n * step);
 }
 
+/* A number from -8192 to 8191 that belongs to a place. */
+static int speck(uint32_t at)
+{
+    at *= 2654435761u; at ^= at >> 15; at *= 0x85EBCA6Bu; at ^= at >> 13; at *= 0xC2B2AE35u;
+    return (int)(at >> 18) - 8192;
+}
+
 static void grain_tile(const fb_film *f, float slope, uint32_t *out)
 {
     /* Random dots, softened to the size of the film's grain, then scaled
@@ -279,6 +305,11 @@ static void grain_tile(const fb_film *f, float slope, uint32_t *out)
     for (i = 0; i < D * D; i++) {
         int s = 0, j;
         for (j = 0; j < 4; j++) { r ^= r << 13; r ^= r >> 17; r ^= r << 5; s += (int)(r & 0xFFF) - 2048; }
+        /* Real grains lie in clumps, twice and four times as big, and more so
+         * in coarse films. */
+        x = i % D; y = i / D;
+        s += speck((uint32_t)((y >> 1) * D + (x >> 1)) + 0x10000u) * (20 + f->grain_size) >> 8;
+        s += speck((uint32_t)((y >> 2) * D + (x >> 2)) + 0x20000u) * (6 + f->grain_size / 2) >> 8;
         g[i] = (int16_t)s;
     }
     for (pass = 0; pass < 2; pass++) {
@@ -299,33 +330,73 @@ static void grain_tile(const fb_film *f, float slope, uint32_t *out)
     for (i = 0; i < 8 * D / 2; i++) out[D * D / 2 + i] = out[i];
 }
 
+static void recipe(look *q, const fb_film *f)
+{
+    int i, j;
+    q->f = f;
+    for (i = 0; i < 3; i++) for (j = 0; j < 256; j++) {
+        float x = (float)j;
+        if (f->exposure) x = 255.0f * srgb(unsrgb(x / 255.0f) * fb_exp2f((float)f->exposure * 0.01f));
+        q->curves[i][j] = clampf(curve_at(&f->curve[i + 1], curve_at(&f->curve[0], x)), 0, 255.0f);
+    }
+    for (i = 0; i < 7; i++) {
+        j = i % 6;
+        q->hs[i] = (float)f->hue_sat[j] * 0.01f;
+        q->hl[i] = (float)f->hue_lum[j] * 0.01f;
+        q->hr[i] = (float)f->hue_rot[j] * (3.14159265f / 180.0f);
+    }
+
+    for (i = q->mixes = 0; i < 3; i++) {
+        float s = (float)(f->mix[i][0] + f->mix[i][1] + f->mix[i][2]);
+        for (j = 0; j < 3; j++) { q->mix[i][j] = (float)f->mix[i][j] / s; q->mixes |= f->mix[i][j] != (i == j ? 100 : 0); }
+    }
+}
+
+/* Contrast like Canon's Standard at 100. Middle gray and white stay put. */
+static void set_contrast(look *k, int contrast)
+{
+    float p, w;
+    k->base_c = 1.5f * (float)contrast * 0.01f;
+    p = fb_powf(0.125f, k->base_c); w = fb_powf(1.4f, k->base_c);
+    k->base_a = 0.82f / (0.18f / p - 1.0f / w);         /* base_print(0.125) = 0.18, and white at 1.4 */
+    k->gain = 1.0f / w;
+}
+
+void fb_film_look(const fb_film *f, const float *rgb, int n, float *out)
+{
+    static look k, plain; static float harder[257]; int i, j;
+    recipe(&k, f);
+    set_contrast(&k, f->contrast); set_contrast(&plain, 100);
+    for (i = 0; i < 257; i++) {         /* the light behind each brightness, printed harder or softer */
+        float lo = 0, hi = 1.4f;
+        for (j = 0; j < 20; j++) { float x = (lo + hi) * 0.5f; if (255.0f * srgb(base_print(&plain, x)) < (float)i) lo = x; else hi = x; }
+        harder[i] = f->contrast == 100 ? (float)i : i < 1 ? 0 : i > 254 ? 255.0f : 255.0f * srgb(base_print(&k, lo));
+    }
+    for (; n > 0; n--, rgb += 3, out += 3) {
+        for (i = 0; i < 3; i++) {
+            float x = clampf(rgb[i], 0, 255.0f); int at = (int)x;
+            out[i] = harder[at] + (harder[at + 1] - harder[at]) * (x - (float)at);
+        }
+        if (f->bw) {                    /* mixed as light */
+            float y = 0; int s = f->bw_mix[0] + f->bw_mix[1] + f->bw_mix[2];
+            for (i = 0; i < 3; i++) y += unsrgb(out[i] / 255.0f) * (float)f->bw_mix[i];
+            out[0] = out[1] = out[2] = 255.0f * srgb(clampf(y / (float)(s ? s : 100), 0, 1.0f));
+        }
+        film_look(&k, out);
+    }
+}
+
 int fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], fb_tables *t)
 {
     static look k;
     /* The brightness of a neutral gray at every fourth level. */
     static float neutral[FB_TONE_N / 8 + 2];
-    int i, j, g, r, b, color = 0; float v[3], c[3];
+    int i, g, r, b, color = 0; float v[3], c[3];
 
     k.f = f;
     if (matrix(cam_xyz, k.m)) return FB_E_RECIPE;
-    k.gain = 1.0f;
-    k.base_c = 1.5f * (float)f->contrast * 0.01f;
-    {   /* solve for middle gray: base_print(0.125) = 0.18, and white at 1.4 */
-        float p = fb_powf(0.125f, k.base_c), w = fb_powf(1.4f, k.base_c);
-        k.base_a = 0.82f / (0.18f / p - 1.0f / w);
-        k.gain = 1.0f / w;
-    }
-    for (i = 0; i < 3; i++) for (j = 0; j < 256; j++) {
-        float x = (float)j;
-        if (f->exposure) x = 255.0f * srgb(unsrgb(x / 255.0f) * fb_exp2f((float)f->exposure * 0.01f));
-        k.curves[i][j] = clampf(curve_at(&f->curve[i + 1], curve_at(&f->curve[0], x)), 0, 255.0f);
-    }
-    for (i = 0; i < 7; i++) {
-        j = i % 6;
-        k.hs[i] = (float)f->hue_sat[j] * 0.01f;
-        k.hl[i] = (float)f->hue_lum[j] * 0.01f;
-        k.hr[i] = (float)f->hue_rot[j] * (3.14159265f / 180.0f);
-    }
+    set_contrast(&k, f->contrast);
+    recipe(&k, f);
 
     /* the tone table: neutral grays, all the way along the scale */
     for (i = 0; i <= FB_TONE_N / 8; i++) {

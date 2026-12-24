@@ -34,7 +34,7 @@ static struct semaphore *wake;
 
 static const screen *stack[8];
 static int depth;
-static int dirty;
+static int dirty, moves;
 
 /* ---------------------------------------- called in Canon's button task:
  * take a note, wake somebody, leave */
@@ -120,6 +120,7 @@ void ui_go(const screen *s) { if (depth < COUNT(stack)) stack[depth++] = s; ente
 void ui_only(const screen *s) { depth = 0; if (s != &home) stack[depth++] = &home; ui_go(s); }
 void ui_back(void) { if (depth > 1) { depth--; enter(); } else ui_canon_menu(); }
 void ui_redraw(void) { dirty = 1; }
+void ui_soon(void) { moves = 1; }
 void ui_leave(void) { want = LEAVE; }
 void ui_canon_menu(void) { want = CANON; }
 
@@ -168,6 +169,15 @@ static int fit(void)
  * Lantern does it. */
 static int again(uint32_t since) { return now() - since < 400 ? 20 : 250; }
 
+/* Is there a full roll that nobody has been told of? */
+static int is_full(uint16_t *number)
+{
+    roll r;
+    if (st.set.full == 1 || !roll_get(0, &r) || !r.length || r.frames + new_photos < r.length) return 0;
+    if (number) *number = r.number;
+    return r.number != (st.set.full_seen[0] | st.set.full_seen[1] << 8);
+}
+
 /* The screen is on: from now on it is Filmback's. */
 static void begin(void)
 {
@@ -176,6 +186,7 @@ static void begin(void)
     ui_opened++;
     if (lab_busy()) ui_only(&darkroom);
     else if (!st.set.seen) ui_only(&welcome);
+    else if (is_full(NULL)) ui_only(&full);
     else ui_only(&home);
     ui_open = 1;
     draw();
@@ -291,14 +302,28 @@ static void picture_at_start(void)
     if (w && !ui_open) leave(w == CANON);
 }
 
-/* A light when the roll is full, unless a photo is still being taken. */
-static void blink_if_full(void)
+/* When a roll is full, the blue light blinks. Then the screen comes on and says
+ * so, and stays on until somebody presses something. Taking pictures comes
+ * first: it waits until no photo is being looked at and the camera has been
+ * left alone for a moment, and a finger on the shutter button ends it. */
+static void when_full(void)
 {
-    static uint16_t told; roll r; int i;
-    if (st.set.no_blink || !new_photos || now() - last_photo < 1500 || !roll_get(0, &r)) return;
-    if (!r.length || r.number == told || r.frames + new_photos < r.length) return;
-    told = r.number;
-    for (i = 0; i < 6 && !going_off; i++) { LED_BLUE = LED_ON; msleep(120); LED_BLUE = LED_OFF; msleep(120); }
+    static uint16_t told, shown; static int tries; uint16_t n = 0; int i;
+    if (st.set.full == 1 || !last_photo || now() - last_photo < 1500 || !is_full(&n)) return;
+    if (n != told) {
+        told = n; tries = 0;
+        for (i = 0; i < 6 && !going_off; i++) { LED_BLUE = LED_ON; msleep(120); LED_BLUE = LED_OFF; msleep(120); }
+        return;
+    }
+    if (st.set.full == 2 || n == shown || tries == 3 || DISPLAY_IS_ON || going_off || !fit()) return;
+    tries++;
+    ask(A_BUTTON);
+    if (comes_on(2000)) {
+        shown = n;
+        lab_do(LAB_LOOK);
+        if (picture(0)) begin();
+    }
+    asked = NOBODY;
 }
 
 static void ui_task(void) __attribute__((used));
@@ -316,7 +341,7 @@ static void ui_task(void)
 
     for (;;) {
         int w; const screen *s;
-        take_semaphore(wake, ui_open ? MIN(again(opened), 50) : 250);
+        take_semaphore(wake, ui_open ? 20 : 250);
         alive = now();
         if (going_off) { ui_open = 0; false_alarm(); continue; }
 
@@ -327,7 +352,7 @@ static void ui_task(void)
             lab.hold = 1;
             key_out = key_in;
             if (w == OPEN) open();
-            else blink_if_full();
+            else when_full();
             continue;
         }
 
@@ -343,8 +368,9 @@ static void ui_task(void)
 
         s = stack[depth - 1];
         if (news != lab.news && now() - drawn >= (uint32_t)(s->calm ? s->calm() : 0)) dirty = 1;
+        dirty |= moves; moves = 0;
         if (dirty) { news = lab.news; draw(); drawn = shown = now(); }
-        else if (now() - shown >= (uint32_t)again(opened)) { d_show(0); shown = now(); }
+        else if (now() - shown >= (uint32_t)again(opened) || d_disturbed()) { d_show(0); shown = now(); }
     }
 }
 

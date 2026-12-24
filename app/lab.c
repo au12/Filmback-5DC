@@ -25,7 +25,7 @@ static struct { void *block[FB_M_PARTS + 1]; fb_work work; fb_tables *tables; } 
 static char baked[FILE_NAME];                 /* which film is in the tables    */
 static card_files files;
 static fb_result result;
-static uint32_t held_ms, awake_at;
+static uint32_t held_ms;
 
 /* ------------------------------------------------------------- memory */
 
@@ -52,6 +52,19 @@ static int bench_make(void)
     return 1;
 }
 
+/* ------------------------------------------------------- staying awake */
+
+/* The camera would switch itself off in the middle. Canon's own firmware has
+ * the same trouble when it erases photos, and does this around it: 2, and 1
+ * when it is done. Nothing is stored in the camera. */
+static void stay_awake(int yes)
+{
+    static int does; uint32_t v = yes ? 2 : 1;
+    if (yes == does || (yes && !st.set.awake) || going_off) return;
+    does = yes;
+    prop_request_change(PROP_AUTO_OFF, &v, 4);
+}
+
 /* ----------------------------------------------------------- one frame */
 
 static void describe(const fb_raw *r)
@@ -75,16 +88,10 @@ static int tick(void *ctx, int done, int total)
     lab.row = done; lab.rows = total; lab.news++;
     if (lab.hold) {
         uint32_t t = now();
+        stay_awake(0);                  /* it waits for somebody: the camera may sleep */
         while (lab.hold && !lab.stop && !going_off) msleep(100);
+        stay_awake(1);
         held_ms += now() - t;
-    }
-    /* The camera would fall asleep. Magic Lantern keeps later cameras awake
-     * like this; nobody has said that it works on a 5D, so it has to be
-     * switched on. */
-    if (st.set.awake && now() - awake_at > 15000) {
-        uint32_t again = 3;
-        prop_request_change(PROP_AUTO_OFF, &again, 4);
-        awake_at = now();
     }
     return lab.stop || going_off;
 }
@@ -276,13 +283,14 @@ static void develop(void)
     lab.ended = FB_OK;
     if (!lab.total && !next_roll(&r)) { st.set.at_work = 0; return; }
     note("developing %d frames", lab.total);
-    awake_at = now();
     if (!intact()) { lab.result = lab.ended = FB_E_MEMORY; return; }
     if (!bench_make()) { lab.result = lab.ended = FB_E_MEMORY; return; }
     if (st.set.at_work) st.set.stayed = 0;      /* it fell asleep the last time */
     st.set.at_work = 1;
     state_save();
+    stay_awake(1);
     while (rc == FB_OK && next_roll(&r)) rc = one_roll(&r);
+    stay_awake(0);
     bench_free();
     if (!going_off) {
         int n = MIN(lab.total_done, 255);

@@ -1,0 +1,24 @@
+# Gold 200. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Gold 200
+MAKER      Kodak
+DESC       Warm and sunny. Holidays and birthdays
+ISO        200
+KIND       NEGATIVE
+WB         DAYLIGHT
+ACCENT     244  180   40
+ACCENT2    250  238  208
+LABEL      2
+CURVE_R    0 13  32 41  64 72  96 108  128 146  160 179  192 209  224 235  255 253
+CURVE_G    0 12  32 38  64 68  96 102  128 138  160 172  192 203  224 229  255 250
+CURVE_B    0 11  32 34  64 60  96 89  128 121  160 158  192 186  224 213  255 239
+MIX          95    1    4     2   93    5     1   -6  106
+SAT        94
+HUE_SAT     101  113  100  107  103   99
+HUE_ROT      -1   -4  -10   -3   -1    5
+HUE_LUM     102   99  101  101   97  100
+FADE          0   15
+HALATION     24  230   13
+HAL_TINT    255   90   44
+GRAIN      21
+GRAIN_SIZE 36
+SHARP      32

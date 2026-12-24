@@ -1,7 +1,10 @@
 FILMBACK FOR THE CANON EOS 5D (2005)
 
-This is a test version. It has started and developed photos in one real 5D,
-and run in a virtual one several thousand times.
+This is a test version. It runs on one real 5D, and has run in a virtual one
+several thousand times.
+
+UPDATING? Only do step 2. The camera's switch is on already; running Magic
+Lantern's installer again would turn it off.
 
 The full instructions, with what to do when something goes wrong:
 

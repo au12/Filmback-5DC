@@ -152,7 +152,7 @@ def load_film(down=0, length=36, first=False):
         s += "press right 1\nwait 100\n" if first is None else ""
     s += "press set\nwait 200\n"
     s += f"press wheel-down {down}\nwait 100\n" if down else ""
-    s += "press set\nwait 200\n"
+    s += "press set\nwait 1300\n"         # the shelf glides there, and the film comes out
     turn = lengths.index(length) - lengths.index(36)
     if turn:
         s += "press down\nwait 100\npress %s %d\nwait 100\npress up\nwait 100\n" % ("right" if turn > 0 else "left", abs(turn))

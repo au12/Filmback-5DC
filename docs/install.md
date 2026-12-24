@@ -111,8 +111,10 @@ if something is off.
 
 ## Updating
 
-Run `prepare-card.sh` of the new version, or copy its two `.BIN` files over
-the old ones. Rolls, prints, settings and films of your own stay. The version
+Run `prepare-card.sh` of the new version, or copy its two `.BIN` files and the
+folder `FILMS` over the old ones. Leave the camera's start-up switch alone: it is
+on already, and Magic Lantern's installer would turn it off. Rolls, prints,
+settings and films of your own stay. The version
 before stays on the card too, as `PREVIOUS.BIN`: if a new one fails to start,
 Filmback goes back to it by itself.
 

@@ -89,7 +89,7 @@ check(right(shot), "the start picture is on the screen, dot for dot")
 check(all(r.shows[k]["ours"] == 1 for k in ("picture", "still", "after", "again")), "Filmback has the screen all the time", r.shows)
 check(open(shot + ".home", "rb").read() == open(shot + ".again", "rb").read(), "the colors of the other screens are right after it, and it shows only once")
 check(r.buttons == 0 and c.read("FILMBACK/START.DAT") is None, "no button reached Canon, and the start was a good one")
-r = go(c, "wait 2500\n" + load_film(1, 12), "loading a film")
+r = go(c, "wait 2500\n" + load_film(1, 36), "loading a film")
 
 for b in "set menu info jump trash up down left right wheel-up wheel-down print zoom-in zoom-out".split():
     r = go(c, f"wait 2500\npress trash\nwait 150\npress {b}\nwait 100\nat home\nshow after", f"{b} during it")
@@ -143,11 +143,12 @@ setting(c, WHEN, 77)
 r = go(c, "wait 2500\n" + OPEN + "at home", "a value nobody knows")
 
 # -------------------------------------------------- when the camera starts
-UP = 700        # Filmback is up so much later than the first starter was, in ms
+UP = 0          # Filmback is up so much later than the first starter was, in ms
 ON = f"wait {1300 + UP}\nshow on\nscreen {shot}\n"
 c = fresh_card()
 go(c, "wait 2500\n" + load_film(1, 36, True), "loading a film")
 setting(c, WHEN, STARTING)
+setting(c, 7, 1)                        # a full roll says nothing here; full.py is about that
 for n, more in enumerate(("the first time", "the second", "the third")):
     r = go(c, ON + "wait 2000\nshow after", f"at the start, {more}")
     check(r.shows["on"]["ours"] == 1 and right(shot), f"at the start, {more}: the picture shows", r.shows["on"])

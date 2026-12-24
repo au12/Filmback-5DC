@@ -1,0 +1,24 @@
+# UltraMax 400. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       UltraMax 400
+MAKER      Kodak
+DESC       Bright everyday color with some bite
+ISO        400
+KIND       NEGATIVE
+WB         DAYLIGHT
+ACCENT     40   84  170
+ACCENT2    246  142   84
+LABEL      2
+CURVE_R    0 11  32 34  64 64  96 102  128 142  160 178  192 210  224 235  255 253
+CURVE_G    0 11  32 35  64 64  96 98  128 136  160 173  192 205  224 231  255 250
+CURVE_B    0 11  32 35  64 62  96 92  128 127  160 164  192 194  224 219  255 242
+MIX          98    8   -6   -11  104    7    -2   -1  103
+SAT        100
+HUE_SAT     105  113   95  112  105  108
+HUE_ROT      -2    1   -6    3    2    4
+HUE_LUM     100  101  102   97   98  100
+FADE          0   15
+HALATION     24  230   13
+HAL_TINT    255   90   44
+GRAIN      25
+GRAIN_SIZE 40
+SHARP      34

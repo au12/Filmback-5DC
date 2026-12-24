@@ -60,7 +60,7 @@ static void describe(film_card *c, const fb_film *f)
     c->bw = f->bw;
     c->color = (uint8_t)(f->bw || !f->sat ? 0 : step(f->sat, 55, 145));
     c->grain = (uint8_t)(f->grain ? step(f->grain, 6, 60) : 0);
-    c->glow = f->hal_amount > 0;
+    c->glow = (uint8_t)(f->hal_amount >= 60 ? 2 : f->hal_amount > 0);
 }
 
 void films_load(void)
@@ -100,7 +100,9 @@ void films_load(void)
         }
         copy(film[i].name, f.name, FB_NAME_MAX);
         copy(film[i].desc, f.desc, FB_DESC_MAX);
-        memcpy(film[i].accent, f.accent, 3);
+        copy(film[i].maker, f.maker, FB_NAME_MAX);
+        memcpy(film[i].accent, f.accent, 3); memcpy(film[i].accent2, f.accent2, 3);
+        film[i].label = f.label; film[i].kind = f.bw ? FB_BW : f.kind; film[i].iso = f.iso;
         describe(&film[i], &f);
         i++;
     }

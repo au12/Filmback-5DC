@@ -1,0 +1,24 @@
+# Superia 400. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Superia 400
+MAKER      Fujifilm
+DESC       Green shadows and casual snapshots
+ISO        400
+KIND       NEGATIVE
+WB         DAYLIGHT
+ACCENT     48  150   96
+ACCENT2    236  246  220
+LABEL      5
+CURVE_R    0 8  32 30  64 59  96 96  128 134  160 171  192 205  224 232  255 251
+CURVE_G    0 13  32 39  64 69  96 102  128 139  160 174  192 206  224 232  255 251
+CURVE_B    0 11  32 35  64 63  96 95  128 130  160 167  192 197  224 223  255 246
+MIX          78    8   14    12   89   -1    -9   21   88
+SAT        112
+HUE_SAT     123  115   71   87  115   90
+HUE_ROT     -12  -11    5  -17   -5   -4
+HUE_LUM      96  101   99  104   94  110
+FADE          3   21
+HALATION     22  232   13
+HAL_TINT    255   96   50
+GRAIN      25
+GRAIN_SIZE 40
+SHARP      32

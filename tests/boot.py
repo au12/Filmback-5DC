@@ -118,9 +118,9 @@ for elf in ("starter.elf", "filmback.elf"):
         check(struct.pack("<I", bad) not in data, f"{elf} does not contain the address of {what}")
     check(words > 500 and len(seen) > 20, f"{elf} was really looked at", f"{words} words, {len(seen)} places")
 check(visitors == VISITORS, "everything that runs on Canon's stacks was looked at", VISITORS - visitors)
-check(asked <= {"tick"}, "what was never tried is in one place only", asked)
+check(not asked, "nothing is used that was never tried", asked)
 lab = open(os.path.join(HERE, "..", "app", "lab.c")).read()
-check(re.search(r"if \(st\.set\.awake && [^\n]*\n\s*uint32_t again = 3;\n\s*prop_request_change\(PROP_AUTO_OFF", lab) is not None
+check("v = yes ? 2 : 1;" in lab and "(yes && !st.set.awake)" in lab and "prop_request_change(PROP_AUTO_OFF, &v, 4);" in lab
       and sum(open(f).read().count("prop_request_change(") for f in glob.glob(os.path.join(HERE, "..", "app", "**", "*.c"), recursive=True)) == 1,
-      "and only runs when it was switched on")
+      "the camera is only told to stay awake, and only where that was switched on")
 check.done()
