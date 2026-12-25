@@ -21,6 +21,7 @@ with a film, and `build/vcam` is the virtual 5D.
 |---|---|
 | `boot/` | The starter, `AUTOEXEC.BIN`, and where Canon's functions are. Meant to never change |
 | `engine/` | Raw in, film print out. Knows nothing about cameras' insides |
+| `engine/clean.c`, `glow.c`, `grain.c` | Hot pixels and specks of color; halation; the grain |
 | `engine/arm/` | The loops that matter, in assembly |
 | `app/` | The main program: rolls, the darkroom, the card, the screens |
 | `app/screens/` | One file a screen |
@@ -131,7 +132,7 @@ does something else, teach it to the virtual one first, then fix Filmback.
 | `install.py` | The card script marks a card's first sector and nothing else |
 | `boot.py` | The start-up, step by step; which places in Canon's ROM the programs know |
 | `starter.py` | Good, crashing, hanging, damaged main programs; the battery out at every moment |
-| `engine.py` | Assembly against C against the computer, dot for dot; gray, exposure, grain; damaged files |
+| `engine.py` | Assembly against C against the computer, dot for dot; gray, exposure; spots, stars, glow and grain; damaged files |
 | `app.py` | Filmback used the way people use it. Every screen, every text |
 | `full.py` | A full roll: the light, and the screen that comes up by itself |
 | `web.py` | The Film Lab prints the same as the camera, dot for dot |

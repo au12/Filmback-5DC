@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.3.2 — 2026-12-24
+
+Prints look more like film: new grain, new halation, and a clean picture underneath. The starter is the same as in 0.3.1, byte for byte, and nothing has changed in what happens while you take photos.
+
+**To update:** run `prepare-card.sh` on your card. Leave the camera's start-up switch alone.
+
+### Added
+- **Hot pixels are taken out.** On 17 raws from a real 5D that was 1 to 75 in nearly every photo. Stars stay.
+- **Specks of color at a high ISO are calmed** before the film and its grain go on top, no further than the noise of that ISO explains, so the edges of colors stay sharp. At a low ISO nothing is touched.
+
+### Changed
+- **Grain is random now.** Tens of thousands of soft specks of many sizes, in two layers that never meet the same way twice, instead of one pattern over and over. Color films have specks of color, too. Set against a scan of real CineStill 800T, and stronger than before on most color films.
+- **Halation works as it does in film.** The light that bounces back comes in a ring: a small lamp has a dark gap and then a red edge, a large one a full halo, orange close by and red farther out. Lamps glow; bright skies and white walls hardly do. Before, everything bright got the same flat red.
+- **A print takes 4 to 5 % longer,** less than a second. Prints are 10 to 40 % larger as files, because grain doesn't compress; strong black and white films up to 70 %.
+- **Film Lab: the grain, the glow and their two pads come from the camera's own engine,** and there are sharper photos to try them on, among them a launch pad at night.
+
+### Fixed
+- **Film Lab: the magnifier shows the print.** Grain and glow stay where they are when you move it, dot for dot.
+
 ## v0.3.1 — 2026-12-24
 
 **Don't use 0.3.0.** On a real 5D it crashed now and then, and photos taken with it never reached the card. This version starts exactly as 0.2.1 did, which took whole rolls without that. It passed every test, but it hasn't been in a real camera yet: please try it with photos that don't matter first.

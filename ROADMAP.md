@@ -2,7 +2,7 @@
 
 ## Next
 
-0.3.1 on a real 5D, for several rolls without a crash. Nothing new on the camera's side before that. Then whether *Stay awake
+0.3.2 on a real 5D, for several rolls without a crash. Nothing new on the camera's side before that. Then whether *Stay awake
 to develop* works, and whether the screen for a full roll is welcome.
 
 Then the films, against real ones: the same scene on a roll and in a raw.
@@ -13,7 +13,6 @@ Then the films, against real ones: the same scene on a roll and in a raw.
   words; it could show the last frame, small, on the film you are looking at.
 - **A contact sheet** as the first print of a roll.
 - **One frame lighter or darker,** or left out, before a roll is developed.
-- **Clean up hot pixels.** The sensors are twenty years old.
 - **Format that keeps Filmback.** Empty the card without preparing it again.
 - **The frame counter after each photo,** in the corner of Canon's review.
 - **A card script for Windows,** so that EOScard isn't needed.
@@ -39,6 +38,8 @@ Then the films, against real ones: the same scene on a roll and in a raw.
 
 ## Shipped
 
+- **v0.3.2** Grain and halation as on real film; hot pixels and specks of color
+  taken out; the Film Lab's loupe shows the print itself.
 - **v0.3.1** Back to the start of 0.2.1, after crashes and lost photos with 0.3.0.
 - **v0.3.0** Twenty films by their real names, matched anew; cartridges; a screen
   for a full roll; the Film Lab; a new way to stay awake.

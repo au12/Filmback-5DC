@@ -13,6 +13,18 @@
 #define FB_MIN(a, b) ((a) < (b) ? (a) : (b))
 #define FB_MAX(a, b) ((a) > (b) ? (a) : (b))
 
+/* What runs for every piece of a picture lies side by side in memory, one
+ * part for rendering and one for coding, so that each fits into the
+ * processor's cache without its functions pushing each other out. The linker
+ * scripts know these names. */
+#ifdef __arm__
+#define FB_RENDER __attribute__((noinline, section(".text.fb_render")))
+#define FB_PRINT  __attribute__((noinline, section(".text.fb_print")))
+#else
+#define FB_RENDER
+#define FB_PRINT
+#endif
+
 /* The working scale: 0..2047, close to logarithmic. 205 steps are one stop
  * of light; near black it straightens out so that noise stays small.
  *     E(L) = 64 + 205 * log2(1 + 128 L)       L = 1: green clips        */
@@ -110,9 +122,53 @@ typedef struct {
 /* half: 0 for the upper 8 rows of a 16 x 16 piece of the print, 1 for the
  * lower. raw and y must be on 32-byte boundaries for the assembly, c on 16. */
 void fb_tile_green_c(fb_tile *t, const uint16_t *raw, int half);
-void fb_tile_render_c(fb_tile *t, const uint32_t *grain);
+void fb_tile_render_c(fb_tile *t, const uint32_t *upper, const uint32_t *lower, const uint32_t *tint);
 void fb_tile_green_arm(fb_tile *t, const uint16_t *raw, int half);
-void fb_tile_render_arm(fb_tile *t, const uint32_t *grain);
+void fb_tile_render_arm(fb_tile *t, const uint32_t *upper, const uint32_t *lower, const uint32_t *tint);
+
+/* ---- hot pixels and specks of color (clean.c) ---- */
+
+typedef struct {
+    uint32_t over2[2];                  /* for fb_spot_look()             */
+    uint16_t over[3];                   /* how far a hot pixel stands out: red, green, blue */
+    uint16_t bright;                    /* above this none can            */
+    uint16_t pull[32];                  /* for fb_tile_calm(), at each 64th of the scale; 0: leave it */
+} fb_clean;
+
+void     fb_clean_for(fb_clean *c, const fb_raw *r, const int16_t *tone, int range, uint32_t dark, uint32_t gain, uint32_t gr, uint32_t gb);
+void     fb_spots(uint16_t *at, const fb_clean *c);
+uint32_t fb_spot_look_c(const uint16_t *at, int pairs, const uint32_t over[2]);
+uint32_t fb_spot_look_arm(const uint16_t *at, int pairs, const uint32_t over[2]);
+void     fb_calm(fb_tile *t, int half, const fb_clean *c);
+void     fb_tile_calm_c(fb_tile *t, int half, uint32_t pull);
+void     fb_tile_calm_arm(fb_tile *t, int half, uint32_t pull);
+
+/* ---- grain (grain.c) ---- */
+
+/* How strong GRAIN 1 is in the middle grays, in 255ths of the brightness of
+ * the print. At this GRAIN 27 is what scans of CineStill 800T have. */
+#define FB_GRAIN_AMP 0.2f
+#define FB_GRAIN_TINT 24
+
+void fb_grain_make(const fb_film *f, float slope, fb_tables *t);
+void fb_grain_row(uint32_t down, uint32_t seed, int cols, uint16_t *one, uint16_t *two, uint16_t *tint);
+int  fb_grain_dot(const fb_tables *t, const uint16_t *one, const uint16_t *two, int x, int y);
+
+/* ---- the glow round lights (glow.c) ---- */
+
+#define FB_GLOW_W 384                   /* the same as the raw's small picture */
+#define FB_GLOW_H 256
+#define FB_GLOW_STEP 12                 /* a glow of n is n * STEP - NONE on the working scale */
+#define FB_GLOW_NONE 1024
+#define FB_GLOW_AMP (1.0f / 6000.0f)    /* how much of the light HALATION 1 brings back */
+
+uint8_t fb_glow_cell(uint32_t light, int full);
+int  fb_glow_make(const fb_tables *t, uint8_t *map, uint32_t gain, void *rows, void *clean);
+void fb_glow_cross(uint32_t *cross, int cols);
+int  fb_glow_line(const uint8_t *map, int16_t *out, const uint32_t *cross, int cols, int y, int rows);
+void fb_glow_tile(fb_tile *t, int half, const fb_tables *f, const int16_t *a, const int16_t *b);
+void fb_tile_glow_c(fb_tile *t, const int32_t f[4][3], const int32_t rb[2], const int32_t *add);
+void fb_tile_glow_arm(fb_tile *t, const int32_t f[4][3], const int32_t rb[2], const int32_t *add);
 
 /* ---- the JPEG (jpeg.c) ---- */
 
@@ -158,6 +214,7 @@ extern const uint8_t fb_zigzag[64], fb_q_luma[64], fb_q_chroma[64];
 int  fb_cr2_parse(const fb_io *io, uint8_t *buf, uint32_t uncached, fb_raw *r);
 void fb_channel_table(uint16_t *t, int black, int white, uint32_t gain_q12, uint32_t lim_q12);
 int  fb_e_of(uint32_t lin_q16);
+int  fb_stops(uint32_t x);
 
 float fb_log2f(float x);
 float fb_exp2f(float x);
@@ -178,6 +235,9 @@ void fb_copy_arm(void *to, const void *from, uint32_t n);
 #define fb_dct     fb_dct_arm
 #define fb_huffman fb_huff_arm
 #define fb_copy    fb_copy_arm
+#define fb_spot_look fb_spot_look_arm
+#define fb_tile_calm fb_tile_calm_arm
+#define fb_tile_glow fb_tile_glow_arm
 #else
 #define fb_run     fb_run_c
 #define fb_skip    fb_skip_c
@@ -187,6 +247,9 @@ void fb_copy_arm(void *to, const void *from, uint32_t n);
 #define fb_dct     fb_dct_c
 #define fb_huffman fb_huff_c
 #define fb_copy    fb_copy_c
+#define fb_spot_look fb_spot_look_c
+#define fb_tile_calm fb_tile_calm_c
+#define fb_tile_glow fb_tile_glow_c
 #endif
 
 #endif

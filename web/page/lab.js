@@ -56,34 +56,46 @@ function tell() {                       // the film, to the engine
 
 const after = $("after"), ghost = el("canvas"), before = $("before"), loupe = $("loupe"), print = $("print");
 ghost.style.cssText = "opacity: 0; pointer-events: none"; after.after(ghost);
-let base = null, big = 3, rawBytes = null, photoName = "", loupeBase = null;
+let base = null, big = 3, rawBytes = null, photoName = "", large = null;
 
-/* A plain print of the photo, at the size it is shown in. */
-function lay(bitmap, scale) {
-  const most = 1400, k = Math.min(1, most / Math.max(bitmap.width, bitmap.height));
+/* A plain print of the photo, at the size it is shown in. big: how many dots of
+ * the finished print, 4368 x 2912 at most, go into one of these. */
+function lay(bitmap) {
+  const most = 1400, side = Math.max(bitmap.width, bitmap.height), k = Math.min(1, most / side);
   W = Math.max(200, Math.round(bitmap.width * k)); H = Math.max(134, Math.round(bitmap.height * k));
   for (const c of [after, ghost, before]) { c.width = W; c.height = H; }
   const g = before.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(bitmap, 0, 0, W, H);
   base = g.getImageData(0, 0, W, H);
-  big = scale || Math.max(W, H) === W ? 4368 / W : 4368 / H;
+  big = Math.min(4368 / Math.max(W, H), 2912 / Math.min(W, H));
   /* for the loupe: the photo as large as it is */
-  loupeBase = document.createElement("canvas"); const L = Math.min(4368, Math.max(bitmap.width, bitmap.height)), q = L / Math.max(bitmap.width, bitmap.height);
-  loupeBase.width = Math.round(bitmap.width * q); loupeBase.height = Math.round(bitmap.height * q);
-  loupeBase.getContext("2d", { willReadFrequently: true }).drawImage(bitmap, 0, 0, loupeBase.width, loupeBase.height);
+  large = document.createElement("canvas"); const q = Math.min(1, (big * Math.max(W, H)) / side);
+  large.width = Math.round(bitmap.width * q); large.height = Math.round(bitmap.height * q);
+  large.getContext("2d").drawImage(bitmap, 0, 0, large.width, large.height);
   print.style.aspectRatio = `${W} / ${H}`; $("frame").classList.toggle("tall", H > W);
   room();
 }
 
-function room() { core.lab_clear(); inAt = core.lab_room(W * H * 4); outAt = core.lab_room(W * H * 4); memory().set(base.data, inAt); }
+let loupeAt = 0;
+const LOUPE = 640;
+function room() { core.lab_clear(); inAt = core.lab_room(W * H * 4); outAt = core.lab_room(W * H * 4); loupeAt = core.lab_room(LOUPE * LOUPE * 4); memory().set(base.data, inAt); }
+
+/* The film, on a plain print or a part of it: glow first, since that is light;
+ * then the film's colors; and its grain on top. which: whose lights. */
+const SEED = 7;
+function expose(at, w, h, x0, y0, dots, which) {
+  core.lab_glow(at, w, h, x0, y0, dots, which);
+  core.lab_colors(at, at, w * h);
+  core.lab_grain(at, w, h, Math.round(x0), Math.round(y0), dots, SEED);
+  return new ImageData(new Uint8ClampedArray(core.memory.buffer, at, w * h * 4).slice(), w, h);
+}
 
 let histogram = null;
 function render() {
   if (!base) return;
   tell();
-  core.lab_colors(inAt, outAt, W * H);
-  core.lab_glow(outAt, W, H);
-  core.lab_grain(outAt, W, H, big, 7);
-  const im = new ImageData(new Uint8ClampedArray(core.memory.buffer, outAt, W * H * 4).slice(), W, H);
+  core.lab_light(inAt, W, H, big, 0);
+  memory().copyWithin(outAt, inAt, inAt + W * H * 4);
+  const im = expose(outAt, W, H, 0, 0, big, 0);
   after.getContext("2d").putImageData(im, 0, 0);
   const h = new Float32Array(64); let top = 1;
   for (let i = 0; i < im.data.length; i += 4 * 13) h[(im.data[i] * 77 + im.data[i + 1] * 150 + im.data[i + 2] * 29) >> 10]++;
@@ -122,7 +134,7 @@ async function usePhoto(blob, name) {
       await wait(30);
       const raw = new Uint8Array(await blob.arrayBuffer()), plain = shelf.find((s) => s.file === "PLAIN.FLM");
       const jpeg = develop(raw, plain ? plain.text : "NAME Plain\n", 95);
-      lay(await createImageBitmap(new Blob([jpeg], { type: "image/jpeg" })), 1);
+      lay(await createImageBitmap(new Blob([jpeg], { type: "image/jpeg" })));
       rawBytes = raw; $("full").hidden = false;
       say("A raw from a 5D. The big button makes the camera's own print of it, dot for dot.");
     } else {
@@ -152,7 +164,7 @@ $("full").onclick = async () => {
   say("Printing 12.7 megapixels..."); await wait(30);
   const t = performance.now(), jpeg = develop(rawBytes, write(film)), s = ((performance.now() - t) / 1000).toFixed(1);
   save(new Blob([jpeg], { type: "image/jpeg" }), photoName.replace(/\.cr2$/i, "") + " " + (film.name.replace(/[^\w -]/g, "") || "film") + ".jpg");
-  render(); say(`Printed in ${s} s. The 5D needs about 18.`);
+  render(); say(`Printed in ${s} s. The 5D needs about 19.`);
 };
 
 function save(blob, name) { const a = el("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); }
@@ -163,17 +175,17 @@ function split(v) { cut = clamp(v, 0, 1); before.style.clipPath = `inset(0 ${100
 drag($("split"), (x, y, first, e) => { const r = print.getBoundingClientRect(); split((e.clientX - r.left) / r.width); });
 $("split").addEventListener("keydown", (e) => { const k = { ArrowLeft: -0.05, ArrowRight: 0.05 }[e.key]; if (k) { e.preventDefault(); split(cut + k); } });
 
-/* the loupe: one dot of the print, one dot of the screen, grain and all */
+/* The loupe: one dot of the finished print, one dot of the screen. Grain and
+ * glow belong to the print and stay where they are when the loupe moves. */
 function look(x, y) {
-  const S = loupe.clientWidth || 220, r = print.getBoundingClientRect(), k = Math.min(window.devicePixelRatio || 1, 2), n = Math.round(S * k);
-  loupe.width = loupe.height = n;
-  const g = loupe.getContext("2d"), sx = clamp((x / r.width) * loupeBase.width - n / 2, 0, Math.max(0, loupeBase.width - n)), sy = clamp((y / r.height) * loupeBase.height - n / 2, 0, Math.max(0, loupeBase.height - n));
-  g.drawImage(loupeBase, sx, sy, n, n, 0, 0, n, n);
-  const im = g.getImageData(0, 0, n, n), keep = core.lab_room(n * n * 4);
-  memory().set(im.data, keep);
-  core.lab_colors(keep, keep, n * n); core.lab_grain(keep, n, n, 1, 3);
-  g.putImageData(new ImageData(new Uint8ClampedArray(core.memory.buffer, keep, n * n * 4).slice(), n, n), 0, 0);
-  room();
+  const S = loupe.clientWidth || 220, r = print.getBoundingClientRect(), n = Math.min(LOUPE, Math.round(S * Math.min(window.devicePixelRatio || 1, 2)));
+  if (loupe.width !== n) loupe.width = loupe.height = n;
+  const at = (v, all, dots) => Math.round(clamp((v / all) * dots - n / 2, 0, dots - n));
+  const x0 = at(x, r.width, W * big), y0 = at(y, r.height, H * big), q = large.width / (W * big);
+  const g = loupe.getContext("2d", { willReadFrequently: true }); g.imageSmoothingQuality = "high";
+  g.drawImage(large, x0 * q, y0 * q, n * q, n * q, 0, 0, n, n);
+  memory().set(g.getImageData(0, 0, n, n).data, loupeAt);
+  g.putImageData(expose(loupeAt, n, n, x0, y0, 1, 0), 0, 0);
   loupe.style.transform = `translate(${x - S / 2}px, ${y - S / 2}px)`;
 }
 let looking = 0;
@@ -309,33 +321,43 @@ function colors() {
 }
 function tints() { const r = el("div", "tints"); for (const [l, k] of [["Shadows", "splitSh"], ["Highlights", "splitHi"]]) { const t = tint({ label: l, get: () => film[k], set: (v) => change(() => (film[k] = v)) }); widgets.push(t); r.append(t.el); } return r; }
 
+/* A little picture of the page's own, on the film. draw: paints the plain
+ * print, one dot of it for one dot here. */
+const bench = document.createElement("canvas"), benchPen = bench.getContext("2d", { willReadFrequently: true });
+function strip(w, h, draw, only) {
+  if (bench.width !== w || bench.height !== h) { bench.width = w; bench.height = h; }
+  draw(benchPen, w, h);
+  const at = core.lab_room(w * h * 4); memory().set(benchPen.getImageData(0, 0, w, h).data, at);
+  if (only) core.lab_grain(at, w, h, 0, 0, 1, SEED); else core.lab_light(at, w, h, 1, 1);
+  const im = only ? new ImageData(new Uint8ClampedArray(core.memory.buffer, at, w * h * 4).slice(), w, h) : expose(at, w, h, 0, 0, 1, 1);
+  if (base) room();
+  benchPen.putImageData(im, 0, 0); return bench;
+}
+
 function grains() {
-  const speck = document.createElement("canvas"); speck.width = speck.height = 140;
   const p = pad({ label: "Grain", x: { label: "Coarser", min: 0, max: 100, get: () => film.grainSize, set: (v) => change(() => (film.grainSize = v)) }, y: { label: "Stronger", min: 0, max: 100, get: () => film.grain, set: (v) => change(() => (film.grain = v)) },
     back: (g, w, h) => {                /* the real thing, on gray, three times as large */
-      const n = 140, at = core.lab_room(n * n * 4), m = memory().subarray(at, at + n * n * 4);
-      for (let i = 0; i < m.length; i += 4) { const v = 70 + ((i >> 2) % n) * 0.85; m[i] = m[i + 1] = m[i + 2] = v; m[i + 3] = 255; }
-      core.lab_grain(at, n, n, 1, 11);
-      speck.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(core.memory.buffer, at, n * n * 4).slice(), n, n), 0, 0); if (base) room();
-      g.imageSmoothingEnabled = false; g.drawImage(speck, 0, 0, n, (n * h) / w, 0, 0, w, h);
+      const n = Math.ceil(w / 3), m = Math.ceil(h / 3);
+      const im = strip(n, m, (q) => { const l = q.createLinearGradient(0, 0, n, 0); l.addColorStop(0, "#303030"); l.addColorStop(1, "#c4c4c4"); q.fillStyle = l; q.fillRect(0, 0, n, m); }, true);
+      g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, n * 3, m * 3);
     } }); p.live = true; widgets.push(p);
   return [group("Grain", "Right is coarser, up is stronger. Hold the photo to see it life-size.", p.el)];
 }
 
+/* Lamps at night: where, and how large. */
+const LAMPS = [[0.2, 0.34, 7], [0.47, 0.22, 4], [0.7, 0.5, 10], [0.36, 0.72, 3], [0.9, 0.26, 3], [0.55, 0.82, 2.5], [0.08, 0.8, 2.5]];
 function glows() {
   const p = pad({ label: "Glow", cls: "night", x: { label: "Wider", min: 4, max: 40, get: () => film.halation[2], set: (v) => change(() => (film.halation[2] = v)) }, y: { label: "Brighter", min: 0, max: 300, get: () => film.halation[0], set: (v) => change(() => (film.halation[0] = v)) },
-    back: (g, w, h) => {
-      g.fillStyle = "#0b0c12"; g.fillRect(0, 0, w, h);
-      const t = film.halTint, a = film.halation[0] / 300, r0 = 8 + film.halation[2] * 2.4;
-      for (const [x, y, s] of [[0.24, 0.4, 1], [0.52, 0.26, 0.8], [0.72, 0.56, 1.25], [0.4, 0.74, 0.55], [0.9, 0.3, 0.5]]) {
-        g.globalCompositeOperation = "lighter";
-        const q = g.createRadialGradient(x * w, y * h, 2, x * w, y * h, r0 * s + 6); q.addColorStop(0, `rgba(${t},${Math.min(1, a * 1.5)})`); q.addColorStop(0.35, `rgba(${t},${a * 0.6})`); q.addColorStop(1, `rgba(${t},0)`);
-        g.fillStyle = q; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "source-over"; g.fillStyle = "#fffaf0"; g.beginPath(); g.arc(x * w, y * h, 4 * s + 1.5, 0, 7); g.fill();
-      }
-    } }); widgets.push(p);
-  const c = el("input"); c.type = "color"; c.value = hex(film.halTint); c.setAttribute("aria-label", "The glow's color"); c.oninput = () => { change(() => (film.halTint = unhex(c.value))); p.draw(); };
+    back: (g, w, h) => {                /* what the film makes of them, life-size */
+      w = Math.round(w); h = Math.round(h);
+      g.drawImage(strip(w, h, (q) => {
+        q.fillStyle = "#0b0c10"; q.fillRect(0, 0, w, h);
+        for (const [x, y, r] of LAMPS) { const l = q.createRadialGradient(x * w, y * h, r * 0.7, x * w, y * h, r * 1.3); l.addColorStop(0, "#fff"); l.addColorStop(1, "rgba(255,240,214,0)"); q.fillStyle = l; q.beginPath(); q.arc(x * w, y * h, r * 1.3, 0, 7); q.fill(); }
+      }), 0, 0, w, h);
+    } }); p.live = true; widgets.push(p);
+  const c = el("input"); c.type = "color"; c.value = hex(film.halTint); c.setAttribute("aria-label", "The glow's color"); c.oninput = () => change(() => (film.halTint = unhex(c.value)));
   const s = el("label", "swatch wide"); s.append(c, el("span", "", "Its color"));
-  return [group("Glow around lights", "Light that bounces back from the film's base. Red on cinema film, hardly there on others.", p.el, s),
+  return [group("Glow around lights", "Light that bounces back from the film's base, in a ring. Red on cinema film, hardly there on others.", p.el, s),
     group("", "", row(A("Starts at", "halation", 1, 150, 252, 232, { title: "How bright a spot has to be" })))];
 }
 
@@ -365,9 +387,9 @@ document.querySelector(".cam").addEventListener("wheel", (e) => { if (!e.target.
 
 /* ---------------------------------------------------------- in and out */
 
-const samples = [["coffee", "Coffee"], ["cat", "Cat"], ["rocket", "Rocket at dusk"], ["station", "Space station"], ["aurora", "Aurora"]];
+const samples = [["flowers", "Flowers"], ["owl", "Owl"], ["coffee", "Coffee"], ["pad", "Launch pad at night"], ["station", "Space station"]];
 async function sample(i) { [...$("photos").children].forEach((b, k) => b.classList.toggle("on", k === i)); await usePhoto(await (await fetch(`photos/${samples[i][0]}.jpg`)).blob(), ""); say(""); }
-samples.forEach(([f, n], i) => { const b = el("button", "thumb"); b.type = "button"; b.style.backgroundImage = `url(photos/${f}.jpg)`; b.setAttribute("aria-label", n); b.title = n; b.onclick = () => sample(i); $("photos").append(b); });
+samples.forEach(([f, n], i) => { const b = el("button", "thumb"); b.type = "button"; b.style.backgroundImage = `url(photos/small/${f}.jpg)`; b.setAttribute("aria-label", n); b.title = n; b.onclick = () => sample(i); $("photos").append(b); });
 { const b = el("button", "thumb own", "Your photo"); b.type = "button"; b.title = "A .CR2 from a 5D, or any picture"; b.onclick = () => $("pick").click(); $("photos").append(b); }
 
 async function takeFile(f) {
@@ -396,7 +418,7 @@ $("dice").onclick = () => {
   f.name = `${any(first)} ${iso}`; f.maker = "Filmback"; f.iso = iso; f.desc = `A cousin of ${base0.film.name}`; f.accent = rgb(h, r(0.5, 0.9), r(0.35, 0.62)); f.accent2 = Math.random() < 0.4 ? [240, 236, 226] : rgb((h + any([150, 180, 210, 40])) % 360, 0.7, r(0.35, 0.75)); f.label = i(0, 7);
   f.contrast = i(88, 116); f.sat = clamp(f.sat + i(-18, 22), 30, 170); f.hueRot = f.hueRot.map((v) => clamp(v + i(-9, 9), -60, 60)); f.hueSat = f.hueSat.map((v) => clamp(v + i(-18, 18), 20, 190));
   const a = r(0, 6.28), s = r(0, 7), t = (x, k) => { const c = Math.cos(x) * k, d = Math.sin(x) * k; return [c, -c / 2 + 0.866 * d, -c / 2 - 0.866 * d].map(Math.round); }; f.splitSh = t(a, s); f.splitHi = t(a + 3.14 + r(-0.6, 0.6), s * 0.8);
-  f.grain = clamp(Math.round(4 + Math.sqrt(iso) * r(0.5, 1.1)), 0, 90); f.grainSize = clamp(i(10, 24) + iso / 40, 8, 70); if (Math.random() < 0.3) { f.halation = [i(60, 190), i(200, 236), i(9, 22)]; f.halTint = any([[255, 60, 24], [255, 120, 40], [120, 160, 255], [255, 80, 140]]); }
+  f.grain = clamp(Math.round(4 + Math.sqrt(iso) * r(0.5, 1.1)), 0, 90); f.grainSize = clamp(i(10, 24) + iso / 40, 8, 70); if (Math.random() < 0.3) { f.halation = [i(60, 190), i(200, 236), i(20, 32)]; f.halTint = any([[255, 60, 24], [255, 120, 40], [120, 160, 255], [255, 80, 140]]); }
   film = f; shelf.forEach((q) => q.button.classList.remove("on")); swap();
 };
 

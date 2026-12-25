@@ -208,7 +208,7 @@ export function pad({ label, x, y, back, cls = "" }) {
     g.strokeStyle = "rgba(255,255,255,.22)"; g.lineWidth = 1; g.beginPath(); g.moveTo(px, 0); g.lineTo(px, h); g.moveTo(0, py); g.lineTo(w, py); g.stroke();
     g.beginPath(); g.arc(px, py, 9, 0, 7); g.fillStyle = accent(); g.fill(); g.strokeStyle = "#111"; g.lineWidth = 2.5; g.stroke();
   });
-  const put = (vx, vy) => { x.set(Math.round(clamp(vx, x.min, x.max))); y.set(Math.round(clamp(vy, y.min, y.max))); paint(); };
+  const put = (vx, vy) => { x.set(Math.round(clamp(vx, x.min, x.max))); y.set(Math.round(clamp(vy, y.min, y.max))); };
   drag(c, (a, b) => put(x.min + ((a - 10) / (c.clientWidth - 20)) * (x.max - x.min), y.min + ((c.clientHeight - 10 - b) / (c.clientHeight - 20)) * (y.max - y.min)));
   c.tabIndex = 0; c.setAttribute("aria-label", `${label}: left and right change ${x.label.toLowerCase()}, up and down ${y.label.toLowerCase()}`);
   c.addEventListener("keydown", (e) => { const k = { ArrowUp: [0, 2], ArrowDown: [0, -2], ArrowLeft: [-2, 0], ArrowRight: [2, 0] }[e.key]; if (k) { e.preventDefault(); put(x.get() + k[0], y.get() + k[1]); } });

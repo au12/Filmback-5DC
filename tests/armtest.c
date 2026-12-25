@@ -13,7 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { F_MAIN, F_RUN, F_SKIP, F_UNSTUFF, F_GREEN, F_RENDER, F_DCT, F_HUFF, F_BLOCKS, F_N = 9 };
+enum { F_MAIN, F_RUN, F_SKIP, F_UNSTUFF, F_GREEN, F_RENDER, F_DCT, F_HUFF, F_LOOK, F_CALM, F_GLOW, F_N };
 
 static cpu a, b;                        /* two processors, same memory    */
 static uint32_t fn_c[F_N], fn_s[F_N];
@@ -62,7 +62,7 @@ static void both(const char *name, int f, const uint32_t *arg, int n, uint32_t l
     ra = call(&a, fn_c[f], arg, n, &cyc_c[f]); rb = call(&b, fn_s[f], arg, n, &cyc_s[f]);
     count[f]++;
     cpu_clean_all(&a, 1); cpu_clean_all(&b, 1);
-    if (f == F_UNSTUFF && ra != rb) { printf("%s: returned %u, C %u\n", name, rb, ra); exit(1); }
+    if ((f == F_UNSTUFF || f == F_LOOK) && ra != rb) { printf("%s: returned %u, C %u\n", name, rb, ra); exit(1); }
     for (i = lo; i < hi; i += 2) if (memcmp(a.ram + i, b.ram + i, 2)) {
         printf("%s: differs at +%u: C %04X, assembly %04X (test %llu)\n", name, i - lo,
                *(uint16_t *)(void *)(a.ram + i), *(uint16_t *)(void *)(b.ram + i), (unsigned long long)count[f]);
@@ -86,6 +86,7 @@ static void w16(uint32_t at, uint32_t v) { uint16_t x = (uint16_t)v; memcpy(a.ra
 #define AXES  0x330000u
 #define GRAIN 0x340000u
 #define LINES 0x350000u
+#define TINT  0x360000u
 
 /* the 5D's code table, and one with long codes in it */
 static void huff_table(int kind)
@@ -118,12 +119,12 @@ static void huff_table(int kind)
 int main(int argc, char **argv)
 {
     int rounds = argc > 2 ? atoi(argv[2]) : 200, i, k, t; uint32_t arg[8], tab[24];
-    static const char *const names[F_N] = { "", "fb_run", "fb_skip", "fb_unstuff", "fb_tile_green", "fb_tile_render", "fb_dct", "fb_huff", "" };
+    static const char *const names[F_N] = { "", "fb_run", "fb_skip", "fb_unstuff", "fb_tile_green", "fb_tile_render", "fb_dct", "fb_huff", "fb_spot_look", "fb_tile_calm", "fb_tile_glow" };
     if (argc < 2 || cpu_init(&a, NULL) || cpu_init(&b, NULL)) return 2;
     load(&a, argv[1]); load(&b, argv[1]);
     a.mode = b.mode = 0x13;
     memcpy(tab, a.ram + 0x980000, sizeof tab);
-    for (i = 1; i < 8; i++) { fn_c[i] = tab[i]; fn_s[i] = tab[i + 7]; }
+    for (i = 1; i < F_N; i++) { fn_c[i] = tab[i]; fn_s[i] = tab[i + F_N - 1]; }
 
     for (t = 0; t < rounds; t++) {
         /* ---- unpacking: from plausible streams to pure noise */
@@ -167,16 +168,30 @@ int main(int argc, char **argv)
         w32(TILE, NODES); w32(TILE + 4, TONES); w32(TILE + 8, AXES); w32(TILE + 12, AXES + 4096);
         w32(TILE + 16, (rnd() % 60) << 16); w32(TILE + 20, (rnd() % 400 + 1300) << 17); w32(TILE + 24, LINES); w32(TILE + 28, LINES + 64); w32(TILE + 32, LINES + 1024); w32(TILE + 36, LINES + 2048);
         if (!t) {
-            for (i = 0; i < 17 * 17 * 17; i++) { int cr = (int)(rnd() % 2047) - 1023, cb = (int)(rnd() % 2047) - 1023; w32(NODES + 8u * (uint32_t)i, ((uint32_t)cr << 16) + (uint32_t)cb); w32(NODES + 8u * (uint32_t)i + 4, 1664 - 480 + rnd() % 961); }
-            for (i = 0; i < 5760; i++) w16(TONES + 2u * (uint32_t)i, (uint32_t)(i * 2040 / 5760 - 1024));
+            for (i = 0; i < 17 * 17 * 17; i++) { int cr = (int)(rnd() % 2047) - 1023, cb = (int)(rnd() % 2047) - 1023; w32(NODES + 8u * (uint32_t)i, ((uint32_t)cr << 16) + (uint32_t)cb); w32(NODES + 8u * (uint32_t)i + 4, 1792 - 480 + rnd() % 961); }
+            for (i = 0; i < 6600; i++) w16(TONES - 512 + 2u * (uint32_t)i, (uint32_t)(i * 2040 / 6600 - 1024));
             for (i = 0; i < 1024; i++) { w32(AXES + 4u * (uint32_t)i, (rnd() % 33) << 16 | (rnd() & 15) * 8); w32(AXES + 4096 + 4u * (uint32_t)i, (rnd() % 33) << 16 | (rnd() & 15) * 2312); }
-            for (i = 0; i < 132 * 64; i++) { int x = (int)(rnd() % 255) - 127, y = (int)(rnd() % 255) - 127; w32(GRAIN + 4u * (uint32_t)i, ((uint32_t)y << 16) + (uint32_t)x); }
+            for (i = 0; i < 136 * 64; i++) w32(GRAIN + 4u * (uint32_t)i, (rnd() & 0x7F7F7F7Fu) | (i % 97 ? 0 : 0x7F7F7F7Fu));
+            for (i = 0; i < 132 * 16; i++) { int x = (int)(rnd() % 4001) - 2000, y = (int)(rnd() % 4001) - 2000; w32(TINT + 4u * (uint32_t)i, ((uint32_t)y << 16) + (uint32_t)x); }
         }
         arg[0] = TILE; arg[1] = RAW + 2 * 4640 * 2 + 32; arg[2] = rnd() & 1;    /* on a cache line */
         both("fb_tile_green", F_GREEN, arg, 3, TILE + 24, TILE + 816);
         if (memcmp(a.ram + LINES, b.ram + LINES, 128)) { printf("fb_tile_green: saved rows differ\n"); return 1; }
-        arg[1] = GRAIN + 32 * (rnd() & 7) + 256 * (rnd() & 127);
-        both("fb_tile_render", F_RENDER, arg, 2, LINES + 1024, LINES + 2048 + 128);
+        k = (int)arg[2];
+        for (i = 0; i < 580; i++) w32(LINES + 4096 + 4u * (uint32_t)i, (uint32_t)(i < 180 ? i * i / 160 : i * 8 - 1240));
+        for (i = 0; i < 12; i++) w32(LINES + 3072 + 4u * (uint32_t)i, i % 3 ? (rnd() % 200 - 100) << 16 | (rnd() & 0xFFFF) : (rnd() % 4000 - 600) << 16 | (rnd() & 0xFFFF));
+        for (i = 0; i < 2; i++) w32(LINES + 3072 + 48 + 4u * (uint32_t)i, (rnd() % 900 - 450) << 16);
+        arg[1] = LINES + 3072; arg[2] = LINES + 3072 + 48; arg[3] = LINES + 4096;
+        both("fb_tile_glow", F_GLOW, arg, 4, TILE + 24, TILE + 816);
+        arg[1] = (uint32_t)k; arg[2] = 16u << rnd() % 7;
+        both("fb_tile_calm", F_CALM, arg, 3, TILE + 24, TILE + 816);
+        if (memcmp(a.ram + LINES, b.ram + LINES, 128)) { printf("fb_tile_calm: saved row differs\n"); return 1; }
+        arg[1] = GRAIN + 16 * (rnd() & 15) + 256 * (rnd() & 127); arg[2] = GRAIN + 16 * (rnd() & 15) + 256 * ((rnd() & 127) + 8); arg[3] = TINT + 32 * (rnd() & 255);
+        both("fb_tile_render", F_RENDER, arg, 4, LINES + 1024, LINES + 2048 + 128);
+        /* a few that stick out, in rows of their own */
+        for (i = 0; i < 6; i++) { uint32_t p = RAW + 2 * (4640 * (8 + rnd() % 16) + 64 + rnd() % 24), v; uint16_t x; memcpy(&x, a.ram + p, 2); v = x + rnd() % 500; w16(p, v > 2047 ? 2047 : v); }
+        { uint32_t w = OUT - 64, o = rnd() % 400, q = rnd() % 400; w32(w, (32768u - 2 * o) << 16 | (32768u - 2 * q)); w32(w + 4, (32768u - 2 * q) << 16 | (32768u - 2 * o));
+          arg[0] = RAW + 2 * (4640 * 8 + 68); arg[1] = 1 + rnd() % 8; arg[2] = w; both("fb_spot_look", F_LOOK, arg, 3, w, w + 8); }
 
         /* ---- a block, and its code */
         for (i = 0; i < 128; i++) {
@@ -206,7 +221,7 @@ int main(int argc, char **argv)
             both("fb_huff", F_HUFF, arg, 5, B + 0x800, B + 0x4800);
         }
     }
-    for (i = 1; i < 8; i++) if (count[i])
+    for (i = 1; i < F_N; i++) if (count[i])
         printf("%-15s %6llu cases the same   C %8.0f cycles, assembly %8.0f\n", names[i], (unsigned long long)count[i],
                (double)cyc_c[i] / (double)count[i], (double)cyc_s[i] / (double)count[i]);
     return 0;

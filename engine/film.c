@@ -107,7 +107,7 @@ int fb_film_parse(const char *text, uint32_t len, fb_film *f, int *bad_line)
     f->accent[0] = 230; f->accent[1] = 160; f->accent[2] = 60;
     for (i = 0; i < 6; i++) f->hue_sat[i] = f->hue_lum[i] = 100;
     f->hal_tint[0] = 255; f->hal_tint[1] = 80; f->hal_tint[2] = 40;
-    f->hal_thresh = 232; f->hal_radius = 14;
+    f->hal_thresh = 232; f->hal_radius = 26;
     f->bw_mix[0] = 30; f->bw_mix[1] = 59; f->bw_mix[2] = 11;
     if (bad_line) *bad_line = 0;
 

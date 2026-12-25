@@ -48,9 +48,9 @@ int arm_main(const char *text, uint32_t len, const fb_opts *o, uint8_t *mem)
 typedef void (*fn)(void);
 const fn arm_table[] = {
     (fn)arm_main,
-    (fn)fb_run_c, (fn)fb_skip_c, (fn)fb_unstuff_c, (fn)fb_tile_green_c, (fn)fb_tile_render_c, (fn)fb_dct_c, (fn)fb_huff_c,
+    (fn)fb_run_c, (fn)fb_skip_c, (fn)fb_unstuff_c, (fn)fb_tile_green_c, (fn)fb_tile_render_c, (fn)fb_dct_c, (fn)fb_huff_c, (fn)fb_spot_look_c, (fn)fb_tile_calm_c, (fn)fb_tile_glow_c,
 #ifndef FB_NO_ASM
-    (fn)fb_run_arm, (fn)fb_skip_arm, (fn)fb_unstuff_arm, (fn)fb_tile_green_arm, (fn)fb_tile_render_arm, (fn)fb_dct_arm, (fn)fb_huff_arm,
+    (fn)fb_run_arm, (fn)fb_skip_arm, (fn)fb_unstuff_arm, (fn)fb_tile_green_arm, (fn)fb_tile_render_arm, (fn)fb_dct_arm, (fn)fb_huff_arm, (fn)fb_spot_look_arm, (fn)fb_tile_calm_arm, (fn)fb_tile_glow_arm,
 #endif
 };
 

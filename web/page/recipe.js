@@ -11,7 +11,7 @@ export const blank = () => ({
   mix: [100, 0, 0, 0, 100, 0, 0, 0, 100], fade: [41, 55], sat: 100,
   hueSat: [100, 100, 100, 100, 100, 100], hueRot: [0, 0, 0, 0, 0, 0], hueLum: [100, 100, 100, 100, 100, 100],
   splitSh: [0, 0, 0], splitHi: [0, 0, 0], bw: null,
-  halation: [0, 232, 14], halTint: [255, 80, 40], grain: 0, grainSize: 30, sharp: 35,
+  halation: [0, 232, 26], halTint: [255, 80, 40], grain: 0, grainSize: 30, sharp: 35,
 });
 
 const LISTS = {

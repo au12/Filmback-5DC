@@ -230,6 +230,20 @@ def ljpeg(raw):
             + bytes([0, 0x00, 1, 0x10, 1, 0, 0]) + body + b'\xff\xd9')
 
 
+# What the 8 bits of the camera's small picture mean in light, from a 350D's
+# raw: engine/develop.c has the same numbers.
+SMALL_AT = [0, 20, 40, 60, 82, 105, 128, 150, 176, 200, 225, 255]
+SMALL_IS = [0, 1606, 3015, 4457, 6291, 8454, 12124, 17039, 24576, 34734, 47186, 65535]
+
+
+def small_picture(cam):
+    """384 x 256 in the sensor's own colors, each dot the light of its place."""
+    from PIL import Image
+    c = np.clip(cam, 0, 1)
+    dots = [np.asarray(Image.fromarray(c[..., i]).resize((384, 256), Image.BOX)) for i in range(3)]
+    return np.rint(np.interp(np.stack(dots, -1) * 65535, SMALL_IS, SMALL_AT)).astype(np.uint8).tobytes()
+
+
 # ------------------------------------------------------------------ TIFF
 
 def ifd(entries, base, nxt):
@@ -277,9 +291,7 @@ def make_cr2(rgb, iso=100, gains=(2.05, 1.0, 1.52), seed=1, exposure=1.0,
         return b.getvalue()
 
     preview, thumb = jpg((624, 416) if small_preview else (2496, 1664), 92), jpg((160, 120), 80)
-    small = np.asarray(Image.fromarray(
-        (np.clip(cam / cam.max(), 0, 1) ** (1 / 2.2) * 255 + .5).astype(np.uint8))
-        .resize((384, 256), Image.BOX)).tobytes()
+    small = small_picture(cam)
     strip = ljpeg(raw)
 
     l, t, r, b = sensor_borders()

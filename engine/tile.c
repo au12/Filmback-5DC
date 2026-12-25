@@ -89,21 +89,24 @@ void fb_tile_green_c(fb_tile *t, const uint16_t *raw, int half)
 #define B_STEP ((int)sizeof(fb_node) * FB_NODES)
 #define R_STEP ((int)sizeof(fb_node))
 
-/* grain: the tile's piece of the film's grain, two samples to a word. */
-void fb_tile_render_c(fb_tile *t, const uint32_t *grain)
+/* upper, lower: the tile's piece of the film's two layers of grain, four dots to
+ * a word: the first, the third, the second, the fourth. The first layer's
+ * rows run down from there, the second's up. The 128 that no grain at all
+ * comes to in the end has been taken off t->tone. */
+void fb_tile_render_c(fb_tile *t, const uint32_t *upper, const uint32_t *lower, const uint32_t *tint)
 {
     int x, y, i;
 
     for (y = 0; y < 4; y++) for (x = 0; x < 8; x++) {
         const uint32_t *p = t->chroma + y * 10 + x, *g = t->green + y * 18 + x;
-        const uint32_t *n = grain + y * FB_GRAIN_DIM + x;
+        const uint32_t *n1 = upper + 8 * y + (x >> 1), *n2 = lower - 8 * y + (x >> 1);
         uint32_t *o = (uint32_t *)(void *)t->y + 16 * y + x;
         uint32_t z, two, eg, er, eb, cc, w; int32_t cs, m = 0; int f[3], step[3];
         const uint8_t *at;
 
         /* Red minus green and blue minus green in the middle of the group
          * of four, from the four nearest: weights 9 3 3 1. */
-        z = (p[1] + p[10]) * 3 + p[0] + p[11] + ((p[0] & 0xFFFF0000u) | (p[11] & 0xFFFF)) * 8;
+        z = (p[1] + p[10]) * 3 + p[0] + p[11] + ((p[0] & 0xFFFF0000u) | (p[11] & 0xFFFF)) * 8 + tint[y * 16 + x];
 
         /* the group's two real greens, added up in the high half */
         two = g[0] + (g[9] << 16);
@@ -144,9 +147,9 @@ void fb_tile_render_c(fb_tile *t, const uint32_t *grain)
         /* brightness: green, plus how much this color differs from a gray
          * of the same green, plus grain, through the film's tones */
         z = (uint32_t)((cs >> 5) + m) * 0x10001u;
-        w = g[0] + z + n[0];
+        w = g[0] + z + ((n1[0] + n2[0]) >> (x & 1) * 8 & 0x00FF00FF) * 2;
         o[0] = ((uint32_t)t->tone[w >> 16] << 16) + (uint32_t)t->tone[w & 0xFFFF];
-        w = g[9] + z + n[FB_GRAIN_DIM / 2];
+        w = g[9] + z + ((n1[4] + n2[-4]) >> (x & 1) * 8 & 0x00FF00FF) * 2;
         o[8] = ((uint32_t)t->tone[w >> 16] << 16) + (uint32_t)t->tone[w & 0xFFFF];
     }
 }

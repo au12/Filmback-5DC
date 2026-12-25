@@ -111,6 +111,89 @@ for film in FILMS:
     rows, cols = abs(np.diff(g, axis=0)).mean(1), abs(np.diff(g, axis=1)).mean(0)
     check(rows.max() < rows.mean() * 1.9 and cols.max() < cols.mean() * 1.9, f"{name}: no seams in the grain",
           np.round([rows.max() / rows.mean(), cols.max() / cols.mean()], 2))
+# ---- on larger ones: spots, specks of color, the glow, and grain that never repeats
+mkraw.set_size(2176, 1456)
+flat = lambda v: np.broadcast_to(np.asarray(v, np.float32), (1456, 2176, 3)).copy()
+to_sensor = mkraw.to_sensor
+
+
+def shot(img, film, *options, iso=100, spots=None):
+    """The print of a picture. spots: what to do to the raw samples first."""
+    def spoiled(*a):
+        raw, cam = to_sensor(*a)
+        if spots:
+            spots(raw)
+        return raw, cam
+    mkraw.to_sensor = spoiled
+    data, _ = mkraw.make_cr2(img, iso, seed=6, small_preview=True)
+    mkraw.to_sensor = to_sensor
+    open(tmp("b.cr2"), "wb").write(data)
+    r = sh(tool("fbdev"), film, tmp("b.cr2"), tmp("b.jpg"), "--quality", 98, *options)
+    if r.returncode:
+        raise SystemExit(r.stderr.decode())
+    return picture(open(tmp("b.jpg"), "rb").read()).astype(float)
+
+
+film = lambda n: os.path.join(HERE, "..", "films", n + ".FLM")
+y0, x0 = mkraw.RAW_H - 1456, mkraw.RAW_W - 2176
+at = [(y0 + 101 + 37 * i, x0 + 150 + 83 * j + i) for i in range(30) for j in range(20)]
+
+
+def hot(raw):
+    for i, (y, x) in enumerate(at):
+        raw[y, x] = min(3692, raw[y, x] + 150 + 60 * (i % 7))
+
+
+clean = shot(flat(.02), film("PLAIN"))
+spotty = shot(flat(.02), film("PLAIN"), spots=hot)
+diff = abs(spotty - clean).max(2)
+left = sum(diff[max(y - y0 - 3, 0):y - y0 + 4, max(x - x0 - 3, 0):x - x0 + 4].max() > 14 for y, x in at)
+check(left <= len(at) // 50, "hot pixels are gone", f"{left} of {len(at)} are left")
+
+img = flat(.004)
+stars = [(60 + 41 * i, 90 + 97 * j) for i in range(30) for j in range(20)]
+for y, x in stars:                      # a star is soft: the lens makes it a few dots wide
+    yy, xx = np.mgrid[-3:4, -3:4]
+    img[y - 3:y + 4, x - 3:x + 4] += (.35 * np.exp(-(yy ** 2 + xx ** 2) / (2 * .8 ** 2)))[..., None]
+p = shot(img, film("PLAIN")).mean(2)
+seen = [p[y - 1:y + 2, x - 1:x + 2].max() for y, x in stars]
+check(min(seen) > .75 * np.median(seen) and np.median(seen) > 90, "stars stay", (min(seen), np.median(seen)))
+
+noisy = shot(flat(.03), film("PLAIN"), iso=3200)[200:1200, 200:2000]
+red = noisy[..., 0] - noisy[..., 1]
+red = red[:red.shape[0] // 4 * 4, :red.shape[1] // 4 * 4].reshape(250, 4, 450, 4).mean((1, 3)).std()
+check(red < 4.2, "few specks of color at ISO 3200", red)
+img = flat((.25, .05, .05))
+img[:, 1088:] = (.05, .05, .25)
+p = shot(img, film("PLAIN"), iso=1600)[100:1300].mean(0)
+step = (p[:, 0] - p[:, 2] - (p[1200:2000, 0] - p[1200:2000, 2]).mean()) / ((p[200:900, 0] - p[200:900, 2]).mean() - (p[1200:2000, 0] - p[1200:2000, 2]).mean())
+check(step[1078] > .93 and step[1098] < .07, "where two colors meet, both stay", np.round(step[1076:1102:3], 2))
+
+# a lamp, 110 times what the sensor can hold, in the dark; and half a white sky
+yy, xx = np.mgrid[:1456, :2176]
+img = flat(.003)
+img[(yy - 700) ** 2 + (xx - 1000) ** 2 < 16] = (110, 100, 80)
+none = tmp("none.flm")
+open(none, "w").write(re.sub(r"HALATION.*", "HALATION 0 150 26", open(film("CINE800T")).read()))
+g = shot(img, film("CINE800T"), "--no-grain") - shot(img, none, "--no-grain")
+r = np.hypot(yy - 700, xx - 1000) * 2   # in dots of a whole print
+ring = lambda a, b: g[(r >= a) & (r < b)].mean(0)
+near, top, far = ring(14, 18), ring(29, 37), ring(110, 130)
+check(top[0] > 40 and top[0] > near[0] + 8 and far[0] < top[0] / 4, "a lamp has a ring round it", np.round([near, top, far]))
+check(top[0] > 2 * top[1] and top[0] > 2 * top[2], "and on CineStill it is red", np.round(top))
+img = flat(.05)
+img[:, 1088:] = 1.5
+g = shot(img, film("CINE800T"), "--no-grain") - shot(img, none, "--no-grain")
+check(1 < g[200:1200, 1066:1076, 0].mean() < 60, "a white sky glows a little, not like a lamp", g[200:1200, 1066:1076].mean((0, 1)))
+
+g = shot(flat(.125), film("TRIX400"))[8:1448, 8:2168].mean(2)
+g -= g.mean()
+c = np.fft.ifft2(abs(np.fft.fft2(g)) ** 2).real
+c /= c[0, 0]
+c[:8, :8] = c[-8:, :8] = c[:8, -8:] = c[-8:, -8:] = 0
+check(abs(c).max() < .06, "no piece of the grain comes back", abs(c).max())
+a, b = (shot(flat(.125), film("TRIX400"), "--seed", n)[8:1448, 8:2168].mean(2) for n in (1, 2))
+check(abs(np.corrcoef(a.ravel(), b.ravel())[0, 1]) < .1, "every photo has grain of its own", np.corrcoef(a.ravel(), b.ravel())[0, 1])
 mkraw.set_size(*keep)
 
 # ---- 4

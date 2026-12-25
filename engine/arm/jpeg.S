@@ -13,7 +13,7 @@
         .syntax unified
         .cpu    arm946e-s
         .arm
-        .text
+        .section .text.fb_print, "ax", %progbits
 
         /* sqrt(2) cos(k pi / 16) x 2^14, two to a word */
         .equ    K26,     8867 << 16 | 21407

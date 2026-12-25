@@ -11,7 +11,7 @@
         .syntax unified
         .cpu    arm946e-s
         .arm
-        .text
+        .section .text.fb_render, "ax", %progbits
 
         /* fb_tile, in fb_int.h */
         .equ    T_NODE,   0
@@ -266,7 +266,8 @@ fb_tile_green_arm:
         .unreq  u
 
 /* ------------------------------------------------------------------------
- * void fb_tile_render_arm(fb_tile *t, const uint32_t *grain)
+ * void fb_tile_render_arm(fb_tile *t, const uint32_t *upper,
+ *                         const uint32_t *lower, const uint32_t *tint)
  *
  * First every group's color and brightness shift, then the brightness of
  * every pixel. The shifts wait in between in t->chroma, each in the place of
@@ -347,13 +348,15 @@ fb      .req lr
         .type   fb_tile_render_arm, %function
         .balign 32
 fb_tile_render_arm:
-        stmfd   sp!, {r0, r1, r4-r11, lr}
+        stmfd   sp!, {r0-r11, lr}
         ldr     r12, [r0, #T_CLIP]
         ldr     cp, [r0, #T_C]
         ldr     node, [r0, #T_NODE]
         str     r12, [sp, #-16]!        @ [sp]: green nearly clipped; [sp, #4]: a spare
         add     lr, cp, #128
         str     lr, [sp, #12]           @ [sp, #12]: where cp will end
+        sub     r3, r3, cp, lsl #1
+        str     r3, [sp, #8]            @ [sp, #8]: tint, less twice where cp begins
         ldr     ad, [r0, #T_AXIS_D]
         add     gp, r0, #T_GREEN
         add     chp, r0, #T_CHROMA
@@ -362,11 +365,14 @@ fb_tile_render_arm:
 1:      ldr     r6, [chp]
         ldr     r8, [chp, #4]!
         ldr     r7, [chp, #36]
+        ldr     lr, [sp, #8]
         ldr     r9, [chp, #40]
         add     r10, r8, r7
+        ldr     lr, [lr, cp, lsl #1]    @ the grain in the colors
         add     r10, r10, r10, lsl #1   @ 3 (to the right + below)
         add     r10, r10, r6            @ + here
         add     r10, r10, r9            @ + right and below
+        add     r10, r10, lr
         mov     r6, r6, lsr #16
         ldr     r11, [gp], #4
         mov     r7, r9, lsl #16
@@ -455,82 +461,97 @@ fb_tile_render_arm:
         .unreq  fr
         .unreq  fb
 
-        /* ---- brightness. Two groups of four at a time, one four rows below
-         *      the other. */
+        /* ---- brightness, for two groups of four at a time. A word of grain is
+         *      four dots in a row. The two layers are added up in one go: no
+         *      byte of either is over 127. */
 sh      .req r0
-nz      .req r2
+na      .req r2                         @ the upper layer, read downwards
 yp      .req r3
 tone    .req r4
 mask    .req r5                         @ 0x1FFFE: a halfword's place, times two
-n0      .req r6
-n1      .req r7
+nb      .req r12                        @ the lower one, read upwards
+two     .req lr                         @ 0x00FF00FF
 30:     add     sp, sp, #16
-        ldmfd   sp!, {r0, nz}
-        mov     lr, #2
+        ldmia   sp, {r0, na, nb}
+        mov     r6, #4
+        str     r6, [sp]                @ rows of groups to go
         add     gp, r0, #T_GREEN
         ldr     tone, [r0, #T_TONE]
         ldr     yp, [r0, #T_Y]
         add     sh, r0, #T_CHROMA
         mov     mask, #0x20000
         sub     mask, mask, #2
+        mov     two, #0x00FF0000
+        orr     two, two, #0x000000FF
 
-31:     ldr     r8, [sh], #4
+31:     ldr     r6, [na], #4
+        ldr     r7, [nb], #4
+        ldr     r8, [sh], #4            @ the first group's shift
         ldr     r9, [gp], #4
-        ldr     n0, [nz], #4
-        ldr     r10, [gp, #32]
-        ldr     n1, [nz, #252]
+        add     r6, r6, r7
+        and     r7, two, r6
         add     r9, r9, r8
-        add     r9, r9, n0
-        add     r10, r10, r8
-        add     r10, r10, n1
-        and     r8, mask, r9, lsl #1
+        add     r9, r9, r7, lsl #1
+        and     r10, mask, r9, lsl #1
         and     r9, mask, r9, lsr #15
-        ldrsh   r8, [tone, r8]
-        ldrsh   r9, [tone, r9]
-        and     r11, mask, r10, lsl #1
-        and     r10, mask, r10, lsr #15
-        ldrsh   r11, [tone, r11]
         ldrsh   r10, [tone, r10]
-        add     r8, r8, r9, lsl #16
-        str     r8, [yp], #4
-        ldr     r9, [sh, #76]
-        add     r11, r11, r10, lsl #16
-        ldr     r10, [gp, #140]
-        str     r11, [yp, #28]
-        ldr     n0, [nz, #1020]
-        ldr     r11, [gp, #176]
-        ldr     n1, [nz, #1276]
-        add     r10, r10, r9
-        add     r10, r10, n0
-        add     r11, r11, r9
-        add     r11, r11, n1
-        and     r8, mask, r10, lsl #1
-        and     r9, mask, r10, lsr #15
-        ldrsh   r8, [tone, r8]
         ldrsh   r9, [tone, r9]
-        and     r10, mask, r11, lsl #1
-        and     r11, mask, r11, lsr #15
+        ldr     r11, [sh], #4           @ the second one's
+        ldr     r7, [gp], #4
+        and     r6, two, r6, lsr #8
+        add     r10, r10, r9, lsl #16
+        str     r10, [yp], #4
+        add     r7, r7, r11
+        add     r7, r7, r6, lsl #1
+        and     r10, mask, r7, lsl #1
+        and     r7, mask, r7, lsr #15
         ldrsh   r10, [tone, r10]
-        ldrsh   r11, [tone, r11]
-        add     r8, r8, r9, lsl #16
-        str     r8, [yp, #124]
+        ldrsh   r7, [tone, r7]
+        /* the row below */
+        ldr     r6, [na, #12]
+        ldr     r9, [nb, #-20]
+        add     r10, r10, r7, lsl #16
+        str     r10, [yp], #4
+        add     r6, r6, r9
+        ldr     r9, [gp, #28]
+        and     r7, two, r6
+        and     r6, two, r6, lsr #8
+        add     r9, r9, r8
+        add     r9, r9, r7, lsl #1
+        ldr     r7, [gp, #32]
+        and     r10, mask, r9, lsl #1
+        and     r9, mask, r9, lsr #15
+        ldrsh   r10, [tone, r10]
+        ldrsh   r9, [tone, r9]
+        add     r7, r7, r11
+        add     r7, r7, r6, lsl #1
+        add     r10, r10, r9, lsl #16
+        str     r10, [yp, #24]
+        and     r10, mask, r7, lsl #1
+        and     r7, mask, r7, lsr #15
+        ldrsh   r10, [tone, r10]
+        ldrsh   r7, [tone, r7]
+        ldr     r6, [sp]
         tst     yp, #31
-        add     r10, r10, r11, lsl #16
-        str     r10, [yp, #156]
+        add     r10, r10, r7, lsl #16
+        str     r10, [yp, #28]
         bne     31b
+        subs    r6, r6, #1
+        str     r6, [sp]
         add     sh, sh, #8
         add     gp, gp, #40
-        add     nz, nz, #480
+        add     na, na, #16
+        sub     nb, nb, #48
         add     yp, yp, #32
-        subs    lr, lr, #1
         bne     31b
+        add     sp, sp, #16
         ldmfd   sp!, {r4-r11, pc}
         .unreq  sh
         .unreq  gp
-        .unreq  nz
+        .unreq  na
         .unreq  yp
         .unreq  tone
         .unreq  mask
-        .unreq  n0
-        .unreq  n1
+        .unreq  nb
+        .unreq  two
         .size   fb_tile_render_arm, . - fb_tile_render_arm

@@ -17,6 +17,6 @@ HUE_SAT     130  131  122  117  138  133
 HUE_ROT      -1    0    0   -1    0   -4
 HUE_LUM     102   98   99  101   99  101
 FADE          0   15
-GRAIN      6
+GRAIN      10
 GRAIN_SIZE 18
 SHARP      42

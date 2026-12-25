@@ -163,12 +163,23 @@ answer to hit. This is what they were matched to:
 - **Five are tuned by hand.** There was no table for Gold 200, UltraMax 400, Pro
   400H, CineStill 800T and Vision3 500T. They start from the closest relative and
   go on from there by eye and by description.
-- **Grain** is clumped and strongest in the middle tones, as in film. Its
-  strength and size go by what each film is known for, from Acros to Delta 3200.
-- **Halation.** Light that goes through the film, bounces off the back and
-  exposes it again from behind. Very bright spots get a tight, bright ring and a
-  faint wide one. Most films have a layer against it, so it is hardly there;
-  CineStill has it taken off.
+- **Grain** is made of tens of thousands of soft specks in random places and of
+  many sizes, strongest in the middle tones. On color film each color has specks
+  of its own. How strong it is, how fine and how colorful was set against a lab
+  scan of CineStill 800T; the other films follow from there by their makers'
+  figures and by what they are known for, from Acros to Delta 3200. No two spots
+  of a print and no two photos have the same grain.
+- **Halation.** Light that goes through the film, bounces off the back of its
+  base and exposes it again from behind. Because of the angles it comes back in
+  a ring: a small lamp has a dark gap round it and then a red edge, a large one
+  a full red halo. It is added to the light, before the film's curves, so it is
+  orange close by and red farther out, and shows on black but not on white. Size
+  and falloff were set against the same kind of scan. Most films have a layer
+  against it, so it is hardly there; CineStill has it taken off.
+- **How bright a lamp is** a raw doesn't say, because the sensor clips. Filmback
+  takes a small clipped spot with darkness around it for a lamp, and a large one
+  for a window or a sky. It can be wrong: a white shirt in the sun may glow
+  more than it would on film.
 
 Nobody has held a print next to a frame of real film from the same scene yet.
 If you do, a photo of each would help more than anything.
@@ -229,7 +240,7 @@ come first, and the others follow by name.
 | `SPLIT_SH` | red green blue | a tint for the shadows, on the scale of 0 to 255. Small numbers do a lot |
 | `SPLIT_HI` | red green blue | a tint for the highlights |
 | `BW` | red green blue, in percent | black and white, with this much of each color in the gray. `BW 46 46 8` darkens skies like a yellow filter |
-| `HALATION` | amount, threshold, radius | the glow around lights: how strong (0 to 400), how bright a spot must be (0 to 254), how far it reaches (1 to 64) |
+| `HALATION` | amount, threshold, radius | the glow around lights: how strong (0 to 400), how bright a spot must be (0 to 254), how far away its ring is (1 to 41). 26 is what 35 mm film has |
 | `HAL_TINT` | red green blue, 0 to 255 | the glow's color |
 | `GRAIN` | 0 to 100 | how strong |
 | `GRAIN_SIZE` | 0 to 100 | how coarse |

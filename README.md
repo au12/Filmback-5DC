@@ -35,7 +35,10 @@ Every print is a full-size JPEG, 4368 x 2912, made from the raw.
 - **Cartridges on the shelf** that turn as you go through them.
 - **[Film Lab](https://au12.github.io/Filmback-5DC/):** make your own films on a web
   page, with your own photos, and see exactly the print that the camera will make.
-- **Push and pull,** grain, halation, black and white through a filter.
+- **Grain and halation as on film:** random specks, never the same twice, and
+  red rings round lamps on CineStill. Hot pixels and specks of color are
+  [taken out first](docs/how-it-works.md#cleaning-up).
+- **Push and pull,** and black and white through a filter.
 - **Print a roll again** on another film. The raws never change.
 - **Its own screens,** large and plain, with a print appearing as it develops,
   and a frame of film to begin with.
@@ -91,7 +94,7 @@ You need the first 5D, from 2005, with firmware 1.1.1.
 
 ## Speed
 
-A full-size print takes 18 to 19 seconds on the first real 5D. That is about 4
+A full-size print takes about 19 seconds on the first real 5D. That is about 4
 minutes for a roll of 12 and 11 for 36. Photos come first at any time: half-press the shutter button and developing waits.
 
 [How it works](docs/how-it-works.md)

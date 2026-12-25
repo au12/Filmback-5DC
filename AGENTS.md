@@ -25,8 +25,8 @@ cameras may get one of their own, so keep `engine/` free of anything about the
   camera does, there has to be a way out for each answer, and a test for each.
 - **Never commit Canon's code:** no ROM dump, no part of one, no firmware file.
   They can hold the owner's name and serial number too.
-- **Never commit people's photos.** The ones in `docs/photos` are free to use,
-  and `docs/photos/README.md` says why.
+- **Never commit people's photos.** The ones in `docs/photos` and
+  `web/photos` are free to use, and the README in each says why.
 - **Only Magic Lantern's start-up code at run time,** the bytes in
   `boot/start.S`. Adam agreed to that on 2026-12-24, after a real 5D didn't
   start a rewrite of it. Nothing else of it. Knowledge from it is welcome, with
@@ -60,6 +60,14 @@ cameras may get one of their own, so keep `engine/` free of anything about the
   the camera's, dot for dot. No packages, no build tools but clang, no uploads.
 - In the Film Lab, one film's finished print fades straight into the next one's.
   No look of its own in between: people compare films there.
+- Hot pixels and color noise go before the film, grain comes last. Stars, the
+  edges of colors and detail stay; noise in the brightness is left alone.
+- Grain is random: no repeats, no seams, and every photo has its own. In the Film
+  Lab it belongs to the print, not to the loupe.
+- Glow is light, added before the film, in a ring. Set against real CineStill
+  scans; the numbers are in `docs/films.md`.
+- `render_pieces` and `code_pieces` in `engine/develop.c` keep together what fits
+  in the processor's cache. Measure with `armbench` after a change there.
 - The recipes are CC BY-SA 4.0 (`films/LICENSE.md`), the rest is GPL.
 - No Move up and Move down. Films are ordered by `ORDER.TXT`.
 - Text on the screens, in the docs and in comments is short and plain, and says

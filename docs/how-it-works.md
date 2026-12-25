@@ -23,13 +23,14 @@ about 2 MB to spare.
    the right half after it. The engine skims through the left half to find
    where the right one begins, then reads both side by side. So it never needs
    the whole frame in memory, only 20 rows.
-3. **Sixteen rows at a time:** unpack them, fill in the missing colors, look
-   each color up in the film's table, add brightness through the film's curve,
-   grain, and the glow around lights, and pack the result as JPEG.
+3. **Sixteen rows at a time:** unpack them, take out hot pixels, fill in the
+   missing colors, add the glow around lights, calm the specks of color of a high
+   ISO, look each color up in the film's table, add brightness through the film's
+   curve, and grain, and pack the result as JPEG.
 4. **Write** what is done to the card while the next rows are being worked on.
 
 The film's look costs almost nothing extra per dot, because all of a recipe
-goes into two tables first: one with 17 x 17 x 17 colors, one with 5,760 steps
+goes into two tables first: one with 17 x 17 x 17 colors, one with 6,016 steps
 of brightness. That takes about two seconds, once per roll.
 
 Everything is worked out in whole numbers, on a logarithmic scale of light.
@@ -40,6 +41,18 @@ processor's small cache. Each has a plain C version that the tests hold it to,
 bit for bit. A print from the camera and one made with the same raw on a
 computer are identical, dot for dot.
 
+## Cleaning up
+
+It happens on the raw's own numbers, before the film and its grain.
+
+- **Hot pixels** stand out from every neighbor of their color, and the pixels
+  next to them know nothing of it. A star is softer than that and stays.
+- **Specks of color** at a high ISO are pulled towards the colors next to them,
+  but never further than the noise of this ISO and this brightness explains. So
+  the edge of something red stays where it is. At a low ISO nothing is touched.
+- **Noise in the brightness** stays. Under grain nobody can tell them apart, and
+  taking it out takes detail along.
+
 ## Speed
 
 Measured in the [virtual 5D](development.md#the-virtual-5d), which counts what
@@ -48,13 +61,14 @@ size, 4368 x 2912:
 
 | | |
 |---|---|
-| One frame, with card and screen | 14 to 17 seconds |
+| One frame, with card and screen | 15 to 18 seconds |
 | of that, waiting for the card | 0.4 seconds |
 | A roll of 36 | 9 to 10 minutes |
 | The same frame without the assembly | twice as long |
 
-**The first real 5D takes 18 to 19 seconds for a frame,** a quarter more. A roll
-of 36 is about 11 minutes then.
+**The first real 5D took 18 to 19 seconds for a frame,** a quarter more. A roll
+of 36 was about 11 minutes then. That was before 0.3.2, whose grain, glow and
+cleaning up add 4 to 5 % in the virtual one: a bit under a second a frame.
 Soup Engine's preview mode takes 11 to 13 seconds in the same virtual camera,
 and its author reports 15 to 20 on a real one. *Save a report* writes down how
 long frames really take, and how fast the camera's memory is.

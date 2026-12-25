@@ -284,52 +284,6 @@ static uint32_t axis_entry(const int16_t *node, int x, int step)
     return (uint32_t)fr << 16 | (uint32_t)(n * step);
 }
 
-/* A number from -8192 to 8191 that belongs to a place. */
-static int speck(uint32_t at)
-{
-    at *= 2654435761u; at ^= at >> 15; at *= 0x85EBCA6Bu; at ^= at >> 13; at *= 0xC2B2AE35u;
-    return (int)(at >> 18) - 8192;
-}
-
-static void grain_tile(const fb_film *f, float slope, uint32_t *out)
-{
-    /* Random dots, softened to the size of the film's grain, then scaled
-     * so that they show with the right strength in the middle grays. */
-    enum { D = FB_GRAIN_DIM };
-    int16_t *g = (int16_t *)out;
-    uint32_t r = 0x2545F491u; float k1, k0, sum = 0, amp; int x, y, i, pass;
-    float sig = 0.45f + (float)f->grain_size * 0.012f;
-    /* a 3-tap blur's strength for this size, used twice each way */
-    k1 = sig * sig * 0.25f; if (k1 > 0.3333f) k1 = 0.3333f;
-    k0 = 1.0f - 2.0f * k1;
-    for (i = 0; i < D * D; i++) {
-        int s = 0, j;
-        for (j = 0; j < 4; j++) { r ^= r << 13; r ^= r >> 17; r ^= r << 5; s += (int)(r & 0xFFF) - 2048; }
-        /* Real grains lie in clumps, twice and four times as big, and more so
-         * in coarse films. */
-        x = i % D; y = i / D;
-        s += speck((uint32_t)((y >> 1) * D + (x >> 1)) + 0x10000u) * (20 + f->grain_size) >> 8;
-        s += speck((uint32_t)((y >> 2) * D + (x >> 2)) + 0x20000u) * (6 + f->grain_size / 2) >> 8;
-        g[i] = (int16_t)s;
-    }
-    for (pass = 0; pass < 2; pass++) {
-        for (y = 0; y < D; y++) {
-            int16_t *p = g + y * D; float a = p[D - 1], b = p[0], first = p[0], c;
-            for (x = 0; x < D; x++) { c = x + 1 < D ? (float)p[x + 1] : first; p[x] = (int16_t)round_i(k0 * b + k1 * (a + c)); a = b; b = c; }
-        }
-        for (x = 0; x < D; x++) {
-            int16_t *p = g + x; float a = p[(D - 1) * D], b = p[0], first = p[0], c;
-            for (y = 0; y < D; y++) { c = y + 1 < D ? (float)p[(y + 1) * D] : first; p[y * D] = (int16_t)round_i(k0 * b + k1 * (a + c)); a = b; b = c; }
-        }
-    }
-    for (i = 0; i < D * D; i++) sum += (float)g[i] * (float)g[i];
-    sum = fb_sqrtf(sum / (D * D));
-    amp = (float)f->grain * 0.115f / FB_MAX(slope, 0.05f) / FB_MAX(sum, 1.0f);
-    for (i = 0; i < D * D; i++) g[i] = (int16_t)FB_CLAMP(round_i((float)g[i] * amp), -127, 127);
-    for (i = 0; i < D * D / 2; i++) out[i] = ((uint32_t)g[2 * i + 1] << 16) + (uint32_t)g[2 * i];
-    for (i = 0; i < 8 * D / 2; i++) out[D * D / 2 + i] = out[i];
-}
-
 static void recipe(look *q, const fb_film *f)
 {
     int i, j;
@@ -410,6 +364,12 @@ int fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], fb_tables *t)
         t->tone[i] = (int16_t)round_i((a + (z - a) * (float)(i & 7) * 0.125f - 128.0f) * 8.0f);
     }
 
+    /* grain, measured against the slope of the tone table at middle gray. It
+     * is made before the color table because it needs that one's room. */
+    i = FB_TONE_LO + FB_E_ZERO + FB_E_STOP * 4;
+    fb_grain_make(f, (float)(t->tone[i + 100] - t->tone[i - 100]) / 1600.0f, t);
+    t->has_grain = f->grain > 0;
+
     /* the color table */
     for (g = 0; g < FB_NODES; g++) for (b = 0; b < FB_NODES; b++) for (r = 0; r < FB_NODES; r++) {
         fb_node *n = &t->node[(g * FB_NODES + b) * FB_NODES + r];
@@ -434,23 +394,18 @@ int fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], fb_tables *t)
         t->axis_d[i] = axis_entry(node_d, (i < FB_AXIS_N / 2 ? i : i - FB_AXIS_N) * 4 + 2, (int)sizeof(fb_node));
     for (i = 0; i < 1024; i++) t->axis_g[i] = axis_entry(node_g, i * 4 + 2, (int)sizeof(fb_node) * FB_NODES * FB_NODES);
 
-    /* grain, measured against the slope of the tone table at middle gray */
-    i = FB_TONE_LO + FB_E_ZERO + FB_E_STOP * 4;
-    grain_tile(f, (float)(t->tone[i + 100] - t->tone[i - 100]) / 1600.0f, t->grain);
-    t->has_grain = f->grain > 0;
-
-    /* the glow round bright lights */
+    /* the glow round bright lights: the light it starts at, how much of it
+     * comes back, how far away, and in which color */
     t->has_glow = f->hal_amount > 0;
-    for (i = 0; i < 256; i++)
-        t->glow_map[i] = (uint8_t)(i <= f->hal_thresh ? 0 : (i - f->hal_thresh) * 255 / (255 - f->hal_thresh));
-    for (i = 0; i < 3; i++) c[i] = (float)f->hal_tint[i] * (float)f->hal_amount * 0.01f / 255.0f;
-    {
-        float y = luma(c);
-        t->hal_y  = (int16_t)round_i(y * 4096.0f);
-        t->hal_cb = (int16_t)round_i((c[2] - y) * 0.564f * 4096.0f);
-        t->hal_cr = (int16_t)round_i((c[0] - y) * 0.713f * 4096.0f);
+    for (i = 0; i < FB_E_MAX && (t->tone[i + FB_TONE_LO] >> 3) + 128 < f->hal_thresh; i++) { }
+    t->hal_from = (int16_t)FB_MIN(round_i(light(i) * 256.0f), 32767);
+    t->hal_gain = (int16_t)round_i((float)FB_E_STOP * (fb_log2f((float)FB_MAX(f->hal_amount, 1) * FB_GLOW_AMP) - 5.0f));
+    t->hal_radius = (int16_t)FB_CLAMP(round_i((float)f->hal_radius * 1.547f), 4, 64);
+    for (i = 0; i < 3; i++) t->hal_tint[i] = (int16_t)(f->hal_tint[i] > 0 ? round_i((float)FB_E_STOP * fb_log2f((float)f->hal_tint[i] / 255.0f)) : -8 * FB_E_STOP);
+    for (i = 0; i < FB_LIT_N; i++) {    /* log2(1 + 2^x) */
+        float x = (float)(i * 8 + 4 - FB_LIT_LOW) * (1.0f / FB_E_STOP);
+        t->lit[i] = i ? round_i((float)FB_E_STOP * (x > 0 ? x + fb_log2f(1.0f + fb_exp2f(-x)) : fb_log2f(1.0f + fb_exp2f(x)))) : 0;
     }
-    t->hal_radius = f->hal_radius;
     t->sharp = f->sharp;
     t->wb = f->wb;
     t->bw = !color;
@@ -478,6 +433,16 @@ int fb_e_of(uint32_t lin)
     l = lg[i] + (int)(((uint32_t)(lg[i + 1] - lg[i]) * ((m >> 10) & 0xFFFF) + 32768) >> 16);
     l = FB_E_ZERO + ((FB_E_STOP * (n * 4096 + l) + 2048) >> 12);
     return FB_MIN(l, FB_E_MAX);
+}
+
+/* How many stops there are in x, in steps of the working scale. */
+int fb_stops(uint32_t x)
+{
+    uint32_t m, i; int n, l;
+    n = 31 - __builtin_clz(x | 1);
+    m = (x << (31 - n)) & 0x7FFFFFFFu; i = m >> 26;
+    l = lg[i] + (int)(((uint32_t)(lg[i + 1] - lg[i]) * ((m >> 10) & 0xFFFF) + 32768) >> 16);
+    return (FB_E_STOP * (n * 4096 + l) + 2048) >> 12;
 }
 
 /* From a raw sample straight to the working scale: black level, white

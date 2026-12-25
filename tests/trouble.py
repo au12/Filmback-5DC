@@ -24,7 +24,7 @@ WORK = "wait 2500\n" + OPEN + DEVELOP + "wait 7000\n"
 
 def ready():
     c = fresh_card()
-    run(c, "wait 2500\n" + load_film(1, 36, True), "--quiet")
+    run(c, "wait 2700\n" + load_film(1, 36, True), "--quiet")
     run(c, "wait 2500\n" + shots(N) + "wait 800", "--quiet")
     return c
 

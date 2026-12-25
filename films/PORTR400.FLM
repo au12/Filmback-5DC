@@ -17,8 +17,8 @@ HUE_SAT     128  127   60   98  115   89
 HUE_ROT      -7  -14   -5  -13  -22  -12
 HUE_LUM     100   97   96  106   96  104
 FADE         40   15
-HALATION     18  234   12
+HALATION     18  234   26
 HAL_TINT    255   96   50
-GRAIN      16
+GRAIN      17
 GRAIN_SIZE 34
 SHARP      28

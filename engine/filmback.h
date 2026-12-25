@@ -1,6 +1,6 @@
 /*
  * filmback.h - the film engine: one Canon raw file in, one finished film
- * print (a full-size JPEG) out, in about 600 KB of memory.
+ * print (a full-size JPEG) out, in about 900 KB of memory.
  *
  * Nothing in this folder knows which camera it runs on. The camera, the
  * computer program and the tests all use this same interface:
@@ -81,10 +81,13 @@ int fb_film_parse(const char *text, uint32_t len, fb_film *f, int *bad_line);
 
 #define FB_NODES     17                 /* color table, nodes per axis   */
 #define FB_E_MAX     2047               /* top of the working scale       */
-#define FB_TONE_LO   1664               /* room below and above it in     */
-#define FB_TONE_N    5760               /*   the tone table               */
+#define FB_TONE_LO   1792               /* room below and above it in     */
+#define FB_TONE_N    6016               /*   the tone table               */
 #define FB_AXIS_N    1024
-#define FB_GRAIN_DIM 128
+#define FB_GRAIN_W   256                /* a piece of the film's grain,   */
+#define FB_GRAIN_H   128                /*   in dots                      */
+#define FB_LIT_LOW   1440               /* light on top of light: how far down it counts, */
+#define FB_LIT_N     580                /*   and how many steps of 8 there are */
 
 typedef struct {
     uint32_t cc;                        /* Cr<<16 + Cb, both x8           */
@@ -96,14 +99,16 @@ typedef struct {
 typedef struct {
     uint32_t axis_d[FB_AXIS_N];         /* color difference / 4 -> node, below zero in the upper half */
     uint32_t axis_g[1024];              /* green level -> node            */
-    uint32_t grain[(FB_GRAIN_DIM + 8) * FB_GRAIN_DIM / 2];    /* in pairs; on a cache line */
+    uint32_t grain[FB_GRAIN_W / 16][(FB_GRAIN_H + 8) * 4];    /* a byte a dot, 64 = none; see grain.c */
+    uint32_t tint[(FB_GRAIN_H + 4) * 16];             /* the grain of the colors: red - green, blue - green */
     fb_node  node[FB_NODES * FB_NODES * FB_NODES];    /* [G][B-G][R-G]    */
     int16_t  tone[FB_TONE_N];           /* print brightness x8, -1024=0   */
-    int16_t  hal_y, hal_cb, hal_cr;     /* the glow's color              */
-    uint8_t  glow_map[256];             /* small picture level -> glow    */
+    int32_t  lit[FB_LIT_N];             /* what light on light adds; see glow.c */
     uint8_t  has_glow, has_grain, bw;
     uint8_t  wb;                        /* the light the film is made for */
-    int16_t  sharp, hal_radius;
+    int16_t  sharp;
+    int16_t  hal_tint[3], hal_gain;     /* the glow's color and strength, on the working scale */
+    int16_t  hal_from, hal_radius;      /* the light it starts at x256, and its size in 1/16ths of a cell */
     char     name[FB_NAME_MAX];
 } fb_tables;
 

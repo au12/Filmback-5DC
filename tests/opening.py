@@ -118,7 +118,7 @@ r = go(c, "wait 2500\n" + OPEN + CLOSE + "wait 500", "looking at the roll", "--f
 check(sum(x["frames"] for x in State(c).rolls) == 14, "and all fourteen frames are there", State(c).rolls)
 
 for ms in (1, 400, 1000, 1800):
-    r = go(c, f"wait 2500\npress trash\nwait {ms + 200}\nscreen {shot}\nshow picture\nwait 1100\nat home\nshow home", f"a menu that takes {ms} ms", "--menu-ms", ms)
+    r = go(c, f"wait 2500\npress trash\nwait {ms + 250}\nscreen {shot}\nshow picture\nwait 1100\nat home\nshow home", f"a menu that takes {ms} ms", "--menu-ms", ms)
     check(right(shot) and r.shows["home"]["ours"] == 1, f"a menu that takes {ms} ms to open is waited for", r.shows)
 
 r = go(c, "wait 2500\npress trash\nwait 300\noff", "switching off during it")
@@ -211,9 +211,9 @@ check(r.shows["canon"]["menu"] == 1 and r.shows["canon"]["ours"] == 0 and dark(r
 def ready(new=False, other=None):
     """A card that asks for it. new: this version has never started before."""
     c = fresh_card()
-    run(c, "wait 2500\n" + load_film(1, 36, True), "--quiet")
+    run(c, "wait 2700\n" + load_film(1, 36, True), "--quiet")
     if not new:
-        run(c, "wait 2500", "--quiet")
+        run(c, "wait 2700", "--quiet")
     if other:
         c.put("FILMBACK/PREVIOUS.BIN", os.path.join(OUT, other))
     setting(c, WHEN, STARTING)

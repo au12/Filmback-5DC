@@ -6,6 +6,7 @@ SECTIONS
     .image 0x00984000 :
     {
         KEEP(*(.header))
+        *(.text.fb_render) *(.text.fb_print)    /* see engine/fb_int.h */
         *(.text .text.*) *(.rodata .rodata.*)
         . = ALIGN(32);
         _fixed_end = .;                 /* nothing up to here ever changes */
