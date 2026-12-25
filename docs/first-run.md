@@ -1,7 +1,8 @@
 # The first-run list
 
 One real 5D has been through most of this list, with 0.2.1. 0.3.0 crashed on it and
-lost photos. So with 0.3.1, please begin at the top. Lines marked **new** haven't
+lost photos. 0.3.1 worked well on it again. With
+a newer version, please begin at the top. Lines marked **new** haven't
 been tried on any. The list goes from the harmless to the interesting. Stop at anything that looks wrong, and see
 [Troubleshooting](troubleshooting.md).
 

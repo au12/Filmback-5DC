@@ -7,7 +7,7 @@ on and off on this camera since 2012.
 
 **It runs on one real 5D,** since December 24, 2026. Whole rolls with
 0.2.1. **0.3.0 crashed on it, and photos taken with it never reached the card**;
-0.3.1 goes back to how 0.2.1 starts. Before that and with every version it runs in a
+0.3.1 goes back to how 0.2.1 starts, and worked well on it. Before that and with every version it runs in a
 [virtual 5D](development.md#the-virtual-5d) several thousand times, with
 batteries pulled and cards refusing. That finds a lot, but it can't find what
 the virtual camera gets wrong about the real one.

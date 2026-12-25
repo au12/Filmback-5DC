@@ -66,7 +66,8 @@ second before it opens its first file, and took whole rolls on a real 5D. 0.3.0
 waited 0.2, and its main program ran up to 0.4 seconds sooner. With it photos were
 taken, but none reached the card, and PLAY gave an *Err*. (Adam) That one caused
 the other isn't proven, but it is the only thing of 0.3.0 that ran before those
-photos. The starter is that of 0.2.1 again, byte for byte. A test holds it there,
+photos. The starter is that of 0.2.1 again, byte for byte, and with it 0.3.1 worked well
+on the same camera. (Adam) A test holds it there,
 and the virtual 5D stops a program that uses the card sooner.
 
 ## Tasks and memory
