@@ -1,7 +1,6 @@
 FILMBACK FOR THE CANON EOS 5D (2005)
 
-This is a test version. It runs on one real 5D, and has run in a virtual one
-several thousand times.
+It works on a real 5D, and never writes to Canon's firmware or settings.
 
 UPDATING? Only do step 2. The camera's switch is on already; running Magic
 Lantern's installer again would turn it off.

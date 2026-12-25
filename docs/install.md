@@ -105,9 +105,10 @@ Filmback that does it. Magic Lantern's installer has done this on 5Ds since
 
 ## 3. The first roll
 
-This is a test version. Please go through [the first-run list](first-run.md):
-it takes the risky-sounding things in a sensible order and says what to send
-if something is off.
+Load a film, take photos, and put the camera down when the roll is full.
+[Using it](using.md) has the rest. If you would like to try everything once, in a
+sensible order, there is [a list](first-run.md); it also says what to send if
+something is off.
 
 ## Updating
 

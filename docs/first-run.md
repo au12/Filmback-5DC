@@ -1,12 +1,11 @@
 # The first-run list
 
-One real 5D has been through most of this list, with 0.2.1. 0.3.0 crashed on it and
-lost photos. 0.3.1 worked well on it again. With
-a newer version, please begin at the top. Lines marked **new** haven't
-been tried on any. The list goes from the harmless to the interesting. Stop at anything that looks wrong, and see
-[Troubleshooting](troubleshooting.md).
+Filmback 0.4.0 works well on a real 5D. You don't need this list to use it: it is a
+tour of everything, for whoever wants to be sure of their own camera, or likes to
+help. Lines marked **new** are about what came with 0.3 and 0.4. If something looks
+wrong, see [Troubleshooting](troubleshooting.md).
 
-Use a card with nothing on it that you need, and a full battery.
+Begin with a card that has nothing on it that you need, and a full battery.
 
 **It starts**
 

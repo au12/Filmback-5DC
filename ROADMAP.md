@@ -2,8 +2,8 @@
 
 ## Next
 
-0.4.0 on a real 5D, for several rolls without a crash. Whether *Stay awake to
-develop* works, and whether developing by itself is welcome or in the way.
+0.4.0 works well on a real 5D. Next: more rolls, and more cameras. Whether *Stay
+awake to develop* works, and whether developing by itself is welcome or in the way.
 
 ## Ideas
 

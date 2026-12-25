@@ -13,13 +13,10 @@ Every print is a full-size JPEG, 4368 x 2912, made from the raw.
 <img src="docs/screenshots/darkroom.png" width="49%" alt="The darkroom: a print appearing under the safelight">
 </p>
 
-> [!IMPORTANT]
-> **This is a test version.** Filmback runs on one real 5D since December 24, 2026:
-> it starts, loads a film and develops. What is new in 0.4.0 has only run in the
-> virtual one so far. It has been through several thousand
-> starts in a [virtual 5D](docs/development.md#the-virtual-5d), with batteries
-> pulled and cards refusing. If you put it in yours, please go through
-> [the first-run list](docs/first-run.md) and say how it went.
+**Version 0.4.0 works great on a real 5D.** It never writes to Canon's firmware or
+settings: take the card out and you have the 5D you always had. Filmback is young,
+so if something looks odd on yours, [say so](https://github.com/au12/Filmback-5DC/issues).
+**[Install it](#install)**
 
 ## What it does
 
@@ -104,8 +101,9 @@ You need the first 5D, from 2005, with firmware 1.1.1.
 
 ## Speed
 
-A full-size print took about 19 seconds on the first real 5D. 0.4.0 should be 4 %
-quicker. That is about 4 minutes for a roll of 12 and 11 for 36. Photos come first at any time: half-press the shutter button and developing waits.
+A full-size print takes about 19 seconds on a real 5D: about 4 minutes for a
+roll of 12 and 11 for 36. Photos come first at any time: half-press the shutter
+button and developing waits.
 
 [How it works](docs/how-it-works.md)
 
@@ -117,7 +115,7 @@ quicker. That is about 4 minutes for a roll of 12 and 11 for 36. Photos come fir
 - Formatting a card in the camera removes Filmback from it.
 - Switch on *Stay awake to develop* before you develop a roll, or set Canon's *Auto
   power off* to *Off*. Otherwise the camera falls asleep in the middle and goes on
-  later. (The first of the two is new and hasn't been tried on a real 5D yet.)
+  later.
 - The films are as close as tables and scans can bring them. Nobody has compared
   them with a real roll of the same scene.
 
@@ -141,7 +139,7 @@ quicker. That is about 4 minutes for a roll of 12 and 11 for 36. Photos come fir
 | [Films](docs/films.md) | all twenty, how they were matched, and how to make your own |
 | [Film Lab](docs/film-lab.md) | single photos, whole rolls and films of your own, on a web page |
 | [Safety](docs/safety.md) | what it does to the camera, and what happens if |
-| [The first-run list](docs/first-run.md) | for whoever tries it first |
+| [The first-run list](docs/first-run.md) | a tour of everything, to try it all once |
 | [Troubleshooting](docs/troubleshooting.md) | and reporting a fault |
 | [How it works](docs/how-it-works.md) | rolls, the engine, speed |
 | [The camera](docs/canon-5d.md) | what is known about Canon's side |

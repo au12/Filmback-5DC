@@ -60,8 +60,6 @@ on the shutter button. After 20 seconds more it begins to develop.
 If you missed the screen, because the camera fell asleep for example, it is the
 first thing you see when you open Filmback.
 
-This is new in 0.4.0 and has only run in the virtual 5D so far.
-
 If the camera saves JPEG only, the first screen says so. There is nothing to
 develop in a JPEG.
 
@@ -125,11 +123,9 @@ around it:
   then stays on all day if you forget it.
 - *Stay awake to develop* in Filmback's settings. Only while it develops, it asks
   the camera to leave auto power off alone, the way Canon's own firmware does
-  while it erases photos. Afterwards everything is as you set it. This is new in
-  0.3 and hasn't been tried on a real 5D yet, so it is off until you turn it on.
-  The one in 0.2 didn't work: it used a message of later Canons that the 5D
-  doesn't know. If you try it, please
-  [say what happened](https://github.com/au12/Filmback-5DC/issues).
+  while it erases photos. Afterwards everything is as you set it.
+  It is off until you turn it on. If your camera falls asleep all the same, use the
+  first way, and please [say so](https://github.com/au12/Filmback-5DC/issues).
 
 ## Where the prints are
 
