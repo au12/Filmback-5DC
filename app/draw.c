@@ -28,7 +28,8 @@ static void mix_with(int a)
     for (b = 0; b < 16; b++) for (k = 0; k < 2; k++) {
         int want[3], best = 1 << 30, at = b;
         for (c = 0; c < 3; c++) want[c] = (part(palette[a], c) * (2 - k) + part(palette[b], c) * (k + 1)) / 3;
-        for (i = 0; i < 16; i++) {
+        for (i = 0; i < 16; i++) {      /* one of the two, or a gray: the others may be something else in a moment */
+            if (i > WHITE && i != a && i != b) continue;
             int d0 = part(palette[i], 0) - want[0], d1 = part(palette[i], 1) - want[1], d2 = part(palette[i], 2) - want[2];
             int e = d0 * d0 + 2 * (d1 * d1 + d2 * d2);
             if (e < best) { best = e; at = i; }
@@ -64,7 +65,14 @@ void d_color(int place, const uint8_t rgb[3])
     mix_with(place);
 }
 
-void d_accent(const uint8_t rgb[3]) { d_color(ACCENT, rgb); }
+static const uint8_t usual_accent[3] = { 250, 176, 40 };
+uint8_t accent_is[3];
+void d_accent(const uint8_t rgb[3])
+{
+    int i, l = (299 * rgb[0] + 587 * rgb[1] + 114 * rgb[2]) / 1000, up = l < 100 ? (100 - l) * 256 / (255 - l) : 0;
+    for (i = 0; i < 3; i++) accent_is[i] = (uint8_t)(rgb[i] + (255 - rgb[i]) * up / 256);
+    d_color(ACCENT, accent_is);
+}
 
 /* ------------------------------------------------------- dots and boxes */
 
@@ -74,7 +82,14 @@ static void dot(int x, int y, int c)
     *p = (uint8_t)(x & 1 ? (*p & 0x0F) | c << 4 : (*p & 0xF0) | c);
 }
 
+static int dot_at(int x, int y) { uint8_t v = page[y][x >> 1]; return x & 1 ? v >> 4 : v & 15; }
+
 void d_dot(int x, int y, int c) { if ((unsigned)x < W && (unsigned)y < H) dot(x, y, c); }
+
+void d_blend(int x, int y, int c, int much)
+{
+    if ((unsigned)x < W && (unsigned)y < H) dot(x, y, much > 2 ? c : mix[dot_at(x, y)][c][much - 1]);
+}
 
 /* n dots downwards. dot: four colors that take turns, by the row; what: which
  * four of them each dot takes, or NULL. */
@@ -89,9 +104,7 @@ void d_column(int x, int y, int n, const uint8_t *what, const uint8_t *dot)
     else for (; n > 0; n--, y++, p += W / 2) *p = (uint8_t)((*p & keep) | dot[y & 3] << up);
 }
 
-static int dot_at(int x, int y) { uint8_t v = page[y][x >> 1]; return x & 1 ? v >> 4 : v & 15; }
-
-void d_clear(int c) { colors(); memset(page, c * 0x11, sizeof page); }
+void d_clear(int c) { colors(); memcpy(accent_is, usual_accent, 3); memset(page, c * 0x11, sizeof page); }
 
 static void row(int x, int y, int w, int c)
 {
@@ -213,39 +226,49 @@ static int16_t owed[3][PHOTO_W + 2];    /* what the row above got wrong   */
 
 void d_photo_new(void) { photo_done = 0; memset(owed, 0, sizeof owed); }
 
-/* One row of the proof, in light, at twice its width. */
+/* What a row still owes to the dots to come, in light. */
+typedef struct { int run[3], keep[3]; } debt;
+
+/* The best of the 16 colors for a dot, and what it gets wrong spread around it. */
+static inline int nearest(int y, int u, int v, debt *d, int x, int back)
+{
+    int rgb[3], q[3], k, best, before = back ? x + 2 : x, after = x + 1;
+    u -= 128; v -= 128;
+    rgb[0] = y + ((359 * v) >> 8); rgb[1] = y - ((88 * u + 183 * v) >> 8); rgb[2] = y + ((454 * u) >> 8);
+    for (k = 0; k < 3; k++) {
+        int l = look_tolight[rgb[k] < 0 ? 0 : rgb[k] > 255 ? 255 : rgb[k]] + ((d->run[k] + owed[k][x + 1]) >> 4);
+        l = l < -160 ? -160 : l > 1183 ? 1183 : l;
+        rgb[k] = l;
+        q[k] = look_to15[l < 0 ? 0 : l > 1023 ? 1023 : l];
+    }
+    best = look_near[q[0] << 8 | q[1] << 4 | q[2]];
+    for (k = 0; k < 3; k++) {           /* 7 on, 5 below, 3 below behind, 1 below ahead */
+        int e = rgb[k] - look_light[best][k];
+        d->run[k] = e * 7;
+        owed[k][after] = (int16_t)(e * 5 + d->keep[k]);
+        d->keep[k] = e;
+        owed[k][before] = (int16_t)(owed[k][before] + e * 3);
+    }
+    return best;
+}
+
+/* One row of the proof, at twice its width. */
 static void photo_row(int y)
 {
-    int s = (y * 2 + 1) * PROOF_H * 8 / PHOTO_H - 8, y0, y1, f, i, k, x, back = y & 1;
-    int run[3] = { 0, 0, 0 }, keep[3] = { 0, 0, 0 };
+    int s = (y * 2 + 1) * PROOF_H * 8 / PHOTO_H - 8, y0, y1, f, i, k, x, v, p, back = y & 1; debt owes;
     const uint8_t *a, *b, *cb, *cr;
+    memset(&owes, 0, sizeof owes);
     if (s < 0) s = 0;
     y0 = s >> 4; f = s & 15; y1 = MIN(y0 + 1, PROOF_H - 1);
     a = proof + y0 * PROOF_W; b = proof + y1 * PROOF_W;
     cb = proof + PROOF_W * PROOF_H + (y0 >> 1) * (PROOF_W / 2); cr = cb + PROOF_W * PROOF_H / 4;
     for (i = 0; i < PHOTO_W; i++) {
-        int rgb[3], q[3], v, p, u, w, best, before, after;
+        uint8_t *d; int best;
         x = back ? PHOTO_W - 1 - i : i;
         p = x >> 1; k = MIN(p + 1, PROOF_W - 1);
         v = x & 1 ? ((a[p] + a[k]) * (16 - f) + (b[p] + b[k]) * f + 16) >> 5 : (a[p] * (16 - f) + b[p] * f + 8) >> 4;
-        u = cb[p >> 1] - 128; w = cr[p >> 1] - 128;
-        rgb[0] = v + ((359 * w) >> 8); rgb[1] = v - ((88 * u + 183 * w) >> 8); rgb[2] = v + ((454 * u) >> 8);
-        for (k = 0; k < 3; k++) {
-            int l = look_tolight[rgb[k] < 0 ? 0 : rgb[k] > 255 ? 255 : rgb[k]] + ((run[k] + owed[k][x + 1]) >> 4);
-            l = l < -160 ? -160 : l > 1183 ? 1183 : l;
-            rgb[k] = l;
-            q[k] = look_to15[l < 0 ? 0 : l > 1023 ? 1023 : l];
-        }
-        best = look_near[q[0] << 8 | q[1] << 4 | q[2]];
-        { uint8_t *d = &photo_page[y][x >> 1]; *d = (uint8_t)(x & 1 ? (*d & 0x0F) | best << 4 : (*d & 0xF0) | best); }
-        before = back ? x + 2 : x; after = x + 1;
-        for (k = 0; k < 3; k++) {       /* 7 on, 5 below, 3 below behind, 1 below ahead */
-            int e = rgb[k] - look_light[best][k];
-            run[k] = e * 7;
-            owed[k][after] = (int16_t)(e * 5 + keep[k]);
-            keep[k] = e;
-            owed[k][before] = (int16_t)(owed[k][before] + e * 3);
-        }
+        best = nearest(v, cb[p >> 1], cr[p >> 1], &owes, x, back);
+        d = &photo_page[y][x >> 1]; *d = (uint8_t)(x & 1 ? (*d & 0x0F) | best << 4 : (*d & 0xF0) | best);
     }
 }
 
@@ -259,6 +282,36 @@ void d_photo(int x, int y)
 {
     int i;
     for (i = 0; i < photo_done; i++) if (y + i >= 0 && y + i < H) memcpy(&page[y + i][x >> 1], photo_page[i], PHOTO_W / 2);
+}
+
+/* The contact sheet's, one after the other in the place of the large one. */
+static uint8_t *thumb(int n) { return &photo_page[0][0] + n * THUMB_H * (THUMB_W / 2); }
+_Static_assert(SHEET * THUMB_H * THUMB_W / 2 <= sizeof photo_page, "a page of the contact sheet has to fit");
+
+void d_thumb_make(int n, const uint8_t *yuv)
+{
+    uint8_t *to = thumb(n); int i, x, y;
+    d_photo_new();
+    for (y = 0; y < THUMB_H; y++, to += THUMB_W / 2, yuv += THUMB_W * 3) {
+        debt owes;
+        memset(&owes, 0, sizeof owes);
+        for (i = 0; i < THUMB_W; i++) {
+            int best; uint8_t *d;
+            x = y & 1 ? THUMB_W - 1 - i : i;
+            best = nearest(yuv[x * 3], yuv[x * 3 + 1], yuv[x * 3 + 2], &owes, x, y & 1);
+            d = to + (x >> 1); *d = (uint8_t)(x & 1 ? (*d & 0x0F) | best << 4 : (*d & 0xF0) | best);
+        }
+    }
+}
+
+/* faint: every other dot is black. x: even. */
+void d_thumb(int n, int x, int y, int faint)
+{
+    const uint8_t *from = thumb(n); int i, k;
+    for (i = 0; i < THUMB_H; i++, from += THUMB_W / 2) {
+        uint8_t *to = &page[y + i][x >> 1];
+        for (k = 0; k < THUMB_W / 2; k++) to[k] = (uint8_t)(faint ? from[k] & (i & 1 ? 0x0F : 0xF0) : from[k]);
+    }
 }
 
 /* ------------------------------------------------- the picture at the start */

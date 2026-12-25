@@ -104,6 +104,7 @@ int fb_film_parse(const char *text, uint32_t len, fb_film *f, int *bad_line)
     f->fade[0] = 41; f->fade[1] = 55;
     for (i = 0; i < 3; i++) f->mix[i][i] = 100;
     f->accent2[0] = f->accent2[1] = f->accent2[2] = 235;
+    f->accent3[0] = 206; f->accent3[1] = f->accent3[2] = 40;
     f->accent[0] = 230; f->accent[1] = 160; f->accent[2] = 60;
     for (i = 0; i < 6; i++) f->hue_sat[i] = f->hue_lum[i] = 100;
     f->hal_tint[0] = 255; f->hal_tint[1] = 80; f->hal_tint[2] = 40;
@@ -135,10 +136,13 @@ int fb_film_parse(const char *text, uint32_t len, fb_film *f, int *bad_line)
             for (i = 0; i < 4; i++) if (is(v, w[i])) f->kind = (uint8_t)i;
         }
         else if (is(key, "LABEL")) { if (number(&s, 1, &x)) f->label = (uint8_t)FB_CLAMP(x, 0, FB_LABELS - 1); }
-        else if (is(key, "ACCENT2")) {
-            int16_t a[3] = { 235, 235, 235 };
+        else if (is(key, "WORDS")) words(&s, f->words, FB_WORDS_MAX);
+        else if (is(key, "ACCENT") || is(key, "ACCENT2") || is(key, "ACCENT3")) {
+            uint8_t *to = !key[6] ? f->accent : key[6] == '2' ? f->accent2 : f->accent3;
+            int16_t a[3];
+            for (i = 0; i < 3; i++) a[i] = to[i];
             list(&s, a, 3, 0, 255);
-            for (i = 0; i < 3; i++) f->accent2[i] = (uint8_t)a[i];
+            for (i = 0; i < 3; i++) to[i] = (uint8_t)a[i];
         }
         else if (is(key, "WB")) {
             static const char *const w[] = { "AS_SHOT", "DAYLIGHT", "SHADE", "CLOUDY",
@@ -147,11 +151,6 @@ int fb_film_parse(const char *text, uint32_t len, fb_film *f, int *bad_line)
             words(&s, v, sizeof v);
             for (i = 0; v[i]; i++) v[i] = (char)up(v[i]);
             for (i = 0; i < 7; i++) if (is(v, w[i])) f->wb = (uint8_t)i;
-        }
-        else if (is(key, "ACCENT")) {
-            int16_t a[3] = { 230, 160, 60 };
-            list(&s, a, 3, 0, 255);
-            for (i = 0; i < 3; i++) f->accent[i] = (uint8_t)a[i];
         }
         else if (is(key, "EXPOSURE"))   { if (number(&s, 100, &x)) f->exposure = (int16_t)FB_CLAMP(x, -300, 300); }
         else if (is(key, "CONTRAST"))   list(&s, &f->contrast, 1, 40, 200);

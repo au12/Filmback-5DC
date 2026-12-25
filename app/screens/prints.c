@@ -42,7 +42,7 @@ static void draw(void)
     put(t, sizeof t, "Roll %d", r.number);
     d_text(526, 70, F_BODY, MIST, t);
     d_text(526, 90, F_SMALL, GRAY, f >= 0 ? film[f].name : r.film);
-    d_can_small(652, 16, 36, ACCENT);
+    if (f >= 0) d_can_small(652, 16, 36, ACCENT, film[f].label);
     if (many) { photo_name(key_of, t); d_text(526, 122, F_SMALL, GRAY, t); }
     /* where in the roll this is */
     if (many) {
@@ -75,4 +75,4 @@ static void enter(void)
     fetch();
 }
 
-const screen prints = { enter, draw, key, NULL };
+const screen prints = { enter, draw, key, NULL, NULL };

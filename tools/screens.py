@@ -12,6 +12,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 from PIL import Image
@@ -20,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 import mkraw  # noqa: E402
-from rig import CARD, CLOSE, OPEN, OUT, fresh_card, load_film, run  # noqa: E402
+from rig import CARD, CLOSE, OPEN, OUT, fresh_card, load_film, run, setting  # noqa: E402
 
 PHOTOS = os.path.join(ROOT, "docs", "photos")
 SHOTS = os.path.join(ROOT, "docs", "screenshots")
@@ -55,17 +56,19 @@ def raws(w, h):
     return out
 
 
-def screens():
+def screens(part):
+    """part 0: a card and its rolls. 1: a full roll and the contact sheet."""
     os.makedirs(SHOTS, exist_ok=True)
     raw = raws(1920, 1280)
     c = fresh_card()
-    number = 1
+    number, made = 1, []
 
     def go(script, *options):
         r = run(c, "wait 2500\n" + script + "\nwait 300", "--quiet", "--first-number", number, *options)
         assert not r.crashed, r.why
 
     def shot(name):
+        made.append(name)
         return f"wait 400\nscreen {SHOTS}/{name}.png\n"
 
     def shoot(n, start=0):
@@ -73,27 +76,33 @@ def screens():
         go("".join(f"shoot {raw[NAMES[(start + i) % 5]]}\nwait 250\n" for i in range(n)) + "wait 1500")
         number += n
 
-    go("press trash\n" + shot("start") + "wait 900\n" + shot("welcome") + "press set\nwait 900\npress wheel-down\nwait 700\n" + shot("shelf")
-       + "press set\nwait 900\n" + shot("load") + "press set\nwait 400\n" + CLOSE)
-    shoot(14)
-    go(OPEN + shot("home"))
-    go(OPEN + "press set\n" + shot("before") + "press set\nuntil-file DCIM/ROLL0001/IMG_0006.JPG 90000\nwait 1900\n" + shot("darkroom")
-       + "until-file DCIM/ROLL0001/IMG_0014.JPG 200000\nwait 2500\n" + shot("developed"))
-    # the next roll in black and white. With nothing to develop, Film is chosen first
-    go(OPEN + "press set\nwait 200\npress wheel-down 14\nwait 100\n" + shot("shelf-bw") + "press set\nwait 900\npress set\nwait 400\n" + CLOSE)
-    shoot(26, 1)
-    go(OPEN + "press right 2\npress set\n" + shot("rolls") + "press wheel-down\npress set\n" + shot("roll") + "press set\nwait 300\npress wheel-down 2\n" + shot("prints"))
-    go(OPEN + "press right 3\npress set\npress wheel-down 7\npress set\n" + shot("settings"))
-    go(OPEN + "press info\nwait 200\n" + shot("help") + "press set\n" + shot("how"))
+    if part == 0:
+        go("press trash\n" + shot("start") + "wait 900\n" + shot("welcome") + "press set\nwait 900\npress wheel-down\nwait 700\n" + shot("shelf")
+           + "press set\nwait 900\n" + shot("load") + "press set\nwait 400\n" + CLOSE)
+        shoot(14)
+        go(OPEN + shot("home"))
+        go(OPEN + "press set\n" + shot("before") + "press set\nuntil-file DCIM/ROLL0001/IMG_0006.JPG 90000\nwait 1900\n" + shot("darkroom")
+           + "until-file DCIM/ROLL0001/IMG_0014.JPG 200000\nwait 2500\n" + shot("developed"))
+        # the next roll in black and white. With nothing to develop, Film is chosen first
+        go(OPEN + "press set\nwait 200\npress wheel-down 14\nwait 100\n" + shot("shelf-bw") + "press set\nwait 900\npress set\nwait 400\n" + CLOSE)
+        shoot(26, 1)
+        go(OPEN + "press right 2\npress set\n" + shot("rolls") + "press wheel-down\npress set\n" + shot("roll") + "press set\nwait 300\npress wheel-down 2\n" + shot("prints"))
+        go(OPEN + "press right 3\npress set\npress wheel-down 8\n" + shot("settings"))
+        go(OPEN + "press info\nwait 200\n" + shot("help") + "press set\n" + shot("how"))
+    else:
+        # twelve frames, and the screen comes up by itself
+        go(load_film(9, 12, True))
+        go("".join(f"shoot {raw[NAMES[i % 5]]}\nwait 250\n" for i in range(12)) + "wait 11500\n" + shot("full"))
+        c.close()
+        c, number = fresh_card(), 1         # the contact sheet: one left out, two made lighter
+        go(load_film(2, 36, True))
+        setting(c, 50, 1)
+        shoot(17)
+        go(OPEN + "press set\nwait 9000\npress wheel-down 6\npress set\npress right 2\npress up 2\npress wheel-down 3\npress up 3\npress wheel-down 2\nwait 3000\n" + shot("contact"))
     c.close()
-    c, number = fresh_card(), 1         # twelve frames, and the screen comes up by itself
-    go(load_film(9, 12, True))
-    go("".join(f"shoot {raw[NAMES[i % 5]]}\nwait 250\n" for i in range(12)) + "wait 4500\n" + shot("full"))
-    c.close()
-    for f in os.listdir(SHOTS):         # a screen has sixteen colors
-        if f.endswith(".png"):
-            im = Image.open(os.path.join(SHOTS, f)).convert("RGB")
-            im.quantize(255, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(os.path.join(SHOTS, f), optimize=True)
+    for f in made:                      # a screen has sixteen colors
+        f = os.path.join(SHOTS, f + ".png")
+        Image.open(f).convert("RGB").quantize(255, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(f, optimize=True)
 
 
 def samples():
@@ -121,7 +130,7 @@ def samples():
 
 if __name__ == "__main__":
     what = sys.argv[1:] or ["screens", "samples"]
-    if "screens" in what:
-        screens()
-    if "samples" in what:
-        samples()
+    with ProcessPoolExecutor(3) as pool:
+        jobs = [pool.submit(screens, i) for i in (0, 1) if "screens" in what] + ([pool.submit(samples)] if "samples" in what else [])
+        for j in jobs:
+            j.result()

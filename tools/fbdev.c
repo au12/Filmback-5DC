@@ -4,6 +4,8 @@
  *
  *     fbdev FILM.film IN.CR2 OUT.JPG [--ev 0.3] [--auto] [--quality 92]
  *           [--wb camera|film] [--no-grain] [--no-glow] [--seed N]
+ *           [--stamp 1|2|3]
+ *     fbdev FILM.film IN.CR2 OUT.PPM --look W H    the contact sheet's small picture
  *     fbdev --info IN.CR2
  *     fbdev --check FILM.film ...
  *
@@ -49,7 +51,7 @@ static int load(const char *path, fb_film *film)
 int main(int argc, char **argv)
 {
     static fb_tables tab; static fb_film film; fb_work w; fb_opts o; fb_result r; files f = { 0, 0 };
-    fb_io io; int i, rc; clock_t c; struct timespec a, b; const char *proof_to = NULL;
+    fb_io io; int i, rc; clock_t c; struct timespec a, b; const char *proof_to = NULL; int look_w = 0, look_h = 0;
     memset(&io, 0, sizeof io);
     io.ctx = &f; io.start = start; io.finish = finish; io.tick = tick;
     memset(&o, 0, sizeof o); o.quality = 92; o.software = "Filmback";
@@ -81,6 +83,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--auto")) o.auto_ev = 1;
         else if (!strcmp(argv[i], "--no-grain")) o.no_grain = 1;
         else if (!strcmp(argv[i], "--no-glow")) o.no_glow = 1;
+        else if (!strcmp(argv[i], "--stamp")) o.stamp = (uint8_t)atoi(n), i++;
+        else if (!strcmp(argv[i], "--look") && i + 2 < argc) look_w = atoi(n), look_h = atoi(argv[i + 2]), i += 2;
         else if (!strcmp(argv[i], "--no-thumb")) o.no_thumb = 1;
         else if (!strcmp(argv[i], "--note")) o.note = n, i++;
         else if (!strcmp(argv[i], "--proof")) {         /* the small copy the camera's screen gets, as a .pgm */
@@ -97,6 +101,20 @@ int main(int argc, char **argv)
     for (i = 0; i < FB_M_PARTS; i++) {
         w.part[i] = aligned_alloc(32, (fb_need(i) + 31) & ~31u);
         memset(w.part[i], 0xA7, fb_need(i));            /* as on the camera: it holds rubbish */
+    }
+    if (look_w) {
+        uint8_t *q = malloc((size_t)(look_w * look_h * 3)), rgb[3]; fb_raw raw;
+        rc = fb_look(&w, &io, &tab, &o, &raw, look_w, look_h, q);
+        fprintf(f.out, "P6\n%d %d\n255\n", look_w, look_h);
+        for (i = 0; !rc && i < look_w * look_h; i++) {
+            int y = q[i * 3], u = q[i * 3 + 1] - 128, v = q[i * 3 + 2] - 128, k, t[3];
+            t[0] = y + ((359 * v) >> 8); t[1] = y - ((88 * u + 183 * v) >> 8); t[2] = y + ((454 * u) >> 8);
+            for (k = 0; k < 3; k++) rgb[k] = (uint8_t)(t[k] < 0 ? 0 : t[k] > 255 ? 255 : t[k]);
+            fwrite(rgb, 1, 3, f.out);
+        }
+        fclose(f.out); free(q);
+        if (rc) { fprintf(stderr, "fbdev: %s\n", fb_error(rc)); remove(argv[3]); }
+        return rc;
     }
     c = clock(); clock_gettime(CLOCK_MONOTONIC, &a);
     rc = fb_develop(&w, &io, &tab, &o, &r);

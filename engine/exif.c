@@ -114,13 +114,12 @@ void fb_exif(uint8_t *p, const fb_raw *r, const fb_opts *o, int w, int h,
 }
 
 /* A small JPEG from the proof. Returns its size, 0 if it won't fit. */
-uint32_t fb_thumbnail(const uint8_t *proof, int rows, uint8_t *out, uint32_t max)
+uint32_t fb_thumbnail(const uint8_t *proof, int rows, const fb_codes c[4], uint8_t *out, uint32_t max)
 {
-    static fb_block ql, qc; static fb_codes c[4]; static int16_t in[8 * 16];
+    static fb_block ql, qc; static int16_t in[8 * 16];
     int quality, my, mx, i, x, y, k; uint8_t *p;
     const uint8_t *cb = proof + FB_THUMB_W * FB_THUMB_H, *cr = cb + FB_THUMB_W * FB_THUMB_H / 4;
 
-    fb_codes_init(&c[0], &c[1], 0); fb_codes_init(&c[2], &c[3], 1);
     for (quality = 86; quality >= 40; quality -= 14) {
         fb_out o; int dc[3] = { 0, 0, 0 };
         fb_quant_init(&ql, fb_q_luma, quality, 0, 1); fb_quant_init(&qc, fb_q_chroma, quality, 0, 0);

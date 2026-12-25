@@ -5,11 +5,12 @@ DESC       Reportage. Deep, gritty, forgiving
 ISO        400
 KIND       BW
 WB         AS_SHOT
-ACCENT     64   66   74
-ACCENT2    240  190   60
-LABEL      2
+ACCENT     246  168  40
+ACCENT2    30  124  62
+ACCENT3    206  42  30
+LABEL      19
 BW           22   52   26
-CURVE      0 11  32 26  64 52  96 92  128 138  160 183  192 217  224 240  255 251
-GRAIN      44
-GRAIN_SIZE 46
+CURVE      0 8  34 26  66 49  96 92  128 144  160 189  192 217  224 240  255 251
+GRAIN      53
+GRAIN_SIZE 48
 SHARP      40

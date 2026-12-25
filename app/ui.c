@@ -14,7 +14,7 @@
 #include "app.h"
 
 volatile int ui_open;                   /* our page is what the screen shows */
-int ui_opened;
+int ui_opened, ui_alone;
 
 enum { NOTHING, OPEN, LEAVE, CANON, GO_ON };
 static volatile int want;
@@ -174,17 +174,17 @@ static int again(uint32_t since) { return now() - since < 400 ? 20 : 250; }
 static int is_full(uint16_t *number)
 {
     roll r;
-    if (st.set.full == 1 || !roll_get(0, &r) || !r.length || r.frames + new_photos < r.length) return 0;
+    if (st.set.full == FULL_NOTHING || !roll_get(0, &r) || !r.length || r.frames + new_photos < r.length) return 0;
     if (number) *number = r.number;
     return r.number != (st.set.full_seen[0] | st.set.full_seen[1] << 8);
 }
 
 /* The screen is on: from now on it is Filmback's. */
-static void begin(void)
+static void begin(int alone)
 {
     opened = alive = now();
     lab.hold = 0;
-    ui_opened++;
+    ui_opened++; ui_alone = alone;
     if (lab_busy()) ui_only(&darkroom);
     else if (!st.set.seen) ui_only(&welcome);
     else if (is_full(NULL)) ui_only(&full);
@@ -272,7 +272,7 @@ static void open(void)
     if (comes_on(2000)) {
         if (!before++) note("the screen came on in %d ms", (int)(now() - t));
         if (!lab_busy()) lab_do(LAB_LOOK);
-        if (picture(with ? 1000 : 0)) begin();
+        if (picture(with ? 1000 : 0)) begin(0);
     }
     asked = NOBODY;
 }
@@ -298,33 +298,33 @@ static void picture_at_start(void)
         note("the screen came on by itself in %d ms", (int)(now() - asked_at));
         w = picture(1500);
     }
-    if (w == OPEN && fit()) begin();
+    if (w == OPEN && fit()) begin(0);
     asked = NOBODY;
     if (w && !ui_open) leave(w == CANON);
 }
 
 /* When a roll is full, the blue light blinks. Then the screen comes on and says
- * so, and stays on until somebody presses something. Taking pictures comes
+ * so, and stays on until somebody presses something, or it develops the roll. Taking pictures comes
  * first: it waits until no photo is being looked at, the camera has been left
  * alone for a while and the card's light is out, because a burst takes long to
  * save. A finger on the shutter button ends it. */
 static void when_full(void)
 {
     static uint16_t told, shown; static int tries; uint16_t n = 0; int i;
-    if (st.set.full == 1 || !last_photo || now() - last_photo < 1500 || !is_full(&n)) return;
+    if (st.set.full == FULL_NOTHING || !last_photo || now() - last_photo < 1500 || !is_full(&n)) return;
     if (n != told) {
         told = n; tries = 0;
         for (i = 0; i < 6 && !going_off; i++) { LED_BLUE = LED_ON; msleep(120); LED_BLUE = LED_OFF; msleep(120); }
         return;
     }
     if (now() - last_photo < 8000 || (LED_CARD == LED_ON && now() - last_photo < 60000)) return;
-    if (st.set.full == 2 || n == shown || tries == 3 || DISPLAY_IS_ON || going_off || !fit()) return;
+    if (st.set.full == FULL_LIGHT || n == shown || tries == 3 || DISPLAY_IS_ON || going_off || !fit()) return;
     tries++;
     ask(A_BUTTON);
     if (comes_on(2000)) {
         shown = n;
         lab_do(LAB_LOOK);
-        if (picture(0)) begin();
+        if (picture(0)) begin(1);
     }
     asked = NOBODY;
 }
@@ -369,6 +369,7 @@ static void ui_task(void)
         want = NOTHING;
         if (w == LEAVE || w == CANON) { leave(w == CANON); continue; }
 
+        if (stack[depth - 1]->round && stack[depth - 1]->round()) dirty = 1;
         s = stack[depth - 1];
         if (news != lab.news && now() - drawn >= (uint32_t)(s->calm ? s->calm() : 0)) dirty = 1;
         dirty |= moves; moves = 0;

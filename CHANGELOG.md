@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.4.0 — 2026-12-24
+
+Put the camera down when a roll is full, and it develops by itself. There is a contact sheet to choose from first, the date in the corner as film cameras burned it in, cartridges drawn after the real ones, and a Film Lab that develops whole rolls.
+
+**What is new has only run in the virtual 5D so far.** The start is that of 0.3.2, byte for byte, and nothing has changed in what happens while you take photos. Still, try it with photos that don't matter first.
+
+**To update:** run `prepare-card.sh` on your card. Leave the camera's start-up switch alone.
+
+### Added
+- **Develops by itself.** When a roll is full and the camera has been put down, the screen counts down 20 seconds and then develops. Any button but SET stops it, and so does taking a photo. On from the start; *When a roll is full* in the settings turns it off. It needs a camera that stays on: *Stay awake to develop*, or Canon's *Auto power off* on *Off*.
+- **Contact sheet.** Every frame of the roll, small, on its film, before it is developed. Leave some out, make others lighter or darker by up to two stops. Off from the start: *Before developing* in the settings.
+- **Date on the print.** Orange, amber or red dots, burned in as light on the film, so it gets the film's colors and grain. On black and white film it is white. Off from the start.
+- **Film Lab: whole rolls.** Drop a folder or the whole card on the page, look through the contact sheet, leave some out, and take all prints home in a zip or a folder. A raw takes about half a second, four at a time, and is the camera's own print, dot for dot.
+- **Film Lab: the camera's settings.** White balance, evening out, grain, glow, the date, and lighter or darker for each photo.
+- **New words for recipes:** `WORDS` and `ACCENT3`, both for the cartridge.
+
+### Changed
+- **The cartridges look like the real ones.** All twenty are redrawn after the 35 mm cartridges of those films, with black caps, their colors and what they say, as a bow to films of which most aren't made any more. They aren't copies, and the makers have nothing to do with Filmback.
+- **Tri-X 400 is a new recipe,** made by eye: deeper, grittier, darker skies.
+- **Film Lab: easier to find your way.** It opens with film, photos and prints, in that order. The knobs are behind *Make a film*. Single photos are saved with one click, and JPEG prints keep the notes of the photo they are from. The cat is back.
+- **The first screen names more waiting rolls in fewer words;** with two or more, the old line ran off the screen.
+
+### Faster
+- **Developing takes about 4 % less,** with the very same prints: 16.6 seconds a frame instead of 17.2 in the virtual 5D. The large steps are behind us; what is left is in the roadmap.
+
 ## v0.3.2 — 2026-12-24
 
 Prints look more like film: new grain, new halation, and a clean picture underneath. The starter is the same as in 0.3.1, byte for byte, and nothing has changed in what happens while you take photos.

@@ -94,6 +94,7 @@ typedef struct {
 
 enum { PICTURE_OPENING, PICTURE_STARTING, PICTURE_OFF };     /* when Filmback opens, when the camera starts */
 enum { PICTURE_FINE, PICTURE_TRYING, PICTURE_FAILED };
+enum { FULL_DEVELOPS, FULL_NOTHING, FULL_LIGHT, FULL_SCREEN };     /* light and screen, and then by itself; nothing; ... */
 typedef struct {
     uint8_t quality;                    /* 0 finest, 1 smaller files      */
     uint8_t wb;                         /* 0 the camera's, 1 the film's   */
@@ -101,7 +102,7 @@ typedef struct {
     uint8_t no_grain, no_glow;
     uint8_t menu_is_canon;              /* 1: MENU opens Canon's menu     */
     uint8_t beside;                     /* 1: prints go beside the raws   */
-    uint8_t full;                       /* a roll is full: 0 light and screen, 1 nothing, 2 light only */
+    uint8_t full;                       /* a roll is full: FULL_...       */
     uint8_t length;                     /* the last roll's                */
     int8_t  push;
     char    film[FILE_NAME];
@@ -115,7 +116,10 @@ typedef struct {
     uint8_t picture_went;               /* the start with it, PICTURE_... */
     uint8_t stayed;                     /* most frames developed in one go without falling asleep */
     uint8_t full_seen[2];               /* the number of the last full roll that somebody has been told of */
-    uint8_t spare[15];
+    uint8_t sheet;                      /* 1: a contact sheet before developing */
+    uint8_t stamp;                      /* the date in the corner: 0 none, 1..3 which kind */
+    uint8_t cut;                        /* how many times in a row developing was cut off */
+    uint8_t spare[12];
 } settings;
 
 typedef struct {
@@ -131,6 +135,15 @@ int   roll_get(int number, roll *out);  /* a copy. 0: the loaded one. Returns 0 
 void  roll_put(const roll *r);          /* the copy, changed              */
 int   roll_add(roll *r);                /* gives it a number. 0: the list is full of unfinished rolls */
 int   rolls_that_are(int is);           /* how many                       */
+
+/* ---- marks.c: what the contact sheet says about a photo */
+#define MARK_OUT 64                     /* no print of this one           */
+#define MARK_MOST 6                     /* thirds of a stop, either way   */
+int   mark_ev(uint32_t key);            /* lighter or darker, in thirds of a stop */
+int   mark_out(uint32_t key);
+void  mark_set(uint32_t key, int ev, int out);
+void  marks_load(void);
+void  marks_save(void);                 /* if there is something new      */
 
 /* ---- rolls.c */
 #define PHOTOS 9000
@@ -150,7 +163,8 @@ int   photos_loose(uint32_t *from);     /* raws that are on no roll       */
 #define FILMS 40
 typedef struct {
     char    file[FILE_NAME], name[FB_NAME_MAX], maker[FB_NAME_MAX], desc[FB_DESC_MAX];
-    uint8_t accent[3], accent2[3], label, kind, contrast, color, grain, glow, bw;
+    char    words[FB_WORDS_MAX];
+    uint8_t accent[3], accent2[3], accent3[3], label, kind, contrast, color, grain, glow, bw;
     uint16_t iso;
 } film_card;
 extern film_card film[FILMS];
@@ -160,7 +174,7 @@ int   film_find(const char *file);      /* -1: not on the card            */
 int   film_read(const char *file, fb_film *f, int *line);    /* FB_OK or what is wrong */
 
 /* ---- lab.c */
-enum { LAB_NONE, LAB_FILMS, LAB_LOOK, LAB_DEVELOP, LAB_REPORT, LAB_ROM, LAB_DELETE, LAB_KEEP };
+enum { LAB_NONE, LAB_FILMS, LAB_LOOK, LAB_DEVELOP, LAB_REPORT, LAB_ROM, LAB_DELETE, LAB_KEEP, LAB_SHEET };
 typedef struct {
     volatile int  doing;                /* LAB_...                        */
     volatile int  hold;                 /* step aside for now             */
@@ -176,12 +190,28 @@ typedef struct {
     volatile int  ended;                /* FB_... of the last developing  */
     volatile int  news;                 /* goes up whenever something changes */
     char name[13], film[FB_NAME_MAX], exposure[32], text[64];
-    uint8_t accent[3];
+    uint8_t accent[3], label;
 } lab_view;
 extern lab_view lab;
 extern int lab_roll;                    /* LAB_DELETE: whose prints, 0 for every developed roll */
 int   lab_may_sleep(void);              /* so much waits that the camera may fall asleep over it */
-void  darkroom_go(void);                /* develop, after a word about that */
+int   lab_by_itself(void);              /* may a full roll be developed without anybody asking? */
+void  darkroom_go(void);                /* develop: the contact sheet first, if that is wanted */
+void  darkroom_start(int at_once);      /* no contact sheet; 0: after a word, if the camera may fall asleep */
+/* the contact sheet: the screen says what it wants, the lab makes it */
+#define SHEET_ACROSS 6
+#define SHEET (SHEET_ACROSS * 4)        /* frames on a page               */
+typedef struct {
+    volatile int on;                    /* the screen is open, for the nth time */
+    volatile int step, page;            /* which of the rolls, which of its pages */
+    volatile int rolls;                 /* so many can be looked at; -1: not known yet */
+    volatile int ready;                 /* the step that the next lines are about, from 1 */
+    volatile int number, first, count;  /* the roll, and its frames in photo[] */
+    char file[FILE_NAME];               /* its film                       */
+    volatile int made_page;             /* the page that made is about    */
+    volatile uint32_t made, bad, again; /* a bit for each frame: there; no picture in the raw; to be done over */
+} sheet_view;
+extern sheet_view sheet;
 extern uint8_t  proof[];                /* the print as it appears        */
 extern volatile int proof_rows;
 #define PROOF_W 240
@@ -211,16 +241,39 @@ void  d_right(int x, int y, int font, int c, const char *s);
 void  d_center(int x, int y, int font, int c, const char *s);
 int   d_wrap(int x, int y, int w, int font, int c, const char *s, int lines);   /* returns the next line's y */
 void  d_icon(int x, int y, int icon, int c);                 /* top left  */
-void  d_accent(const uint8_t rgb[3]);
+extern uint8_t accent_is[3];            /* what ACCENT looks like now */
+void  d_accent(const uint8_t rgb[3]);  /* as it is, or lighter: black letters stand on it */
 void  d_dot(int x, int y, int c);       /* anywhere, on the screen or not */
 void  d_column(int x, int y, int n, const uint8_t *what, const uint8_t *dot);
 void  d_color(int place, const uint8_t rgb[3]);              /* until the next d_clear() */
 /* can.c: film cartridges */
-#define CANS 3                          /* at a time: slot 0..2           */
+enum { L_WHITE, L_LIGHT, L_DARK, L_BLACK, L_C1, L_C2, L_C3, L_REAL, L_TEXT = L_REAL, L_TEXT2 };    /* inks; the last two: black or white, whichever can be read on C1 or C2 */
+enum { SOLID, CHECKERS, DASHES, STRIPES, TRIANGLE, ROUND };
+enum { ITALIC = 1, BOLD = 2 };
+#define CAN_BANDS 4
+#define CAN_WORDS 7
+typedef struct { int16_t from, to, top, end; uint8_t ink, is; } can_band;
+typedef struct { int16_t a, low, size; uint8_t ink, how; const char *say; } can_words;
+typedef struct { uint8_t base; can_band band[CAN_BANDS]; can_words words[CAN_WORDS]; } can_label;
+extern const can_label labels[FB_LABELS];
+int   can_text(const film_card *f, const char *s, char *t, int room);
+int   can_ink(const can_label *l, int a, int v);
+int   can_real_ink(const film_card *f, int ink);
+int   can_letters(const char *s);
+int   can_fit(const can_words *w, const char *t, int around, int tall, int *size);
 int   can_width(int h);
-int   d_can(int x, int y, int h, const film_card *f, int slot, int turn, int out);
-void  d_film(int x, int y, int w, int h, int tongue);
-void  d_can_small(int x, int y, int h, int color);
+int   can_lip(int h);
+void  can_begin(const film_card *f);    /* a screen with cartridges; this one's color becomes ACCENT */
+void  can_colors(const film_card *f);   /* keeps places for its colors */
+int   d_can(int x, int y, int h, const film_card *f, int turn, int out);
+int   can_base(int kind);               /* a color for film, in the palette */
+void  d_film(int x, int y, int w, int h, int tongue, int kind);
+void  d_can_small(int x, int y, int h, int color, int label);
+void  can_flat(const film_card *f, uint8_t *px, int wide, int tall);    /* only for the Film Lab */
+void  d_blend(int x, int y, int c, int much);   /* much: 1..3, 3 is all of it */
+/* letters.c */
+extern const uint16_t letter_at[95];
+extern const uint8_t letter_lines[];
 void  d_start(void);                    /* the start picture, in colors of its own */
 void  d_show(int all);                  /* puts the page on the screen    */
 void  d_look(const uint8_t **page, const uint32_t **colors);
@@ -230,6 +283,11 @@ void  d_look(const uint8_t **page, const uint32_t **colors);
 void  d_photo_new(void);                /* the next one starts empty      */
 void  d_photo_more(int rows);           /* so many rows of the proof are there */
 void  d_photo(int x, int y);
+/* the small ones on the contact sheet, kept in the same place */
+#define THUMB_W 96
+#define THUMB_H 28
+void  d_thumb_make(int n, const uint8_t *yuv);      /* brightness, blue, red */
+void  d_thumb(int n, int x, int y, int faint);
 
 /* ---- ui.c */
 enum { K_NONE, K_PREV, K_NEXT, K_UP, K_DOWN, K_LEFT, K_RIGHT, K_SET, K_BACK, K_INFO };
@@ -238,9 +296,11 @@ typedef struct {
     void (*draw)(void);
     void (*key)(int k);
     int  (*calm)(void);                 /* at least so many ms between two drawings that no button asked for */
+    int  (*round)(void);                /* called all the time; 1: it has to be drawn again */
 } screen;
 extern volatile int ui_open;
 extern int ui_opened;                   /* how many times                 */
+extern int ui_alone;                    /* the last time, nobody had pressed a button */
 void  ui_start(void);
 void  ui_go(const screen *s);
 void  ui_back(void);
@@ -253,7 +313,7 @@ int   ui_button(struct event *e);       /* these two run in Canon's button task 
 int   ui_dial(int clicks);
 
 /* ---- screens */
-extern const screen full, home, shelf, load_film, darkroom, rolls_list, prints, setup, help, welcome;
+extern const screen full, contact, home, shelf, load_film, darkroom, rolls_list, prints, setup, help, welcome;
 extern int  shelf_for;                  /* the number of the roll that gets the film, or 0: a new one */
 extern int  prints_of;                  /* the number of the roll to look at */
 void  push_text(int push, char *t, int room);       /* +1 1/3 stops */

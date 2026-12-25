@@ -101,7 +101,8 @@ void films_load(void)
         copy(film[i].name, f.name, FB_NAME_MAX);
         copy(film[i].desc, f.desc, FB_DESC_MAX);
         copy(film[i].maker, f.maker, FB_NAME_MAX);
-        memcpy(film[i].accent, f.accent, 3); memcpy(film[i].accent2, f.accent2, 3);
+        memcpy(film[i].accent, f.accent, 3); memcpy(film[i].accent2, f.accent2, 3); memcpy(film[i].accent3, f.accent3, 3);
+        copy(film[i].words, f.words, FB_WORDS_MAX);
         film[i].label = f.label; film[i].kind = f.bw ? FB_BW : f.kind; film[i].iso = f.iso;
         describe(&film[i], &f);
         i++;

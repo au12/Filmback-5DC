@@ -68,7 +68,9 @@ size, 4368 x 2912:
 
 **The first real 5D took 18 to 19 seconds for a frame,** a quarter more. A roll
 of 36 was about 11 minutes then. That was before 0.3.2, whose grain, glow and
-cleaning up add 4 to 5 % in the virtual one: a bit under a second a frame.
+cleaning up added 4 to 5 % in the virtual one. 0.4.0 takes 4 % off again, with the
+very same prints: 17.2 seconds became 16.6 there, with as little cache as the
+camera can have. On a real one nobody has measured either yet.
 Soup Engine's preview mode takes 11 to 13 seconds in the same virtual camera,
 and its author reports 15 to 20 on a real one. *Save a report* writes down how
 long frames really take, and how fast the camera's memory is.
@@ -84,8 +86,15 @@ From the raw it needs about 100 and 216 seconds for those sizes.
   switches the screen on or off itself. Magic Lantern has done it this way for
   many years.
 - **The cartridges** are worked out dot by dot as they turn: a label wrapped
-  around a cylinder, with light from the left. A film's two colors borrow three
-  of the screen's sixteen while it shows.
+  around a cylinder, with light from the left. Its letters are outlines, so they
+  can be of any size. A film's colors borrow a few of the screen's sixteen while it
+  shows.
+- **The contact sheet** takes the little picture that the camera puts into every
+  raw and sends it through the film's own tables. That is a tenth of a second a
+  frame, and as bright and in the same colors as the print, without its grain.
+- **The date** is light, added to the raw before the film: orange lamps behind the
+  film, a little soft, as in the date backs of the eighties. So it turns white on
+  black and white film, has grain, and hardly shows on a bright sky.
 - **Taking photos comes first.** Developing runs at a lower priority than
   anything of Canon's, and stops altogether while Filmback's screen is closed.
 - **Memory** for developing, about 800 KB, is borrowed from Canon while a roll

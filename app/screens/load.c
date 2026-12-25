@@ -38,7 +38,7 @@ static void draw(void)
         "Raws that are on the card but on no roll can go on this one." };
     int i, f = film_find(st.set.film); char t[40];
     d_clear(BLACK);
-    if (f >= 0) d_can(20, 12, 150, &film[f], 0, 0, out);
+    if (f >= 0) { can_begin(&film[f]); d_can(20, 12, 150, &film[f], 0, out); };
     if (out < 60) { out += 12; ui_soon(); }
     d_text(X, 22, F_SMALL, GRAY, "NEW ROLL");
     d_name(X, 50, 692 - X, f >= 0 ? film[f].name : st.set.film);
@@ -99,4 +99,4 @@ static void key(int k)
 
 static void enter(void) { at = LOAD; out = 0; older = 0; loose = photos_loose(&loose_from); }
 
-const screen load_film = { enter, draw, key, NULL };
+const screen load_film = { enter, draw, key, NULL, NULL };

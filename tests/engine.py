@@ -16,6 +16,7 @@ import random
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -44,9 +45,10 @@ check(r.returncode == 0, "assembly and C agree", (r.stdout + r.stderr).decode()[
 for i, film in enumerate(FILMS):
     raw = photos.path(f"s{i % 6}")
     out = [tmp("fast.jpg"), tmp("plain.jpg"), tmp("pc.jpg")]
-    a = sh(tool("armbench"), tool("arm-fast.elf"), film, raw, out[0])
-    b = sh(tool("armbench"), tool("arm-plain.elf"), film, raw, out[1])
-    c = sh(tool("fbdev"), film, raw, out[2])
+    date = ["--stamp", i % 4]           # every kind of date, and none
+    a = sh(tool("armbench"), tool("arm-fast.elf"), film, raw, out[0], *date)
+    b = sh(tool("armbench"), tool("arm-plain.elf"), film, raw, out[1], *date)
+    c = sh(tool("fbdev"), film, raw, out[2], *date)
     name = os.path.basename(film)
     if not check(a.returncode == b.returncode == c.returncode == 0, f"{name} develops", (a.stderr + b.stderr + c.stderr).decode()):
         continue
@@ -56,7 +58,7 @@ for i, film in enumerate(FILMS):
     check(p is not None and p.shape == (432, 640, 3), f"{name}: the print is a whole JPEG")
     check(q is not None and (p == q).all(), f"{name}: the camera and the computer make the same picture")
     if i < 3:                           # without going back to the top at the end
-        sh(tool("fbdev"), film, raw, tmp("once.jpg"), "--no-thumb")
+        sh(tool("fbdev"), film, raw, tmp("once.jpg"), "--no-thumb", *date)
         once = open(tmp("once.jpg"), "rb").read()
         check(len(once) == len(d[2]) and (picture(once) == q).all() and once[16384:] == d[2][16384:], f"{name}: the same without a thumbnail")
 
@@ -194,13 +196,62 @@ c[:8, :8] = c[-8:, :8] = c[:8, -8:] = c[-8:, -8:] = 0
 check(abs(c).max() < .06, "no piece of the grain comes back", abs(c).max())
 a, b = (shot(flat(.125), film("TRIX400"), "--seed", n)[8:1448, 8:2168].mean(2) for n in (1, 2))
 check(abs(np.corrcoef(a.ravel(), b.ravel())[0, 1]) < .1, "every photo has grain of its own", np.corrcoef(a.ravel(), b.ravel())[0, 1])
+
+# ---- the date in the corner, and the contact sheet's small pictures
+img = flat(.05)
+none_, dated = shot(img, film("PORTR400"), "--no-grain"), [shot(img, film("PORTR400"), "--no-grain", "--stamp", n) for n in (1, 2, 3)]
+for n, p in enumerate(dated, 1):
+    g = (p - none_).sum(2)
+    y, x = np.nonzero(g > 60)
+    check(len(y) > 500 and y.min() > 1456 * .85 and y.max() < 1456 * .985 and x.min() > 2176 * .6 and x.max() < 2176 * .985, f"date {n} is in the lower right corner",
+          (len(y), y.min() if len(y) else 0, x.min() if len(x) else 0))
+    lit = p[g > g.max() * .7].mean(0)
+    check(lit[0] > lit[1] + 20 and lit[1] > lit[2] + 10, f"date {n} is orange light", np.round(lit))
+    check(abs(p - none_)[:1200].max() < 1, f"date {n} leaves the rest of the picture alone")
+check(all(abs(a - b).max() > 100 for a, b in ((dated[0], dated[1]), (dated[1], dated[2]))), "there are three kinds of it")
+bw = shot(img, film("TRIX400"), "--no-grain", "--stamp", 1)
+check(np.ptp(bw, axis=2).max() < 3 and bw[1238:].max() > 200, "on black and white film it is white")
+
+# (flat pieces: where there is detail, a small picture averages the light, and a print shrunk afterwards its dots)
+patches = np.random.default_rng(3).uniform(.01, .8, (4, 6, 3)).astype(np.float32)
+img = np.repeat(np.repeat(patches, 364, 0), 363, 1)[:, :2176]
+for name in ("PORTR400", "VELVIA50", "TRIX400", "CINE800T"):
+    for more in ([], ["--auto"], ["--ev", 1]):
+        big = shot(img, film(name), "--no-grain", "--no-glow", *more)
+        sh(tool("fbdev"), film(name), tmp("b.cr2"), tmp("b.ppm"), "--look", 96, 28, *more)
+        tiny = picture(open(tmp("b.ppm"), "rb").read()).astype(float)
+        d = [tiny[i * 7 + 3, j * 16 + 8] - big[i * 364 + 182, j * 363 + 180] for i in range(4) for j in range(6)]
+        check(np.abs(d).max() < 16 and np.abs(np.mean(d, 0)).max() < 3, f"{name} {more}: the contact sheet shows what the print will be", np.round([np.abs(d).max(0), np.mean(d, 0)], 1))
 mkraw.set_size(*keep)
 
 # ---- 4
 SAN = {"ASAN_OPTIONS": "detect_leaks=0"}
 good = open(photos.path("s1"), "rb").read()
 data_at = len(good) - 380000
-for n in range(int(os.environ.get("FB_FUZZ", 120))):
+FUZZ = int(os.environ.get("FB_FUZZ", 120))
+
+
+def harmless(name, d, film=None):
+    """d: a damaged raw, or a strange recipe."""
+    at = tmp(name)
+    open(at, "wb").write(d)
+    r = sh(tool("fbdev-san"), film or at, at if film else photos.path("s0"), at + ".jpg", *(["--auto"] if film else []), env=SAN)
+    for f in (at, at + ".jpg"):
+        if os.path.exists(f):
+            os.remove(f)
+    return not (b"Sanitizer" in r.stderr or b"runtime error" in r.stderr or r.returncode < 0), f"{name} does no harm", r.stderr[-600:].decode("latin-1")
+
+
+pool, tried = ThreadPoolExecutor(os.cpu_count()), []
+
+
+def settle(most):
+    """No more than so many at a time: a raw is large."""
+    while len(tried) > most:
+        check(*tried.pop(0).result())
+
+
+for n in range(FUZZ):
     d = bytearray(good)
     kind = n % 5
     if kind == 0:                       # a few wrong bytes in the lists at the front
@@ -217,12 +268,10 @@ for n in range(int(os.environ.get("FB_FUZZ", 120))):
     else:                               # a hole
         at = rng.randrange(0, len(d) - 5000)
         d[at:at + 5000] = rng.choice([bytes(5000), b"\xff" * 5000, os.urandom(5000)])
-    open(tmp("f.cr2"), "wb").write(d)
-    r = sh(tool("fbdev-san"), rng.choice(FILMS), tmp("f.cr2"), tmp("f.jpg"), "--auto", env=SAN)
-    bad = b"Sanitizer" in r.stderr or b"runtime error" in r.stderr or r.returncode < 0
-    check(not bad, f"damaged raw {n} does no harm", r.stderr[-600:].decode("latin-1"))
+    tried.append(pool.submit(harmless, f"damaged raw {n}", bytes(d), rng.choice(FILMS)))
+    settle(20)
 text = open(FILMS[0], "rb").read()
-for n in range(int(os.environ.get("FB_FUZZ", 120))):
+for n in range(FUZZ):
     d = bytearray(text)
     for _ in range(rng.randint(1, 30)):
         k = rng.random()
@@ -233,8 +282,6 @@ for n in range(int(os.environ.get("FB_FUZZ", 120))):
             d[at:at] = rng.choice([b" 999999999", b" -999999", b"\n", b" 0 0", b".", b"\0", b"#", b" 1e9"])
         else:
             del d[at:at + rng.randint(1, 40)]
-    open(tmp("f.flm"), "wb").write(d)
-    r = sh(tool("fbdev-san"), tmp("f.flm"), photos.path("s0"), tmp("f.jpg"), env=SAN)
-    bad = b"Sanitizer" in r.stderr or b"runtime error" in r.stderr or r.returncode < 0
-    check(not bad, f"strange recipe {n} does no harm", r.stderr[-600:].decode("latin-1"))
+    tried.append(pool.submit(harmless, f"strange recipe {n}", bytes(d)))
+settle(0)
 check.done()

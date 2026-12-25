@@ -69,8 +69,13 @@ later.
 
 If it happens with 0.3.1 or later, please report it.
 
-**The screen comes on by itself.** The roll is full. Any button sends it away.
-*When a roll is full* in the settings turns that off.
+**The screen comes on by itself,** and the camera develops. The roll is full. Any
+button but SET stops it, and so does taking a photo. *When a roll is full* in the
+settings turns that off, or only the developing.
+
+**A full roll waits and doesn't develop by itself.** The contact sheet is on: then
+it waits for you. Or developing was cut off twice, by an empty battery or because
+the camera fell asleep. Develop a roll yourself, and it starts by itself again.
 
 ## Developing
 

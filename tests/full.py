@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-full.py - a roll is full: the light, and the screen that comes up by itself.
+full.py - a roll is full: the light, the screen that comes up by itself, and
+the roll that develops when nobody says no.
 
 Taking pictures comes first in all of this: a photo that is being looked at, a
 finger on the shutter button, a camera that is falling asleep.
@@ -10,10 +11,11 @@ GPL-2.0-or-later. Part of Filmback.
 import re
 import sys
 
-from rig import CLOSE, OPEN, Checks, State, fresh_card, load_film, run, setting, shots
+from rig import CLOSE, OPEN, Checks, State, fresh_card, hashes, load_film, run, setting, shots
 
 check = Checks("full")
-FULL, SEEN = 7, 48                      # settings: what happens; which roll has been told of
+FULL, AWAKE, AT_WORK, SEEN, SHEET, CUT = 7, 37, 38, 48, 50, 52     # settings: what happens; which roll has been told of; ...
+DEVELOPS, NOTHING, LIGHT, SCREEN = range(4)
 
 
 def go(card, script, what, *options):
@@ -27,9 +29,10 @@ def go(card, script, what, *options):
     return r
 
 
-def full_card(length=12):
+def full_card(length=12, does=SCREEN):
     c = fresh_card()
     go(c, "wait 2500\n" + load_film(1, length, True), "loading a film")
+    setting(c, FULL, does)
     return c
 
 
@@ -65,9 +68,8 @@ check(r.shows["gone"]["display"] == r.shows["later"]["display"] == 0, "a half-pr
 r = go(c, "wait 2500\n" + OPEN + "at full\npress down\nwait 600\n" + OPEN + "at home", "but nobody has answered it: it is there when Filmback opens", "--first-number", 13)
 
 # the settings
-for value, screen in ((1, 0), (2, 0), (0, 1)):
-    c = full_card()
-    setting(c, FULL, value)
+for value, screen in ((NOTHING, 0), (LIGHT, 0), (SCREEN, 1), (DEVELOPS, 1)):
+    c = full_card(12, value)
     r = go(c, "wait 2500\n" + shots(12) + "wait 12000\nshow then", f"set to {value}")
     check(r.shows["then"]["ours"] == screen, f"set to {value}: the screen {'comes' if screen else 'stays dark'}", r.shows)
 
@@ -75,4 +77,48 @@ for value, screen in ((1, 0), (2, 0), (0, 1)):
 c = full_card()
 r = go(c, "wait 2500\n" + shots(12) + "wait 40000\nshow then", "the screen doesn't come", "--menu-ms", 60000)
 r = go(c, "wait 2500\n" + shots(12) + "wait 8000\npress play\nwait 3000\nshow play", "PLAY is quicker", "--first-number", 13)
+
+# ---- nobody says no: it develops
+UP = "wait 10500\nat full\n"             # the countdown has some 18 seconds to go
+c = full_card(12, DEVELOPS)
+before = None
+r = go(c, "wait 2500\n" + shots(12) + UP + "wait 12000\nat full\nwait 9000\nat darkroom\nuntil-file DCIM/ROLL0001/IMG_0012.JPG 60000\nwait 2000\nat darkroom\nshow done", "put down")
+s = State(c)
+check(s.roll(1)["is_"] == 3 and s.roll(1)["prints"] == 12 and len(c.names("DCIM/ROLL0001")) == 12, "put down, the whole roll develops by itself", s.rolls[:2])
+check(s.settings[SEEN] == 1 and s.settings[AT_WORK] == 0, "and that is that", s.settings[36:53])
+r = go(c, "wait 2500\nwait 40000\nshow dark", "the start after that", "--first-number", 13)
+check(r.shows["dark"]["display"] == 0 and len(c.names("DCIM")) == 2, "it doesn't come back", c.names("DCIM"))
+
+for press, what in (("press wheel-down", "a dial"), ("press trash", "the trash button"), ("half-press 500", "half a press"), ("press play", "PLAY")):
+    c = full_card(12, DEVELOPS)
+    r = go(c, "wait 2500\n" + shots(12) + UP + press + "\nwait 40000\nshow then", what)
+    check(not c.names("DCIM/ROLL0001") and State(c).roll(1)["is_"] != 3, f"{what} is a no", c.names("DCIM"))
+c = full_card(12, DEVELOPS)
+r = go(c, "wait 2500\n" + shots(12) + UP + "press set\nwait 300\nat darkroom\nwait 9000", "SET is a yes, at once")
+check(len(c.names("DCIM/ROLL0001")) > 1, "SET is a yes, at once", c.names("DCIM/ROLL0001"))
+c = full_card(12, DEVELOPS)
+r = go(c, "wait 2500\n" + shots(12) + UP + "wait 15000\n" + shots(3) + "wait 9000", "a photo in the last moment")
+check(len([x for x in c.names("DCIM/100EOS5D") if x.endswith("CR2")]) == 15, "a photo in the last moment is taken", c.names("DCIM/100EOS5D"))
+
+# who opens Filmback is there, and gets no countdown
+c = full_card(12, SCREEN)
+go(c, "wait 2500\n" + shots(12) + "wait 900", "a full roll")
+setting(c, FULL, DEVELOPS)
+r = go(c, "wait 2500\n" + OPEN + "at full\nwait 30000\nat full", "opened by hand", "--first-number", 13)
+check(not c.names("DCIM/ROLL0001"), "opened by hand, it waits for an answer")
+
+# with the contact sheet somebody has to look first; and a camera that fell
+# asleep over it twice doesn't try again, unless it may stay awake
+for byte, more, developed, what in ((SHEET, 0, 0, "with the contact sheet"), (CUT, 0, 0, "cut off twice"), (CUT, 1, 1, "cut off twice, but awake now")):
+    c = full_card(12, DEVELOPS)
+    setting(c, byte, 2 if byte == CUT else 1)
+    setting(c, AWAKE, more)
+    r = go(c, "wait 2500\n" + shots(12) + UP + "wait 30000", what)
+    check(bool(c.names("DCIM/ROLL0001")) == bool(developed), f"{what}: {'it develops' if developed else 'it waits'}", c.names("DCIM"))
+c = full_card(12, DEVELOPS)
+r = go(c, "wait 2500\n" + shots(12) + UP + "wait 22000\nbattery", "the battery out in the middle")
+n = len(c.names("DCIM/ROLL0001"))
+check(State(c).settings[AT_WORK] == 1 and 0 < n < 12, "the battery out in the middle", n)
+r = go(c, "wait 2500\n" + OPEN + "press set\nwait 300\npress set\nuntil-file DCIM/ROLL0001/IMG_0012.JPG 60000\nwait 2000", "and on", "--first-number", 13)
+check(State(c).roll(1)["is_"] == 3 and State(c).settings[CUT] == 0, "it goes on, and is forgiven", State(c).settings[36:53])
 check.done()

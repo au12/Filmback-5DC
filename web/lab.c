@@ -192,6 +192,52 @@ PAGE void lab_grain(uint8_t *px, int w, int h, int x0, int y0, float big, uint32
     }
 }
 
+/* ---- what the camera's settings do, on a finished picture */
+
+/* How bright the whole is: what "Even out brightness" would add, 1/100 stop. */
+PAGE int lab_meter(const uint8_t *px, int w, int h)
+{
+    static uint32_t hist[64]; int x, y, dx = FB_MAX(w / 384, 1), dy = FB_MAX(h / 256, 1);
+    plain_print();
+    memset(hist, 0, sizeof hist);
+    for (y = h / 32; y < h - h / 32; y += dy) for (x = w / 32; x < w - w / 32; x += dx) {
+        const uint8_t *p = px + (y * w + x) * 4; int e = scale_of[(77 * p[0] + 150 * p[1] + 29 * p[2]) >> 8];
+        hist[FB_CLAMP(e, 0, FB_E_MAX) >> 5] += x > w / 4 && x < w * 3 / 4 && y > h / 4 && y < h * 25 / 32 ? 2 : 1;
+    }
+    return fb_meter(hist);
+}
+
+/* Lighter or darker, before the film sees it. */
+PAGE void lab_lighter(uint8_t *px, uint32_t n, int ev)
+{
+    uint8_t to[256]; int i, add = ev * FB_E_STOP / 100;
+    if (!add) return;
+    plain_print();
+    for (i = 0; i < 256; i++) to[i] = i ? print_of[FB_CLAMP(scale_of[i] + add, 0, FB_E_MAX)] : 0;
+    for (; n--; px += 4) { px[0] = to[px[0]]; px[1] = to[px[1]]; px[2] = to[px[2]]; }
+}
+
+/* The date, burned in like the camera burns it in. pw, ph: the whole print, as
+ * wide as the camera was held upright; turned: the raw's orientation. */
+PAGE void lab_stamp(uint8_t *px, int w, int h, float x0, float y0, float big, int pw, int ph, int style, const char *date, int turned)
+{
+    static fb_stamp s; static uint32_t room[FB_CLEAN / 4]; static char is[20]; static int now[3]; int x, y, c, m;
+    if (!style || turned > 8) return;
+    if (now[0] != style || now[1] != pw || now[2] != ph || memcmp(is, date, 10)) {
+        memcpy(is, date, 10); now[1] = pw; now[2] = ph;
+        now[0] = fb_stamp_make(&s, style, date, pw, ph, room) ? style : 0;
+        if (!now[0]) return;
+    }
+    plain_print();
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+        int u = (int)(x0 + ((float)x + 0.5f) * big), v = (int)(y0 + ((float)y + 0.5f) * big), t; uint8_t *p = px + (y * w + x) * 4;
+        if (turned == 6) { t = u; u = v; v = ph - 1 - t; }
+        else if (turned == 8) { t = u; u = pw - 1 - v; v = t; }
+        else if (turned == 3) { u = pw - 1 - u; v = ph - 1 - v; }
+        if ((m = fb_stamp_at(&s, u, v)) > 2) for (c = 0; c < 3; c++) p[c] = print_of[fb_stamp_add(scale_of[p[c]], s.e[c][m], tables.lit)];
+    }
+}
+
 /* ------------------------------------------- a raw, as the camera does it */
 
 static const uint8_t *raw_at; static uint32_t raw_size;
@@ -210,21 +256,67 @@ static void io_start(void *ctx, fb_job *j)
 }
 static void io_finish(void *ctx, fb_job *j) { (void)ctx; (void)j; }
 static int io_tick(void *ctx, int done, int total) { (void)ctx; (void)done; (void)total; return 0; }
-static fb_result last;
+static fb_result last; static fb_opts opts;
+
+/* The camera's settings. ev: 1/100 stop. */
+PAGE void lab_opts(int ev, int wb, int even, int no_grain, int no_glow, int stamp)
+{
+    memset(&opts, 0, sizeof opts);
+    opts.ev = (int16_t)ev; opts.wb = (uint8_t)wb; opts.auto_ev = (uint8_t)even;
+    opts.no_grain = (uint8_t)no_grain; opts.no_glow = (uint8_t)no_glow; opts.stamp = (uint8_t)stamp;
+}
+
+static int bench(fb_work *w)
+{
+    int i;
+    memset(w, 0, sizeof *w);
+    for (i = 0; i < FB_M_PARTS; i++) if (!(w->part[i] = lab_room(fb_need(i) + 64))) return 0;
+    return 1;
+}
 
 /* The size of the print, or minus what went wrong. */
 PAGE int lab_develop(const uint8_t *raw, uint32_t n, uint8_t *print, uint32_t room, int quality, uint32_t seed)
 {
-    fb_work w; fb_opts o; int i, rc; static const fb_io io = { NULL, io_start, io_finish, io_tick, NULL };
+    fb_work w; fb_opts o = opts; int rc; static const fb_io io = { NULL, io_start, io_finish, io_tick, NULL };
     raw_at = raw; raw_size = n; print_at = print; print_room = room;
-    memset(&w, 0, sizeof w); memset(&o, 0, sizeof o);
-    for (i = 0; i < FB_M_PARTS; i++) if (!(w.part[i] = lab_room(fb_need(i) + 64))) return -FB_E_MEMORY;
+    if (!bench(&w)) return -FB_E_MEMORY;
     o.quality = (uint8_t)quality; o.seed = seed; o.software = "Filmback " VERSION; o.note = the_film.name;
     rc = fb_develop(&w, &io, &tables, &o, &last);
     return rc ? -rc : (int)last.bytes;
 }
 PAGE const char *lab_error(int code) { return fb_error(code); }
+
+/* A small picture of a raw, w x h, for the contact sheet: red, green, blue.
+ * As the camera's own contact sheet makes it. 0, or what went wrong. */
+PAGE int lab_look(const uint8_t *raw, uint32_t n, uint8_t *px, int w, int h)
+{
+    fb_work k; int i, rc; static const fb_io io = { NULL, io_start, io_finish, io_tick, NULL }; const uint8_t *q;
+    raw_at = raw; raw_size = n; print_room = 0;
+    if (!bench(&k)) return FB_E_MEMORY;
+    q = k.part[FB_M_OUT];
+    rc = fb_look(&k, &io, &tables, &opts, &last.raw, w, h, k.part[FB_M_OUT]);
+    for (i = 0; !rc && i < w * h; i++, q += 3, px += 4) {
+        float l = q[0], u = (float)q[1] - 128, v = (float)q[2] - 128;
+        px[0] = (uint8_t)clamp8(l + 1.402f * v); px[1] = (uint8_t)clamp8(l - 0.344f * u - 0.714f * v); px[2] = (uint8_t)clamp8(l + 1.772f * u); px[3] = 255;
+    }
+    return rc;
+}
+
+/* About the raw that was last looked at or developed. */
 PAGE int lab_turned(void) { return last.raw.orientation; }
+PAGE const char *lab_date(void) { return last.raw.date; }
+
+/* ------------------------------------------------------ the cartridge */
+
+/* Its label rolled out flat, by the camera's own can.c. lab_film() first. */
+PAGE void lab_label(uint8_t *px, int wide, int tall)
+{
+    static film_card c;
+    copy(c.name, the_film.name, sizeof c.name); copy(c.maker, the_film.maker, sizeof c.maker); copy(c.words, the_film.words, sizeof c.words);
+    memcpy(c.accent, the_film.accent, 3); memcpy(c.accent2, the_film.accent2, 3); memcpy(c.accent3, the_film.accent3, 3);
+    c.label = the_film.label; c.kind = the_film.kind; c.iso = (uint16_t)the_film.iso;
+    can_flat(&c, px, wide, tall);
+}
 
 /* ------------------------------------------ the shelf, as the camera draws it */
 

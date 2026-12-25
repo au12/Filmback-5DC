@@ -5,9 +5,8 @@ DESC       Classic mid-speed, long smooth tones
 ISO        125
 KIND       BW
 WB         AS_SHOT
-ACCENT     166  112   64
-ACCENT2    238  234  224
-LABEL      4
+ACCENT     142  226  232
+LABEL      22
 BW            9   61   30
 CURVE      0 6  32 35  64 63  96 98  128 137  160 176  192 207  224 231  255 253
 GRAIN      26

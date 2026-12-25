@@ -51,13 +51,25 @@ cameras may get one of their own, so keep `engine/` free of anything about the
 - Assembly has a C version beside it that gives the same bits.
 - Prints from the camera and from `fbdev` are the same, dot for dot.
 - A setting takes its byte from `spare`, so that old state files still fit.
-- Films have their real names. The cartridges are Filmback's own designs: never a
-  maker's packaging, colors as they print them, or logo.
+- Films have their real names, and their cartridges are honest replicas of the
+  real ones, as a bow to them: their colors, their layout and what they say. Adam
+  decided that for 0.4.0; the disclaimer in the README stays. The letters are our
+  own (Barlow), never a copy of a logo or a scan of a label.
+- The built-in Tri-X 400 is Adam's own recipe. Don't match it anew without asking.
 - A film's file name has eight letters at most before the dot.
 - The screen for a full roll never gets in the way of a photo: it waits until the
   camera has been left alone. `tests/full.py`.
+- A full roll develops by itself after 20 seconds on that screen. On from the
+  start, Adam wanted it so. Any button but SET stops it, a photo as well. Not with
+  the contact sheet on, and not after being cut off twice.
+- The contact sheet and the date are off from the start. A mark on a frame counts
+  only while the contact sheet is on.
+- The date is light on the film, before its colors and grain, never paint on top.
+  Three kinds, no more.
 - The Film Lab (`web/`) runs the camera's own engine and shelf. A print from it is
   the camera's, dot for dot. No packages, no build tools but clang, no uploads.
+- The Film Lab opens with *Develop photos*: film, photos, prints, in that order.
+  Knobs are behind *Make a film*. The cat stays the first sample.
 - In the Film Lab, one film's finished print fades straight into the next one's.
   No look of its own in between: people compare films there.
 - Hot pixels and color noise go before the film, grain comes last. Stars, the
@@ -81,10 +93,12 @@ cameras may get one of their own, so keep `engine/` free of anything about the
 
 ## Before a push
 
-`make test`. It takes about nine minutes and CI doesn't run on a push. After a
+`make test`. It takes about ten minutes, less if you run its parts side by side,
+and CI doesn't run on a push. After a
 change to `boot/`, `app/card.c`, `app/state.c` or `app/lab.c`, also
 `make test-long` before the next release. After a change to a screen or a film,
-`make screens`.
+`make screens`. After a change to the Film Lab, look at it on a desk and on a phone:
+`web/ui.cjs` tries both, and takes the pictures.
 
 When a real 5D does something that the virtual one doesn't, teach the virtual
 one first, then fix Filmback. Write it down in `docs/canon-5d.md`, with who saw

@@ -78,6 +78,10 @@ APP     := $(wildcard app/*.c app/screens/*.c)
 APPOBJ  := $(patsubst app/%.c,$(B)/obj/app/%.o,$(APP))
 $(B)/obj/app/%.o: app/%.c VERSION | $(B)/obj/app/ $(B)/obj/app/screens/
 	$(ARMCC) $(SMALL) '-DVERSION="$(VERSION)"' -c -o $@ $<
+# these run once a film or once a photo: small is better than quick
+COLD    := bake film exif cr2 stamp contact
+$(patsubst %,$(B)/obj/fast/%.o,$(COLD)): FAST := -Os
+$(B)/obj/fast/glow.o: FAST := -O2
 # error diffusion on the darkroom's picture is worth some speed
 $(B)/obj/app/draw.o $(B)/obj/app/can.o: SMALL := -O2
 $(B)/filmback.elf: $(APPOBJ) $(ENGFAST) $(B)/obj/boot/canon.o app/app.ld
@@ -141,6 +145,7 @@ test: card $(TESTERS) $(B)/filmback.nm
 	$(PY) tests/engine.py
 	$(PY) tests/app.py
 	$(PY) tests/full.py
+	$(PY) tests/sheet.py
 	$(PY) tests/web.py
 	$(PY) tests/opening.py
 	$(PY) tests/trouble.py 12

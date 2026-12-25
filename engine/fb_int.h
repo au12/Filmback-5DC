@@ -170,6 +170,25 @@ void fb_glow_tile(fb_tile *t, int half, const fb_tables *f, const int16_t *a, co
 void fb_tile_glow_c(fb_tile *t, const int32_t f[4][3], const int32_t rb[2], const int32_t *add);
 void fb_tile_glow_arm(fb_tile *t, const int32_t f[4][3], const int32_t rb[2], const int32_t *add);
 
+/* ---- shared by develop.c and contact.c ---- */
+uint32_t fb_small_light(int v);         /* what 8 bits of a raw's small picture mean */
+int  fb_meter(const uint32_t hist[64]); /* 1/100 stop */
+void fb_balance(const fb_raw *r, const fb_opts *o, const fb_tables *t, uint32_t *gr, uint32_t *gb);
+
+/* ---- the date in the corner (stamp.c) ---- */
+
+#define FB_STAMP_W 168                  /* cells, about 4 dots of the print each */
+#define FB_STAMP_H 40
+typedef struct {
+    int      x, y, w, h, cell, step;    /* where on the print, in dots    */
+    int16_t  e[3][256];                 /* its light on the working scale, for red, green, blue */
+    uint8_t  m[FB_STAMP_W * FB_STAMP_H];
+} fb_stamp;
+int  fb_stamp_make(fb_stamp *s, int style, const char *date, int pw, int ph, void *room);  /* room: 16 KB to work in */
+int  fb_stamp_at(const fb_stamp *s, int x, int y);
+int  fb_stamp_add(int was, int e, const int32_t *add);
+void fb_stamp_row(const fb_stamp *s, uint16_t *row, int y, int odd, const int32_t *add);
+
 /* ---- the JPEG (jpeg.c) ---- */
 
 /* The variable-length codes. code: [zeros before it << 4 | size of the

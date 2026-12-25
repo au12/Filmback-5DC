@@ -54,6 +54,7 @@ typedef struct {
     uint8_t   thumb[FB_THUMB_MAX];
 
     const fb_work *w; const fb_io *io; const fb_tables *t; const fb_opts *o; fb_result *r;
+    fb_stamp  stamp; int stamped;
     fb_job    write[3]; int cur; uint32_t file_off; int write_failed;
     uint32_t  head;                     /* bytes before the picture data  */
     int       iso;
@@ -115,7 +116,7 @@ static void drain(work *k)
 
 /* What the small picture's 8 bits mean, in light. Measured from a 350D's
  * raw; four from a real 5D agree with it within 3 %. */
-static uint32_t small_light(int v)
+uint32_t fb_small_light(int v)
 {
     static const uint8_t  at[12] = { 0, 20, 40, 60, 82, 105, 128, 150, 176, 200, 225, 255 };
     static const uint16_t is[12] = { 0, 1606, 3015, 4457, 6291, 8454, 12124, 17039, 24576, 34734, 47186, 65535 };
@@ -124,7 +125,7 @@ static uint32_t small_light(int v)
     return is[i] + (uint32_t)((is[i + 1] - is[i]) * (v - at[i])) / (uint32_t)(at[i + 1] - at[i]);
 }
 
-/* Reads the small picture. Counts how bright it is, for meter(), and leaves
+/* Reads the small picture. Counts how bright it is, for fb_meter(), and leaves
  * its light for the glow in k->glow. Returns 0 if there is none to read. */
 static int meter_read(work *k, uint32_t gr, uint32_t gb, uint32_t hist[64])
 {
@@ -135,7 +136,7 @@ static int meter_read(work *k, uint32_t gr, uint32_t gb, uint32_t hist[64])
     /* light times weight in the gray, for each color; and then in what comes
      * back from the film's base, which is red more than anything */
     for (c = 0; c < 3; c++) for (x = 0; x < 256; x++) {
-        uint32_t l = small_light((int)x), g = c == 0 ? gr : c == 1 ? 4096 : gb;
+        uint32_t l = fb_small_light((int)x), g = c == 0 ? gr : c == 1 ? 4096 : gb;
         l = ((l >> 2) * (g >> 2)) >> 8;                         /* white balanced */
         lin[c * 256 + x] = (l * (c == 0 ? 64u : c == 1 ? 166u : 26u)) >> 10;   /* / 4 pixels */
         red[c * 256 + x] = (FB_MIN(l, lim) * (c == 0 ? 128u : c == 1 ? 102u : 26u)) >> 8;
@@ -169,7 +170,7 @@ static int meter_read(work *k, uint32_t gr, uint32_t gb, uint32_t hist[64])
 
 /* How much lighter or darker to print, in 1/100 stop: moves the picture's
  * middle part of the way to middle gray, and never blows out highlights. */
-static int meter(const uint32_t hist[64])
+int fb_meter(const uint32_t hist[64])
 {
     uint32_t n = 0, s = 0; int i, mid, high, want, room;
     for (i = 0; i < 64; i++) n += hist[i];
@@ -196,20 +197,31 @@ static void view_out(uint8_t *q, uint32_t *sum, int w, int rows)
     for (; rows > 1; rows--, q += w) memcpy(q + w, q, (size_t)w);
 }
 
+/* Adds n averages to a row of w sums. Which one goes where is counted, not
+ * divided: this runs for every piece, and dividing is slow. */
+static void view_add(uint32_t *sum, int w, const int16_t *dc, int n, int q)
+{
+    int x, at = 0, over = 0;
+    for (x = 0; x < n; x++) {
+        sum[at] += (uint32_t)(dc[x] * q + 1024) + 0x10000u;
+        for (over += w; over >= n; over -= n) at++;
+    }
+}
+
 /* Adds a row of pieces to a small copy. */
 static void view_row(const work *k, view *v, int my, int cols, int rows)
 {
-    int half, x, c, w = v->w, h = v->h, ty, next;
+    int half, c, w = v->w, h = v->h, ty, next;
     for (half = 0; half < 2; half++) {
         int by = my * 2 + half;
         ty = by * h / (rows * 2); next = (by + 1) * h / (rows * 2);
-        for (x = 0; x < cols * 2; x++) v->sum[x * w / (cols * 2)] += (uint32_t)(k->dcs[half][x] * k->ql.q[0] + 1024) + 0x10000u;
+        view_add(v->sum, w, k->dcs[half], cols * 2, k->ql.q[0]);
         if (next > ty) view_out(v->y + ty * w, v->sum, w, next - ty);
     }
     w /= 2; h /= 2;
     ty = my * h / rows; next = (my + 1) * h / rows;
     for (c = 0; c < 2; c++) {
-        for (x = 0; x < cols; x++) v->sumc[c][x * w / cols] += (uint32_t)(k->dcc[c][x] * k->qc.q[0] + 1024) + 0x10000u;
+        view_add(v->sumc[c], w, k->dcc[c], cols, k->qc.q[0]);
         if (next > ty) view_out(v->c[c] + ty * w, v->sumc[c], w, next - ty);
     }
 }
@@ -340,7 +352,7 @@ static FB_PRINT int code_pieces(work *k, int m0, int m1, int first)
 
 static uint32_t ratio12(uint32_t a, uint32_t b) { return b ? (a * 4096u + b / 2) / b : 4096; }
 
-static void balance(const fb_raw *r, const fb_opts *o, const fb_tables *t, uint32_t *gr, uint32_t *gb)
+void fb_balance(const fb_raw *r, const fb_opts *o, const fb_tables *t, uint32_t *gr, uint32_t *gb)
 {
     const uint16_t *w = r->wb;
     if (o->wb && t->wb && t->wb <= 6 && r->wb_set[t->wb - 1][1]) w = r->wb_set[t->wb - 1];
@@ -379,15 +391,16 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
     r->stage = 2;
 
     /* ---- brightness, color balance, glow */
-    balance(raw, o, t, &gr, &gb);
+    fb_balance(raw, o, t, &gr, &gb);
     ev = o->ev;
     if (o->auto_ev || (t->has_glow && !o->no_glow)) glow = meter_read(k, gr, gb, hist);
-    if (o->auto_ev && glow) ev += meter(hist);
+    if (o->auto_ev && glow) ev += fb_meter(hist);
     ev = FB_CLAMP(ev, -300, 300);
     r->ev = (int16_t)(ev - o->ev);
     gain = (uint32_t)(fb_exp2f((float)ev * 0.01f) * 4096.0f + 0.5f);
     glow = glow && t->has_glow && !o->no_glow && fb_glow_make(t, k->glow, gain, w->part[FB_M_ROWS], k->clean);
     if (glow) fb_glow_cross(k->cross, cols);
+    k->stamped = o->stamp && fb_stamp_make(&k->stamp, o->stamp, raw->date, cols * 16, rows * 16, k->clean);
     r->stage = 3;
 
     /* ---- where does the right half start? */
@@ -478,6 +491,7 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
             uint16_t *a = ring + (line * 2 - base) * FB_STRIDE;
             fb_line(&k->left, &k->huff, a, a + FB_STRIDE, half, k->chan[0], k->chan[1], k->chan[2]);
             fb_line(&k->right, &k->huff, a + half, a + FB_STRIDE + half, half, k->chan[0], k->chan[1], k->chan[2]);
+            if (k->stamped) for (i = 0; i < 2; i++) fb_stamp_row(&k->stamp, a + raw->left + i * FB_STRIDE, line * 2 + i - raw->top, i, t->lit);
             r->check = r->check * 31 + (k->left.first[0] >> 20) + (k->right.first[1] >> 20);
         }
         if (!fb_stream_ok(&k->left) || !fb_stream_ok(&k->right)) { rc = FB_E_READ; break; }
@@ -531,7 +545,7 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
             uint8_t *c = k->small + FB_THUMB_W * FB_THUMB_H + i * FB_THUMB_W * FB_THUMB_H / 4;
             memcpy(c + y * FB_THUMB_W / 2, c + (ph / 2 - 1) * FB_THUMB_W / 2, FB_THUMB_W / 2);
         }
-        n = fb_thumbnail(k->small, ph, k->thumb, FB_THUMB_MAX);
+        n = fb_thumbnail(k->small, ph, k->code, k->thumb, FB_THUMB_MAX);
         fb_exif(p, raw, o, cols * 16, rows * 16, k->thumb, n);
         n = fb_jpeg_tables(q, &k->ql, &k->qc, cols * 16, rows * 16);
         i = (int)(k->head - FB_EXIF - n);

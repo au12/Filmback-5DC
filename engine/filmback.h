@@ -8,6 +8,7 @@
  *     fb_film_parse()    read a film recipe
  *     fb_film_bake()     turn it into tables (once per film)
  *     fb_develop()       develop one frame
+ *     fb_look()          a small picture of how it will look
  *
  * The engine never opens a file or asks for memory. The caller passes both
  * in, through fb_io and fb_work.
@@ -48,13 +49,15 @@ enum { FB_WB_CAMERA, FB_WB_DAYLIGHT, FB_WB_SHADE, FB_WB_CLOUDY,
 
 /* how the film is made: for the words and the cartridge on the screen */
 enum { FB_NEGATIVE, FB_SLIDE, FB_BW, FB_CINE };
-#define FB_LABELS 8                     /* designs of a cartridge's label */
+#define FB_LABELS 26                    /* designs of a cartridge's label */
+#define FB_WORDS_MAX 16
 
 typedef struct {
     char     name[FB_NAME_MAX], desc[FB_DESC_MAX], maker[FB_NAME_MAX];
     uint16_t iso;                   /* 0: it has none                     */
     uint8_t  kind;                  /* FB_NEGATIVE ...                    */
-    uint8_t  label, accent2[3];     /* its cartridge: design, second color */
+    uint8_t  label, accent2[3], accent3[3];     /* its cartridge: design, second and third color */
+    char     words[FB_WORDS_MAX];   /* the large ones on it, if not its name */
     uint8_t  wb;                    /* FB_WB_...                          */
     uint8_t  accent[3];             /* the film's color on screen, RGB   */
     int16_t  exposure;              /* 1/100 stop                         */
@@ -189,6 +192,7 @@ typedef struct {
     uint8_t  wb;                        /* 0 as the camera measured, 1 as the film is made for */
     uint8_t  auto_ev;                   /* 1: set each print's brightness */
     uint8_t  no_grain, no_glow;
+    uint8_t  stamp;                     /* the date in the corner: 0 none, 1..3 which kind */
     uint8_t  no_thumb;                  /* 1: write the file from top to bottom and never go back */
     uint32_t seed;                      /* grain                          */
     const char *software;               /* for the print's EXIF           */
@@ -215,6 +219,12 @@ typedef struct {
 
 int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
                const fb_opts *o, fb_result *r);
+
+/* A small picture of a raw on this film, for a contact sheet: from the little
+ * one inside it, without grain, glow or date. o: ev, wb and auto_ev count.
+ * out: pw * ph times brightness, blue, red, each a byte. */
+int fb_look(const fb_work *w, const fb_io *io, const fb_tables *t, const fb_opts *o,
+            fb_raw *raw, int pw, int ph, uint8_t *out);
 
 /* Only reads the header: for listing rolls. scratch: FB_CHUNK bytes. */
 int fb_raw_info(const fb_io *io, uint8_t *scratch, uint32_t uncached, fb_raw *r);

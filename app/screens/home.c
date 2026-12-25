@@ -15,9 +15,12 @@ enum { X = 224 };                       /* right of the cartridge         */
 static void strip(int y, const roll *r, const film_card *f)
 {
     enum { TALL = 40, END = 700 };
-    static const film_card none = { .accent = { 70, 72, 78 }, .accent2 = { 110, 112, 118 }, .label = 4 };
-    int from = d_can(20, 12, 150, f ? f : &none, f ? 0 : 1, 0, 0), n, i, gap, wide, shown, taken;
-    d_box(from, y, END - from, TALL, COAL);
+    static const film_card none = { .accent = { 70, 72, 78 }, .accent2 = { 110, 112, 118 }, .label = 0 };
+    int from = 20, base, n, i, gap, wide, shown, taken;
+    can_begin(f);
+    from = d_can(20, 12, 150, f ? f : &none, 0, 0);
+    base = f ? can_base(f->kind) : COAL;
+    d_box(from, y, END - from, TALL, base);
     for (i = from + 10; i < END - 8; i += 18) { d_box(i, y + 3, 8, 3, BLACK); d_box(i, y + TALL - 6, 8, 3, BLACK); }
     from = MAX(from, X - 6);
     n = r && r->length ? r->length : 24;
@@ -80,7 +83,7 @@ static void draw(void)
         d_text(x, 145, F_BODY, WHITE, t);
         if (cut) d_text(x, 163, F_SMALL, AMBER, asleep);
         else if (jpeg_only) { d_text(x, 163, F_SMALL, AMBER, "JPEG only. Shoot raw."); }
-        else if (waiting) { put(t, sizeof t, waiting == 1 ? "1 more roll waits, %d frames" : "%d more rolls wait, %d frames", waiting == 1 ? ready - r.frames : waiting, ready - r.frames); d_text(x, 163, F_SMALL, MIST, t); }
+        else if (waiting) { put(t, sizeof t, waiting == 1 ? "1 more roll, %d frames" : "%d more rolls, %d frames", waiting == 1 ? ready - r.frames : waiting, ready - r.frames); d_text(x, 163, F_SMALL, MIST, t); }
     } else if (ready) {
         put(t, sizeof t, "%d", ready);
         x = d_text(X - 2, 164, F_BIG, WHITE, t);
@@ -117,4 +120,4 @@ static void enter(void)
     if (new_photos && !lab_busy()) lab_do(LAB_LOOK);
 }
 
-const screen home = { enter, draw, key, NULL };
+const screen home = { enter, draw, key, NULL, NULL };

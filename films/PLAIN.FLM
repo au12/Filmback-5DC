@@ -3,7 +3,8 @@ NAME       Plain
 MAKER      No film
 DESC       Just a clean, natural print
 WB         AS_SHOT
-ACCENT     140 146 156
-ACCENT2    226 228 232
-LABEL      5
+ACCENT     168  176  186
+ACCENT2    232  222  194
+LABEL      25
+WORDS      plain
 SHARP      36

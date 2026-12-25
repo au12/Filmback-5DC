@@ -51,6 +51,9 @@ static void sane(void)
     if (st.set.quality > 1) st.set.quality = 0;
     if (st.set.wb > 1) st.set.wb = 0;
     if (st.set.picture > PICTURE_OFF) st.set.picture = PICTURE_OPENING;
+    if (st.set.full > FULL_SCREEN) st.set.full = FULL_DEVELOPS;
+    if (st.set.sheet > 1) st.set.sheet = 0;
+    if (st.set.stamp > 3) st.set.stamp = 0;
     if (st.set.push < -9 || st.set.push > 9) st.set.push = 0;
     st.set.film[FILE_NAME - 1] = 0;
     rename_film(st.set.film);

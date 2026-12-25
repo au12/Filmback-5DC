@@ -57,7 +57,13 @@ Use a card with nothing on it that you need, and a full battery.
       does it fall asleep as always a minute after it is done?
 - [ ] **New:** Fill a roll of 12. The blue light blinks, then a screen says that
       the roll is full. Go on taking photos while it is about to come up: is
-      anything in the way? SET develops, any other button sends it away.
+      anything in the way? Any button but SET sends it away.
+- [ ] **New:** Fill another one and put the camera down. After the countdown it
+      develops by itself. Half-press in the middle: it is ready for a photo at once.
+- [ ] **New:** Set *Before developing* to *Contact sheet* and develop. The small
+      pictures come up. Leave one out, make one lighter. Do the prints agree?
+- [ ] **New:** Set *Date on the print* to *Orange* and develop a frame. The date is
+      at the bottom right, and it is the right one.
 - [ ] Set *Start picture* to *When the camera starts*, and switch off and on.
       The frame of film shows by itself for a moment, then the screen is dark.
       Let the camera fall asleep, wake it with the shutter button and take a

@@ -6,7 +6,7 @@ export const KINDS = { NEGATIVE: "Color negative", SLIDE: "Slide", BW: "Black an
 
 export const blank = () => ({
   name: "My film", maker: "Filmback", desc: "", iso: 400, kind: "NEGATIVE", wb: "AS_SHOT",
-  accent: [242, 172, 40], accent2: [240, 236, 226], label: 2,
+  accent: [242, 172, 40], accent2: [240, 236, 226], accent3: [206, 40, 40], label: 2, words: "",
   exposure: 0, contrast: 100, curve: [], curveR: [], curveG: [], curveB: [],
   mix: [100, 0, 0, 0, 100, 0, 0, 0, 100], fade: [41, 55], sat: 100,
   hueSat: [100, 100, 100, 100, 100, 100], hueRot: [0, 0, 0, 0, 0, 0], hueLum: [100, 100, 100, 100, 100, 100],
@@ -15,7 +15,7 @@ export const blank = () => ({
 });
 
 const LISTS = {
-  ACCENT: "accent", ACCENT2: "accent2", MIX: "mix", FADE: "fade", HUE_SAT: "hueSat", HUE_ROT: "hueRot", HUE_LUM: "hueLum",
+  ACCENT: "accent", ACCENT2: "accent2", ACCENT3: "accent3", MIX: "mix", FADE: "fade", HUE_SAT: "hueSat", HUE_ROT: "hueRot", HUE_LUM: "hueLum",
   SPLIT_SH: "splitSh", SPLIT_HI: "splitHi", HALATION: "halation", HAL_TINT: "halTint",
 };
 const NUMBERS = { ISO: "iso", LABEL: "label", EXPOSURE: "exposure", CONTRAST: "contrast", SAT: "sat", GRAIN: "grain", GRAIN_SIZE: "grainSize", SHARP: "sharp" };
@@ -36,6 +36,7 @@ export function read(text) {
     if (key === "NAME") r.name = rest;
     else if (key === "MAKER") r.maker = rest;
     else if (key === "DESC") r.desc = rest;
+    else if (key === "WORDS") r.words = rest;
     else if (key === "KIND" && KINDS[rest.toUpperCase()]) r.kind = rest.toUpperCase();
     else if (key === "WB") r.wb = rest.toUpperCase();
     else if (key === "BW") { r.bw = v.length >= 3 ? v.slice(0, 3) : [30, 59, 11]; r.kind = "BW"; }
@@ -68,7 +69,9 @@ export function write(r, notes = true) {
   say("WB", r.wb);
   say("ACCENT", list(r.accent));
   say("ACCENT2", list(r.accent2));
+  if (!same(r.accent3, d.accent3)) say("ACCENT3", list(r.accent3));
   say("LABEL", r.label);
+  if (plain(r.words, 15)) say("WORDS", plain(r.words, 15));
   if (r.exposure) say("EXPOSURE", (Math.round(r.exposure * 100) / 100).toFixed(2));
   if (r.contrast !== 100) say("CONTRAST", n(r.contrast));
   if (r.kind === "BW") say("BW", list(r.bw));

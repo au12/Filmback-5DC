@@ -8,7 +8,7 @@
  */
 #include "list.h"
 
-typedef struct { const char *name, *about; uint8_t *v; const char *how[3]; } item;
+typedef struct { const char *name, *about; uint8_t *v; const char *how[4]; } item;
 
 static const item items[] = {
     { "Prints", "About 3 MB a print, or about 2. Hard to tell apart.", &st.set.quality, { "Finest", "Smaller files" } },
@@ -16,8 +16,11 @@ static const item items[] = {
     { "Even out brightness", "Lifts dark photos, calms bright ones, as photo labs did.", &st.set.even, { "Off", "On" } },
     { "Grain", "", &st.set.no_grain, { "On", "Off" } },
     { "Glow around lights", "Only some films have it.", &st.set.no_glow, { "On", "Off" } },
+    { "Date on the print", "Burned into the corner, as a film camera" S_QUOTE "s date back did.", &st.set.stamp,
+        { "Off", "Orange  " S_QUOTE "26 12 24", "Amber  12 24 " S_QUOTE "26", "Red dots  26.12.24" } },
     { "Prints go", "Beside the raws, Canon" S_QUOTE "s own playback can find them.", &st.set.beside, { "In a folder for each roll", "Beside the raws" } },
-    { "When a roll is full", "The blue light blinks, and the screen says so.", &st.set.full, { "Light and screen", "Nothing", "Light only" } },
+    { "When a roll is full", "", &st.set.full, { "Develop it", "Nothing", "Light only", "Light and screen" } },
+    { "Before developing", "", &st.set.sheet, { "Nothing", "Contact sheet" } },
     { "Stay awake to develop", "No auto power off meanwhile, as when Canon erases photos.", &st.set.awake, { "Off", "On" } },
     { "MENU opens", "From Filmback, MENU always goes on to Canon" S_QUOTE "s menu.", &st.set.menu_is_canon, { "Filmback", "Canon" S_QUOTE "s menu" } },
     { "Start picture", "The first time after switching on. Any button skips it.", &st.set.picture, { "When Filmback opens", "When the camera starts", "Off" } },
@@ -26,7 +29,7 @@ static const item items[] = {
 enum { N = COUNT(items) + 1 };
 static list l;
 
-static int choices(const item *t) { return t->how[2] ? 3 : 2; }
+static int choices(const item *t) { return t->how[3] ? 4 : t->how[2] ? 3 : 2; }
 
 /* The line at the bottom. */
 static const char *about(void)
@@ -37,6 +40,11 @@ static const char *about(void)
         if (st.set.picture == PICTURE_STARTING) return "And when it wakes up. New on this camera: try it first.";
         if (st.set.picture == PICTURE_OFF) return "";
     }
+    if (items[l.at].v == &st.set.full) {
+        static const char *const what[] = { "By itself, once you put the camera down. Any button stops it.", "", "The blue light blinks.", "The blue light blinks, and the screen says so." };
+        return st.set.full == FULL_DEVELOPS && st.set.sheet ? "The screen says so. The contact sheet waits for you." : what[st.set.full];
+    }
+    if (items[l.at].v == &st.set.sheet) return st.set.sheet ? "Every frame, small. Leave some out, or make them lighter." : "A contact sheet shows every frame first, small, on its film.";
     return items[l.at].about;
 }
 
@@ -63,4 +71,4 @@ static void key(int k)
     }
 }
 
-const screen setup = { NULL, draw, key, NULL };
+const screen setup = { NULL, draw, key, NULL, NULL };

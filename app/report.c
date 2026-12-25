@@ -153,8 +153,8 @@ void report_save(void)
             st.r[i].length, st.r[i].frames, st.r[i].prints, st.r[i].failed, (int)st.r[i].seconds);
     say("%s", "");
     say("SETTINGS");
-    say("  quality %d, wb %d, even %d, grain %d, glow %d, menu %d, beside %d, full %d, picture %d, awake %d, detail %d", st.set.quality,
-        st.set.wb, st.set.even, !st.set.no_grain, !st.set.no_glow, st.set.menu_is_canon, st.set.beside, st.set.full, st.set.picture, st.set.awake, st.set.detail);
+    say("  quality %d, wb %d, even %d, grain %d, glow %d, menu %d, beside %d, full %d, picture %d, awake %d, sheet %d, date %d, cut %d, detail %d", st.set.quality,
+        st.set.wb, st.set.even, !st.set.no_grain, !st.set.no_glow, st.set.menu_is_canon, st.set.beside, st.set.full, st.set.picture, st.set.awake, st.set.sheet, st.set.stamp, st.set.cut, st.set.detail);
     say("%s", "");
     say("CAMERA");
     GetMemoryInformation(&all, &left);

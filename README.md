@@ -14,8 +14,9 @@ Every print is a full-size JPEG, 4368 x 2912, made from the raw.
 </p>
 
 > [!IMPORTANT]
-> **This is a test version.** It runs on one real 5D since December 24, 2026:
-> it starts, loads a film and develops. It has been through several thousand
+> **This is a test version.** Filmback runs on one real 5D since December 24, 2026:
+> it starts, loads a film and develops. What is new in 0.4.0 has only run in the
+> virtual one so far. It has been through several thousand
 > starts in a [virtual 5D](docs/development.md#the-virtual-5d), with batteries
 > pulled and cards refusing. If you put it in yours, please go through
 > [the first-run list](docs/first-run.md) and say how it went.
@@ -23,8 +24,14 @@ Every print is a full-size JPEG, 4368 x 2912, made from the raw.
 ## What it does
 
 - **Rolls.** 12, 24, 36 or 72 frames, or no end. When one is full, the next
-  begins by itself, and [a screen](docs/screenshots/full.png) and the blue light
-  tell you.
+  begins by itself.
+- **Develops by itself.** Put the camera down when a roll is full, and
+  [it starts](docs/screenshots/full.png). Any button stops it, and a setting
+  turns it off.
+- **[A contact sheet](docs/screenshots/contact.png),** if you like: every frame
+  small, on its film. Leave some out, make others lighter or darker, then develop.
+- **The date in the corner,** burned in like a film camera's date back did it.
+  Three kinds; off at first.
 - **Nothing runs while you shoot.** Filmback works out afterwards which photo is
   on which roll, so there is nothing that could slow the camera down.
 - **Full-size prints from the raw,** not from the camera's JPEG. White balance,
@@ -32,9 +39,11 @@ Every print is a full-size JPEG, 4368 x 2912, made from the raw.
 - **Twenty films by their real names,** from Portra 400 and Gold 200 to
   CineStill 800T, Kodachrome 64 and Tri-X 400, each matched to
   [what is known of it](docs/films.md#how-close-are-they).
-- **Cartridges on the shelf** that turn as you go through them.
-- **[Film Lab](https://au12.github.io/Filmback-5DC/):** make your own films on a web
-  page, with your own photos, and see exactly the print that the camera will make.
+- **Cartridges on the shelf** that turn as you go through them, drawn after the
+  real ones. Most of those films aren't made any more; this is a bow to them.
+- **[Film Lab](https://au12.github.io/Filmback-5DC/):** a web page that develops
+  single photos and whole rolls with the camera's own engine, and where you make
+  films of your own.
 - **Grain and halation as on film:** random specks, never the same twice, and
   red rings round lamps on CineStill. Hot pixels and specks of color are
   [taken out first](docs/how-it-works.md#cleaning-up).
@@ -53,16 +62,17 @@ Every print is a full-size JPEG, 4368 x 2912, made from the raw.
 ## Film Lab
 
 <p align="center">
-<img src="docs/screenshots/lab-desktop.jpg" width="76%" alt="The Film Lab: a shelf of cartridges, a photo half with the film and half without, and the film's curve">
+<img src="docs/screenshots/lab-desktop.jpg" width="76%" alt="The Film Lab: a shelf of cartridges, a photo of an owl on Portra 400, the contact sheet of the roll below, and what the prints should be like">
 <img src="docs/screenshots/lab-phone.jpg" width="21.5%" alt="The same on a phone">
 </p>
 
-**[au12.github.io/Filmback-5DC](https://au12.github.io/Filmback-5DC/)** Start from
-any film, bend its curves, turn its colors, set grain and glow, design the
-cartridge. Open a JPEG, or a raw from your 5D: then *Print it as the camera does*
-runs the camera's own engine and gives the same file, dot for dot, in half a
-second. Save the film, copy it to `FILMBACK/FILMS`, done. Your photos stay on your
-computer; nothing is uploaded.
+**[au12.github.io/Filmback-5DC](https://au12.github.io/Filmback-5DC/)** Choose a
+film, drop your photos or the whole card on the page, and take the prints. A raw
+from a 5D gets the camera's own print, dot for dot, in about half a second; a roll
+of 36 takes ten on a quick computer. JPEGs from any camera work, too.
+*Make a film* has curves, colors, grain, glow and the cartridge: save the film,
+copy it to `FILMBACK/FILMS`, done. Your photos stay on your computer; nothing is
+uploaded. [More about it](docs/film-lab.md)
 
 ## Safe by design
 
@@ -94,8 +104,8 @@ You need the first 5D, from 2005, with firmware 1.1.1.
 
 ## Speed
 
-A full-size print takes about 19 seconds on the first real 5D. That is about 4
-minutes for a roll of 12 and 11 for 36. Photos come first at any time: half-press the shutter button and developing waits.
+A full-size print took about 19 seconds on the first real 5D. 0.4.0 should be 4 %
+quicker. That is about 4 minutes for a roll of 12 and 11 for 36. Photos come first at any time: half-press the shutter button and developing waits.
 
 [How it works](docs/how-it-works.md)
 
@@ -116,7 +126,8 @@ minutes for a roll of 12 and 11 for 36. Photos come first at any time: half-pres
 | | |
 |---|---|
 | ![The start picture: a frame of film, half raw and half mountains](docs/screenshots/start.png) | ![A roll is done](docs/screenshots/developed.png) |
-| ![The roll is full](docs/screenshots/full.png) | ![The film shelf, in black and white](docs/screenshots/shelf-bw.png) |
+| ![The roll is full, and develops in 17 seconds](docs/screenshots/full.png) | ![The contact sheet: one frame left out, two made lighter](docs/screenshots/contact.png) |
+| ![Before a long job: will the camera stay on?](docs/screenshots/before.png) | ![The film shelf, in black and white](docs/screenshots/shelf-bw.png) |
 | ![The film shelf](docs/screenshots/shelf.png) | ![A new roll](docs/screenshots/load.png) |
 | ![The rolls](docs/screenshots/rolls.png) | ![What you can do with a roll](docs/screenshots/roll.png) |
 | ![Looking at the prints](docs/screenshots/prints.png) | ![The settings](docs/screenshots/settings.png) |
@@ -128,6 +139,7 @@ minutes for a roll of 12 and 11 for 36. Photos come first at any time: half-pres
 | [Installing](docs/install.md) | the card, the switch, updating, getting rid of it |
 | [Using it](docs/using.md) | buttons, rolls, developing, settings |
 | [Films](docs/films.md) | all twenty, how they were matched, and how to make your own |
+| [Film Lab](docs/film-lab.md) | single photos, whole rolls and films of your own, on a web page |
 | [Safety](docs/safety.md) | what it does to the camera, and what happens if |
 | [The first-run list](docs/first-run.md) | for whoever tries it first |
 | [Troubleshooting](docs/troubleshooting.md) | and reporting a fault |
@@ -147,7 +159,7 @@ But it wouldn't exist without what its people found out.
   Its author found out how the camera's files really behave, and the recipe
   format is its own.
 - [M-Film](https://github.com/HNGSeries/mfilm-canon-film-simulation): shoot
-  first, develop the roll later.
+  first, develop the roll later, and cartridges that look like the real ones.
 - The [RawTherapee Film Simulation Collection](https://rawpedia.rawtherapee.com/Film_Simulation)
   by Pat David, Pavlov Dmitry and Michael Ezra: how each film turns its colors.
 - [Soup Stocks](https://jiijii0.github.io/soup-stocks/), the first page to make
@@ -159,10 +171,11 @@ But it wouldn't exist without what its people found out.
 ## License
 
 [GPL-2.0-or-later](LICENSE), like the projects it builds on. The letters in
-`app/look.c` are made from Barlow and stay under the
+`app/look.c` and `app/letters.c` are made from Barlow and stay under the
 [SIL Open Font License](docs/OFL.txt). The film recipes in `films/` are under
 [CC BY-SA 4.0](films/LICENSE.md).
 
 Canon and EOS are trademarks of Canon Inc. The names of the films and their
-makers belong to their owners. None of them has anything to do with this or
-supports it. You use it at your own risk.
+makers belong to their owners, and so does the look of the real cartridges, which
+the ones here are a bow to. None of them has anything to do with this or supports
+it. You use it at your own risk.

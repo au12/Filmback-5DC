@@ -143,11 +143,12 @@ static int frame(const roll *r, uint32_t key, int number)
     }
 
     memset(&o, 0, sizeof o);
-    o.ev = (int16_t)(r->push * 100 / 3);
+    marks_load();
+    o.ev = (int16_t)((r->push + (st.set.sheet ? mark_ev(key) : 0)) * 100 / 3);
     o.quality = st.set.quality ? 84 : 92;
     o.wb = st.set.wb;
     o.auto_ev = st.set.even;
-    o.no_grain = st.set.no_grain; o.no_glow = st.set.no_glow;
+    o.no_grain = st.set.no_grain; o.no_glow = st.set.no_glow; o.stamp = st.set.stamp;
     o.seed = key;
     put(maker, sizeof maker, "Filmback %s", VERSION);
     put(words, sizeof words, "Roll %d, frame %d, %s", r->number, number, lab.film);
@@ -204,6 +205,27 @@ int lab_may_sleep(void)
     return n >= 3 && (st.set.at_work || (!st.set.awake && n > st.set.stayed));
 }
 
+/* A full roll, and nobody there. Not with the contact sheet, which is for
+ * looking at. And not when it has been cut off twice already: then the camera
+ * falls asleep over it, and somebody has to see to that. */
+int lab_by_itself(void)
+{
+    return st.set.full == FULL_DEVELOPS && !st.set.sheet && (st.set.cut < 2 || st.set.awake);
+}
+
+/* Left out on the contact sheet. */
+static int left_out(uint32_t key) { return st.set.sheet && mark_out(key); }
+
+static int all_left_out(void)
+{
+    int i, k, n = 0;
+    for (i = 0; i < ROLLS; i++) {
+        const roll *r = &st.r[i];
+        if (r->number && r->is == ROLL_WAITING) for (k = photo_after(MAX(r->from, r->done)); k < photos && photo[k] <= r->to; k++) n += left_out(photo[k]);
+    }
+    return n;
+}
+
 /* The oldest roll that waits. */
 static int next_roll(roll *r)
 {
@@ -213,23 +235,29 @@ static int next_roll(roll *r)
     return 0;
 }
 
+/* Its film, in the tables. */
+static int film_ready(const char *file, fb_film *f)
+{
+    int line = 0, rc = film_read(file, f, &line); uint32_t t = now();
+    if (rc) { note("%s: %s, line %d", file, fb_error(rc), line); return rc; }
+    if (same(baked, file)) return FB_OK;
+    baked[0] = 0;
+    if ((rc = fb_film_bake(f, fb_matrix_5d, bench.tables)) != FB_OK) return rc;
+    copy(baked, file, sizeof baked);
+    note("%s baked in %d ms", file, (int)(now() - t));
+    return FB_OK;
+}
+
 static int one_roll(roll *r)
 {
-    static fb_film f; char path[40]; int i, line = 0, rc, n = 0, first = photo_after(r->from); uint32_t t;
+    static fb_film f; char path[40]; int i, rc, n = 0, first = photo_after(r->from); uint32_t t;
     lab.roll = r->number; lab.frames = r->frames; lab.news++;
-    if ((rc = film_read(r->film, &f, &line)) != FB_OK) {
-        note("roll %d: %s: %s, line %d", r->number, r->film, fb_error(rc), line);
+    if ((rc = film_ready(r->film, &f)) != FB_OK) {
         put(lab.text, sizeof lab.text, "Roll %d: its film %s isn" S_QUOTE "t on the card", r->number, r->film);
         return FB_E_RECIPE;
     }
     copy(lab.film, f.name, sizeof lab.film);
-    memcpy(lab.accent, f.accent, 3);
-    if (!same(baked, r->film)) {
-        t = now();
-        if ((rc = fb_film_bake(&f, fb_matrix_5d, bench.tables)) != FB_OK) return rc;
-        copy(baked, r->film, sizeof baked);
-        note("%s baked in %d ms", r->film, (int)(now() - t));
-    }
+    memcpy(lab.accent, f.accent, 3); lab.label = f.label;
     if (!st.set.beside) make_folder(r);
     card_folder(DIR "/PROOFS");
     put(path, sizeof path, DIR "/PROOFS/ROLL%04d", r->number);
@@ -238,6 +266,12 @@ static int one_roll(roll *r)
     for (i = first; i < photos && photo[i] <= r->to; i++) {
         uint32_t key = photo[i], took;
         if (key <= r->done) continue;
+        if (left_out(key)) {
+            r->failed++; r->done = key;
+            if (i + 1 == photos || photo[i + 1] > r->to) r->is = ROLL_DONE;
+            roll_put(r);
+            continue;
+        }
         lab.frame = i - first + 1;
         photo_name(key, lab.name);
         held_ms = 0; t = now();
@@ -263,10 +297,8 @@ static int one_roll(roll *r)
              (int)(result.bytes >> 10), (int)result.check);
         log_save();                     /* the camera may be off before the next one */
     }
-    if (r->is != ROLL_DONE) {           /* nothing was left to do */
-        r->is = ROLL_DONE;
-        roll_put(r); state_save();
-    }
+    r->is = ROLL_DONE;                  /* also when nothing was left to do */
+    roll_put(r); state_save();
     return FB_OK;
 }
 
@@ -279,13 +311,14 @@ static void develop(void)
         r.is = ROLL_WAITING; r.to = photo[photos - 1];
         roll_put(&r); state_save();
     }
-    lab.total = lab_waiting();
+    marks_load();
+    lab.total = lab_waiting() - all_left_out();
     lab.ended = FB_OK;
-    if (!lab.total && !next_roll(&r)) { st.set.at_work = 0; return; }
+    if (!next_roll(&r)) { st.set.at_work = 0; return; }
     note("developing %d frames", lab.total);
     if (!intact()) { lab.result = lab.ended = FB_E_MEMORY; return; }
     if (!bench_make()) { lab.result = lab.ended = FB_E_MEMORY; return; }
-    if (st.set.at_work) st.set.stayed = 0;      /* it fell asleep the last time */
+    if (st.set.at_work) { st.set.stayed = 0; st.set.cut = (uint8_t)MIN(st.set.cut + 1, 9); }      /* it fell asleep the last time */
     st.set.at_work = 1;
     state_save();
     stay_awake(1);
@@ -295,12 +328,64 @@ static void develop(void)
     if (!going_off) {
         int n = MIN(lab.total_done, 255);
         st.set.at_work = 0;
+        if (rc == FB_OK) st.set.cut = 0;
         if (rc == FB_OK && n > st.set.stayed) st.set.stayed = (uint8_t)n;
         state_save();
     }
     lab.result = lab.ended = rc;
     note("developing ended: %s; %d prints, %d not", fb_error(rc), lab.prints, lab.failed);
     log_save();
+}
+
+/* -------------------------------------------------- the contact sheet
+ * Stays at it while the screen is open: draws the page that it shows, and
+ * draws a frame again when it has been made lighter or darker. The memory is
+ * given back when the screen closes, whatever closed it. */
+
+sheet_view sheet;
+
+static int thumb(const roll *r, uint32_t key, int slot)
+{
+    uint8_t *yuv = bench.work.part[FB_M_OUT]; char path[40]; fb_opts o; fb_io io; fb_raw raw; int rc;
+    photo_path(key, path);
+    memset(&o, 0, sizeof o);
+    o.ev = (int16_t)((r->push + mark_ev(key)) * 100 / 3); o.wb = st.set.wb; o.auto_ev = st.set.even;
+    io.ctx = &files; io.start = card_io_start; io.finish = card_io_finish; io.fresh = card_io_fresh; io.tick = NULL;
+    rc = card_open(&files, path, NULL) ? fb_look(&bench.work, &io, bench.tables, &o, &raw, THUMB_W, THUMB_H, yuv) : FB_E_READ;
+    card_close(&files);
+    if (!rc) d_thumb_make(slot, yuv);
+    return rc;
+}
+
+static void sheet_make(void)
+{
+    static uint16_t list[ROLLS]; static fb_film f; roll r;
+    int i, n = 0, id = sheet.on, step = -1, page = -1, film_is = FB_OK;
+    if (!id) return;
+    marks_load();
+    rolls_look();
+    for (i = ROLLS - 1; i >= 0; i--) if (st.r[i].number && ((st.r[i].is == ROLL_WAITING && !st.r[i].done) || (st.r[i].is == ROLL_LOADED && st.r[i].frames))) list[n++] = st.r[i].number;
+    if (n && (!intact() || !bench_make())) n = 0;               /* developing will say so */
+    sheet.rolls = n; lab.news++;
+    while (n && sheet.on == id && !lab.hold && !going_off) {
+        if (step != sheet.step) {
+            step = MIN(sheet.step, n - 1);
+            if (!roll_get(list[step], &r)) break;
+            film_is = film_ready(r.film, &f);
+            sheet.number = r.number; sheet.first = photo_after(r.from);
+            for (i = sheet.first; i < photos && (r.is == ROLL_LOADED || photo[i] <= r.to); i++) { }
+            sheet.count = i - sheet.first;
+            copy(sheet.file, r.film, sizeof sheet.file);
+            page = -1; sheet.made_page = -1; sheet.ready = step + 1; lab.news++;
+        }
+        if (page != sheet.page) { page = sheet.page; sheet.made = sheet.bad = sheet.again = 0; sheet.made_page = page; }
+        for (i = 0; i < SHEET && page * SHEET + i < sheet.count; i++) if (!((sheet.made & ~sheet.again) >> i & 1)) break;
+        if (i == SHEET || page * SHEET + i >= sheet.count) { take_semaphore(bell, 100); continue; }
+        cli_and(&sheet.again, ~(1u << i));
+        if (film_is || thumb(&r, photo[sheet.first + page * SHEET + i], i)) sheet.bad |= 1u << i;
+        sheet.made |= 1u << i; lab.news++;
+    }
+    bench_free();
 }
 
 /* --------------------------------------------------- deleting prints
@@ -417,6 +502,7 @@ static void lab_task(void)
             case LAB_ROM:     rom_copy(); break;
             case LAB_DELETE:  delete_prints(); break;
             case LAB_KEEP:    keep(); break;
+            case LAB_SHEET:   sheet_make(); break;
             }
             lab.doing = LAB_NONE; lab.news++;
             what = 0;

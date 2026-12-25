@@ -5,9 +5,8 @@ DESC       Razor sharp, almost no grain
 ISO        100
 KIND       BW
 WB         AS_SHOT
-ACCENT     112   72  140
-ACCENT2    236  234  240
-LABEL      3
+ACCENT     244  178  28
+LABEL      20
 BW           10   69   21
 CURVE      0 4  32 24  64 50  96 84  128 126  160 167  192 201  224 231  255 254
 GRAIN      19

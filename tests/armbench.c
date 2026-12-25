@@ -67,6 +67,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--misses")) misses = n, i++;
         else if (!strcmp(argv[i], "--ev")) o.ev = (int16_t)atoi(n), i++;
         else if (!strcmp(argv[i], "--quality")) o.quality = (uint8_t)atoi(n), i++;
+        else if (!strcmp(argv[i], "--stamp")) o.stamp = (uint8_t)atoi(n), i++;
         else if (!strcmp(argv[i], "--auto")) o.auto_ev = 1;
         else if (!strcmp(argv[i], "--no-grain")) o.no_grain = 1;
         else if (!strcmp(argv[i], "--no-glow")) o.no_glow = 1;

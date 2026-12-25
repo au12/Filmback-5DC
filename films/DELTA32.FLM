@@ -5,9 +5,10 @@ DESC       For no light at all. Coarse and moody
 ISO        3200
 KIND       BW
 WB         AS_SHOT
-ACCENT     150   48   70
-ACCENT2    236  232  230
-LABEL      1
+ACCENT     124  84  176
+ACCENT2    40  30  78
+LABEL      23
+WORDS      DELTA 3200
 BW           22   47   31
 CURVE      0 19  32 29  64 54  96 92  128 134  160 176  192 211  224 236  255 249
 GRAIN      68

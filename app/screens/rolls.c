@@ -39,7 +39,7 @@ static void draw(void)
         f = film_find(r.film);
         put(a, sizeof a, "Roll %d", r.number);
         list_title(a, r.is == ROLL_DONE ? "Developed" : r.is == ROLL_WAITING ? "Waits to be developed" : "In the camera");
-        if (f >= 0) d_can(596, 36, 66, &film[f], 0, 0, 0);
+        if (f >= 0) { can_begin(&film[f]); d_can(596, 30, 72, &film[f], 0, 0); };
         d_text(24, 66, F_TITLE, WHITE, f >= 0 ? film[f].name : r.film);
         put(a, sizeof a, r.frames == 1 ? "%d frame" : "%d frames", r.frames);
         if (r.is == ROLL_DONE) put(a, sizeof a, "%d frames, %d prints, %d min", r.frames, r.prints, (int)(r.seconds + 30) / 60);
@@ -65,7 +65,7 @@ static void draw(void)
         else put(b, sizeof b, "%d frames", r->frames);
         if (!list_row(&l, i, "", b, r->is == ROLL_DONE ? GRAY : r->is == ROLL_WAITING ? AMBER : GREEN)) continue;
         put(a, sizeof a, "%d", r->number);
-        if (f >= 0) { d_color(cans[(i - l.top) % 6], film[f].accent); d_can_small(84, LIST_Y + (i - l.top) * LIST_STEP + 3, 19, cans[(i - l.top) % 6]); }
+        if (f >= 0) { d_color(cans[(i - l.top) % 6], film[f].accent); d_can_small(84, LIST_Y + (i - l.top) * LIST_STEP + 3, 19, cans[(i - l.top) % 6], film[f].label); }
         d_right(74, LIST_Y + (i - l.top) * LIST_STEP + 18, F_BODY, GRAY, a);
         d_text(120, LIST_Y + (i - l.top) * LIST_STEP + 18, F_BODY, i == l.at ? WHITE : MIST, f >= 0 ? film[f].name : r->film);
     }
@@ -121,4 +121,4 @@ static void key(int k)
 
 static void enter(void) { sure = 0; }
 
-const screen rolls_list = { enter, draw, key, NULL };
+const screen rolls_list = { enter, draw, key, NULL, NULL };

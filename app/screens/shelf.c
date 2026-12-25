@@ -13,24 +13,23 @@ static int pull;                        /* the film comes out of the chosen one 
 
 static int film_at(int i) { int n = MAX(films, 1); return ((i % n) + n) % n; }
 
-static void meter(int x, int y, const char *what, int v, int color)
+static void meter(int x, int y, const char *what, int v)
 {
     int i;
     d_text(x, y, F_SMALL, MIST, what);
-    for (i = 0; i < 5; i++) d_box(x + 116 + i * 24, y - 8, 19, 7, i < v ? color : SLATE);
+    for (i = 0; i < 5; i++) d_box(x + 116 + i * 24, y - 8, 19, 7, i < v ? ACCENT : SLATE);
 }
 
 /* One cartridge; off: how far from the middle, 256 to a place. */
 static void place(int i, int off)
 {
     int away = off < 0 ? -off : off, h = 150 - away * 50 / 256;
-    d_can(178 + off * 146 / 256 - can_width(h) / 2, 174 - h + away * 6 / 256, h, &film[film_at(i)], ((i % CANS) + CANS) % CANS, off, i == at && pull ? pull * 26 : 0);
+    d_can(178 + off * 146 / 256 - can_width(h) / 2, 174 - h + away * 6 / 256, h, &film[film_at(i)], off * 5 / 16, i == at && pull ? pull * 26 : 0);
 }
 
 static void draw(void)
 {
-    static const uint8_t color_of[CANS] = { ACCENT, SKY, MOSS };
-    const film_card *f = &film[film_at(at)]; int i, k, near, color; char t[16];
+    const film_card *f = &film[film_at(at)]; int i, k, near; char t[16];
     d_clear(BLACK);
     if (!films) {
         d_text(24, 52, F_TITLE, WHITE, "No films on this card");
@@ -46,20 +45,19 @@ static void draw(void)
 
     /* the ones behind first */
     near = (seen + 128 + 256 * 1024) / 256 - 1024;
+    can_begin(f); can_colors(&film[film_at(near)]);
     for (k = 1; k >= 0; k--) for (i = near - k; i <= near + k; i += 2 * k + !k) if (films > 2 || i == near) place(i, i * 256 - seen);
 
-    color = color_of[((at % CANS) + CANS) % CANS];
-    if (at != near) d_color(color, f->accent);
     d_text(400, 28, F_SMALL, GRAY, f->maker);
     d_name(400, 56, 296, f->name);
     d_wrap(400, 78, 300, F_BODY, MIST, f->desc, 3);
-    meter(400, 142, "Contrast", f->contrast, color);
-    if (f->bw) d_text(400, 160, F_SMALL, MIST, "Black and white"); else meter(400, 160, "Color", f->color, color);
-    if (f->grain) meter(400, 178, "Grain", f->grain, color); else d_text(400, 178, F_SMALL, MIST, "No grain");
+    meter(400, 142, "Contrast", f->contrast);
+    if (f->bw) d_text(400, 160, F_SMALL, MIST, "Black and white"); else meter(400, 160, "Color", f->color);
+    if (f->grain) meter(400, 178, "Grain", f->grain); else d_text(400, 178, F_SMALL, MIST, "No grain");
     if (f->glow > 1) d_text(400, 196, F_SMALL, MIST, "Bright lights glow");
 
     /* where on the shelf */
-    for (i = 0; i < films; i++) d_box(24 + i * 330 / films, 196, MAX(330 / films - 4, 3), 4, i == film_at(at) ? color : COAL);
+    for (i = 0; i < films; i++) d_box(24 + i * 330 / films, 196, MAX(330 / films - 4, 3), 4, i == film_at(at) ? ACCENT : COAL);
     put(t, sizeof t, "%d of %d", film_at(at) + 1, films);
     d_right(696, 226, F_SMALL, GRAY, t);
     d_text(24, 226, F_SMALL, GRAY, "Turn a dial to choose. SET takes it.");
@@ -97,4 +95,4 @@ static void enter(void)
     seen = at * 256 - 300;              /* it turns up */
 }
 
-const screen shelf = { enter, draw, key, NULL };
+const screen shelf = { enter, draw, key, NULL, NULL };

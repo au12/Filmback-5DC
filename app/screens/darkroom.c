@@ -51,7 +51,7 @@ static void draw(void)
         put(t, sizeof t, "Roll %d", lab.roll);
         d_text(526, 70, F_BODY, MIST, t);
         d_text(526, 90, F_SMALL, GRAY, lab.film);
-        d_can_small(652, 16, 36, ACCENT);
+        d_can_small(652, 16, 36, ACCENT, lab.label);
         d_text(526, 122, F_SMALL, GRAY, lab.name);
         d_wrap(526, 138, 186, F_SMALL, GRAY, lab.exposure, 2);
         /* the whole job */
@@ -78,7 +78,7 @@ static void draw(void)
         d_text(526, 70, F_BODY, MIST, t);
         d_text(526, 90, F_SMALL, GRAY, lab.film);
     }
-    if (lab.prints) d_can_small(526, 104, 48, ACCENT);
+    if (lab.prints) d_can_small(526, 104, 48, ACCENT, lab.label);
     if (lab.failed) { put(t, sizeof t, "%d with a fault", lab.failed); d_text(526, 122, F_SMALL, AMBER, t); }
     if (lab.text[0]) d_wrap(24, 190, 672, F_BODY, AMBER, lab.text, 2);
     else if (lab.ended == FB_E_WRITE) d_wrap(24, 190, 672, F_BODY, AMBER, "The card is full or can" S_QUOTE "t be written. Make room, then develop again: it goes on where it stopped.", 2);
@@ -110,14 +110,25 @@ static void key(int k)
 
 static void enter(void) { asking = 0; }
 
-void darkroom_go(void)
+void darkroom_start(int at_once)
 {
-    first = lab_may_sleep();
+    first = !at_once && lab_may_sleep();
     if (!first) lab_do(LAB_DEVELOP);
     ui_go(&darkroom);
 }
 
-/* Three pictures a second are plenty: drawing takes time from developing. */
-static int calm(void) { return lab_busy() ? 330 : 0; }
+/* A roll that was cut off in the middle has been looked at already. */
+void darkroom_go(void)
+{
+    int i, fresh = 0;
+    for (i = 0; i < ROLLS; i++) {
+        const roll *r = &st.r[i];
+        if (r->number && ((r->is == ROLL_WAITING && !r->done) || (r->is == ROLL_LOADED && r->frames + new_photos))) fresh = 1;
+    }
+    if (st.set.sheet && fresh) ui_go(&contact); else darkroom_start(0);
+}
 
-const screen darkroom = { enter, draw, key, calm };
+/* One picture a second is plenty: drawing takes time from developing. */
+static int calm(void) { return lab_busy() ? 1000 : 0; }
+
+const screen darkroom = { enter, draw, key, calm, NULL };

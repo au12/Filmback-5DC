@@ -7,7 +7,7 @@ On Linux, or a Mac with the same tools:
 ```sh
 sudo apt install gcc make clang lld nodejs gcc-arm-none-eabi binutils-arm-none-eabi python3-numpy python3-pil zip
 make                # the card: build/card
-make test           # everything, about nine minutes
+make test           # everything, about ten minutes
 make zip            # what gets published
 make site           # the Film Lab: build/site
 ```
@@ -22,9 +22,12 @@ with a film, and `build/vcam` is the virtual 5D.
 | `boot/` | The starter, `AUTOEXEC.BIN`, and where Canon's functions are. Meant to never change |
 | `engine/` | Raw in, film print out. Knows nothing about cameras' insides |
 | `engine/clean.c`, `glow.c`, `grain.c` | Hot pixels and specks of color; halation; the grain |
+| `engine/stamp.c`, `contact.c` | The date in the corner; small pictures for the contact sheet |
 | `engine/arm/` | The loops that matter, in assembly |
 | `app/` | The main program: rolls, the darkroom, the card, the screens |
 | `app/screens/` | One file a screen |
+| `app/can.c`, `letters.c` | The cartridges, and their letters as outlines. `tools/mkletters.py` makes the letters |
+| `app/marks.c` | Which frames are left out, lighter or darker: `FILMBACK/MARKS.DAT` |
 | `films/` | The recipes |
 | `web/` | The [Film Lab](https://au12.github.io/Filmback-5DC/): the page, and the engine built for the browser |
 | `vcam/` | The virtual 5D |
@@ -54,14 +57,18 @@ can go into the tables, it costs nothing per frame.
 **Something that takes a while:** a `LAB_...` job in `app/lab.c`. It runs below
 everything of Canon's.
 
-**A label for the cartridges:** `label()` in `app/can.c`, and the same in
-`web/page/can.js`. They are Filmback's own designs. Please don't copy a maker's
-packaging or logo.
+**A label for the cartridges:** an entry in `labels[]` in `app/can.c`: up to four
+bands of color and seven lines of words, with where they are around the cartridge.
+`FB_LABELS` in `engine/filmback.h` counts them. The Film Lab draws the same list.
+Draw it after the real cartridge, but with the letters that are there: please don't
+copy a logo.
 
 **The Film Lab** has no build tools and no packages: `web/build.sh` compiles
 `engine/`, the shelf and the cartridges with clang and copies `web/page/`. Open it
-with any web server on `build/site`. A new key for recipes needs a control in
-`web/page/lab.js` and its line in `web/page/recipe.js`. The page goes out with each
+with any web server on `build/site`. `lab.js` is the page, `engine.js` talks to the
+engine, `worker.js` develops beside the page, and `roll.js` finds photos and packs
+the zip. A new key for recipes needs a control in `lab.js` and its line in
+`recipe.js`. The page goes out with each
 release, and from *Actions* → *Film Lab* by hand after a change to `web/` alone.
 
 **The start picture** is what the camera in `icon.svg` has on its screen. After
@@ -135,7 +142,8 @@ does something else, teach it to the virtual one first, then fix Filmback.
 | `engine.py` | Assembly against C against the computer, dot for dot; gray, exposure; spots, stars, glow and grain; damaged files |
 | `app.py` | Filmback used the way people use it. Every screen, every text |
 | `full.py` | A full roll: the light, and the screen that comes up by itself |
-| `web.py` | The Film Lab prints the same as the camera, dot for dot |
+| `sheet.py` | The contact sheet: frames left out, lighter, darker; and the date |
+| `web.py` | The Film Lab prints the same as the camera, dot for dot; and, where playwright is installed, a browser that uses the page |
 | `opening.py` | The start picture, buttons and photos in the middle of it, and a camera that doesn't take it well |
 | `trouble.py` | The battery out, writes and reads refused, a monkey at the buttons |
 

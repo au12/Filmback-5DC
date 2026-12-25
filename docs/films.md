@@ -103,7 +103,7 @@ For landscapes. Greens and blues go deep, contrast is high. Not for faces.
 
 ### Kodak Tri-X 400
 
-Strong contrast, grain you can see.
+Reportage: deep blacks, bright whites, grain you can see, skies a little darker. *Tuned by hand,* by Adam, who shoots it.
 
 ![Tri-X 400](films/trix400.jpg)
 
@@ -160,9 +160,10 @@ answer to hit. This is what they were matched to:
   Simulation Collection, tables that others made by comparing real film with
   digital photos. Blues follow them only part of the way, because several of the
   tables turn skies in a way that the scans don't.
-- **Five are tuned by hand.** There was no table for Gold 200, UltraMax 400, Pro
+- **Six are tuned by hand.** There was no table for Gold 200, UltraMax 400, Pro
   400H, CineStill 800T and Vision3 500T. They start from the closest relative and
-  go on from there by eye and by description.
+  go on from there by eye and by description. Tri-X 400 is a recipe made by eye in
+  the Film Lab.
 - **Grain** is made of tens of thousands of soft specks in random places and of
   many sizes, strongest in the middle tones. On color film each color has specks
   of its own. How strong it is, how fine and how colorful was set against a lab
@@ -185,8 +186,18 @@ Nobody has held a print next to a frame of real film from the same scene yet.
 If you do, a photo of each would help more than anything.
 
 The recipes are under [CC BY-SA 4.0](../films/LICENSE.md). The film and maker
-names belong to their owners, who have nothing to do with Filmback. The
-cartridges on the screen are its own designs, not the makers' packaging.
+names belong to their owners, who have nothing to do with Filmback.
+
+## The cartridges
+
+Each one is drawn after the real cartridge: its colors, where they are, and what
+it says. Most of these films aren't made any more, and this is a bow to them. They
+aren't copies: the letters are Filmback's own, no logo is on them, and nobody at
+Kodak, Fujifilm, Ilford or CineStill has anything to do with it. The idea is from
+[M-Film](https://github.com/HNGSeries/mfilm-canon-film-simulation).
+
+The camera and the Film Lab draw them from the same list, `labels[]` in
+`app/can.c`, at any size and from any side.
 
 ## Your own
 
@@ -224,8 +235,9 @@ come first, and the others follow by name.
 | `ISO` | 1 to 12800 | the number on the cartridge. It changes nothing in the print |
 | `KIND` | `NEGATIVE` `SLIDE` `BW` `CINE` | the word below the number |
 | `ACCENT` | red green blue, 0 to 255 | the cartridge's color, and the screen's |
-| `ACCENT2` | the same | the cartridge's second color |
-| `LABEL` | 0 to 7 | which of eight designs |
+| `ACCENT2` `ACCENT3` | the same | the cartridge's second color, and a third that few designs use |
+| `LABEL` | 0 to 25 | the cartridge's design. 0 to 7 are for films of your own, 8 to 25 belong to the films that come with Filmback |
+| `WORDS` | up to 15 characters | the large words on the cartridge, if they aren't the name |
 | `WB` | `AS_SHOT` `DAYLIGHT` `SHADE` `CLOUDY` `TUNGSTEN` `FLUORESCENT` `FLASH` | the light it is made for. Counts only when the setting *White balance* is *The film's* |
 | `EXPOSURE` | -3 to 3 | stops lighter or darker |
 | `CONTRAST` | 40 to 200 | of the base print; 100 is normal |

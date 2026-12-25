@@ -8,6 +8,7 @@ be whole once the roll is done, and no raw may have changed.
 
 GPL-2.0-or-later. Part of Filmback.
 """
+import os
 import random
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -83,6 +84,9 @@ def monkey(seed):
     c = ready()
     if seed % 3 == 0:                   # the start picture, when the camera starts
         setting(c, 45, 1)
+    if seed % 2:                        # the contact sheet, and the date
+        setting(c, 50, 1)
+        setting(c, 51, seed % 4)
     out = []
     buttons = ["set"] * 5 + ["wheel-up", "wheel-down"] * 3 + ["up", "down", "left", "right"] * 2 + ["menu", "trash", "trash", "play", "info", "jump", "print", "zoom-in"]
     number = N + 1
@@ -119,7 +123,7 @@ def monkey(seed):
 jobs = [(cut, (n, bool(n // EVERY % 2))) for n in range(1, total + 1, EVERY)]
 jobs += [(refuse, (k, n)) for k in ("fail-write", "fail-open") for n in range(1, 60, max(EVERY // 2, 1))]
 jobs += [(monkey, s) for s in range(1, 1 + 120 // EVERY)]
-with ThreadPoolExecutor(2) as ex:
+with ThreadPoolExecutor(os.cpu_count()) as ex:
     for results in ex.map(lambda j: j[0](j[1]), jobs):
         for ok, what, more in results:
             check(ok, what, more)

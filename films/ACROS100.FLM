@@ -5,9 +5,8 @@ DESC       Dark skies, glassy smooth
 ISO        100
 KIND       BW
 WB         AS_SHOT
-ACCENT     96  170  110
-ACCENT2    226  230  226
-LABEL      5
+ACCENT     26  150  62
+LABEL      24
 BW           11   85    4
 CURVE      0 3  32 20  64 44  96 79  128 121  160 162  192 198  224 227  255 254
 GRAIN      17

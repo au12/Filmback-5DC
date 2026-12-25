@@ -208,7 +208,7 @@ check(len(c.names("DCIM/ROLL0001")) == 4 and State(c).roll(1)["is_"] == 3, "an e
 c = started(1, 36)                      # RAW + JPEG, with the prints beside the raws
 canon_jpeg = b"\xff\xd8canon's own" + bytes(5000)
 open(os.path.join(OUT, "canon.jpg"), "wb").write(canon_jpeg)
-go(c, OPEN + "press wheel-down 2\npress set\nwait 200\npress wheel-down 5\npress set\nwait 300\npress trash\nwait 500", "prints beside the raws")
+go(c, OPEN + "press wheel-down 2\npress set\nwait 200\npress wheel-down 6\npress set\nwait 300\npress trash\nwait 500", "prints beside the raws")
 go(c, f"shoot {small(0)} {OUT}/canon.jpg\nwait 300\nshoot {small(1)}\nwait 1000\n" + OPEN + DEVELOP + "until-file DCIM/100EOS5D/IMG_0002.JPG 60000\nwait 1500",
    "RAW + JPEG")
 check(c.read("DCIM/100EOS5D/IMG_0001.JPG") == canon_jpeg, "the camera's own JPEG is never replaced")
@@ -250,7 +250,7 @@ go(c, "".join(f"shoot {PHOTOS}/full.cr2\nwait 200\n" for _ in range(3)), "three 
 r = go(c, OPEN + DEVELOP + wait_for_prints("ROLL0001", "IMG_0003", 90000), "developing for longer than that", "--auto-off", 30, "--first-number", 4)
 n = len([x for x in c.names("DCIM/ROLL0001") if picture(c.read("DCIM/ROLL0001/" + x)) is not None])
 check(r.dead == 1 and 0 < n < 3 and State(c).settings[37] == 0 and State(c).settings[38] == 1, "while it develops as well, unless told otherwise", (n, State(c).settings[36:40]))
-go(c, OPEN + "wait 500\npress wheel-down 3\npress set\nwait 200\npress wheel-down 7\npress set\nwait 500\n" + CLOSE, "telling it otherwise", "--first-number", 4)
+go(c, OPEN + "wait 500\npress wheel-down 3\npress set\nwait 200\npress wheel-down 9\npress set\nwait 500\n" + CLOSE, "telling it otherwise", "--first-number", 4)
 check(State(c).settings[37] == 1, "staying awake is switched on")
 r = go(c, OPEN + "press set\n" + wait_for_prints("ROLL0001", "IMG_0003", 90000), "going on", "--auto-off", 20, "--first-number", 4)
 check(r.dead == 0 and len(c.names("DCIM/ROLL0001")) == 3 and State(c).settings[38] == 0, "now it stays awake, and the roll is finished", c.names("DCIM/ROLL0001"))
@@ -347,7 +347,7 @@ fits(c, OPEN + "at welcome\npress set\nwait 200\nat shelf\n" + "press wheel-down
      "the shelf and a new roll")
 fits(c, shots(3) + "wait 500\n" + OPEN + "at home\npress right 2\npress set\nwait 200\nat rolls_list\npress set\nwait 200\npress down 3\nwait 100\n"
      "press menu\nwait 100\nat rolls_list\npress menu\nwait 200\nat home\npress right 1\npress set\nwait 100\nat setup\n"
-     + "wait 60\npress set\nwait 60\npress set\nwait 60\npress wheel-down\n" * 11 + "wait 100\nat setup\npress set\nwait 100\nat help", "a loaded roll and the settings")
+     + "wait 60\npress set\nwait 60\npress set\nwait 60\npress set\nwait 60\npress set\nwait 60\npress wheel-down\n" * 13 + "wait 100\nat setup\npress set\nwait 100\nat help", "a loaded roll and the settings")
 fits(c, OPEN + "press info\nwait 200\nat help\npress wheel-down 2\nwait 100\npress wheel-up 2\npress set\n" + "wait 60\npress wheel-down\n" * 6 + "wait 100\nat help",
      "the help", "--first-number", 4)
 fits(c, OPEN + "press set\nwait 700\nat darkroom\npress set\nwait 200\npress wheel-down\n" + wait_for_prints("ROLL0001", "IMG_0003") + "wait 1000\nat darkroom\n"

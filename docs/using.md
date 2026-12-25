@@ -41,14 +41,26 @@ belong to which roll, from the files on the card.
 When a roll is full, a new one with the same film begins by itself. Nothing is
 ever refused, and no frame is lost at the end of a roll.
 
-It tells you twice: the blue light blinks a few times, and
-[a screen](screenshots/full.png) says that the roll is full. It comes up once
-the camera has been left alone for eight seconds and the card's light is out, never over a photo that you are
-looking at or while your finger is on the shutter button. There it stays until
-you press something. SET develops the roll, any other button sends the screen
-away, and so does the shutter button. If you missed it, because the camera fell
-asleep for example, it is the first thing you see when you open Filmback.
-*When a roll is full* in the settings leaves out the screen, or both.
+**Then put the camera down, and it develops by itself.** The blue light blinks a
+few times, and [a screen](screenshots/full.png) says that the roll is full. It
+comes up once the camera has been left alone for eight seconds and the card's
+light is out, never over a photo that you are looking at or while your finger is
+on the shutter button. After 20 seconds more it begins to develop.
+
+- **Not now?** Any button stops it, and so does the shutter button. The roll waits
+  under *Develop*. SET starts at once.
+- **Taking photos comes first,** as always. Half-press at any time.
+- **In a bag** it would light up and use the battery: a roll of 36 is about 11
+  minutes of work. If you put your camera away at once, switch it off, or set
+  *When a roll is full* to *Light and screen*, *Light only* or *Nothing*.
+- **It needs a camera that stays on.** See [staying awake](#staying-awake). If it
+  gets cut off twice, it stops trying by itself until you have developed a roll
+  yourself.
+
+If you missed the screen, because the camera fell asleep for example, it is the
+first thing you see when you open Filmback.
+
+This is new in 0.4.0 and has only run in the virtual 5D so far.
 
 If the camera saves JPEG only, the first screen says so. There is nothing to
 develop in a JPEG.
@@ -70,6 +82,38 @@ waits. Prints appear one after the other under the safelight.
   else.
 
 How long it takes is in [How it works](how-it-works.md#speed).
+
+### The contact sheet
+
+Set *Before developing* to *Contact sheet*, and *Develop* begins with
+[all frames of the roll](screenshots/contact.png), small, on their film.
+
+| | |
+|---|---|
+| Either dial, or the joystick left and right | the next frame. 24 are on a page |
+| Joystick up and down | lighter and darker, in thirds of a stop, up to two stops |
+| SET | leaves the frame out, or takes it back in |
+| INFO | jumps to the button |
+| The button | the next roll, or *Develop* |
+
+A frame that is left out gets no print. Its raw stays, and you can take it back in
+later and develop the roll again. The marks are kept on the card, and count only
+while the contact sheet is on. With it on, a full roll doesn't develop by itself:
+it waits for you.
+
+### The date on the print
+
+*Date on the print* burns the day into the corner, as the date back of a film
+camera did: orange light on the film, part of the picture from then on.
+
+| | |
+|---|---|
+| *Orange* | '26 12 24, seven strokes, leaning a little, as on most compact cameras |
+| *Amber* | 12 24 '26, upright |
+| *Red dots* | 26.12.24, small dots |
+
+It is the day the raw was taken, by the camera's clock. On black and white film it
+is white, and on a bright sky you hardly see it, as it was.
 
 ### Staying awake
 
@@ -117,8 +161,10 @@ is never replaced.
 | White balance | *The camera's*: as the camera was set. *The film's*: daylight film under a lamp turns orange, as it used to |
 | Even out brightness | Lifts dark photos and calms bright ones, frame by frame, the way a photo lab would. Off: every frame as exposed |
 | Grain, Glow around lights | Without them, if you like the colors but not that |
+| Date on the print | Off, or one of [three kinds](#the-date-on-the-print) |
 | Prints go | In a folder for each roll, or beside the raws |
-| When a roll is full | The blue light and a screen, only the light, or nothing |
+| When a roll is full | *Develop it* by itself; *Nothing*; *Light only*; *Light and screen* |
+| Before developing | Nothing, or [the contact sheet](#the-contact-sheet) |
 | Stay awake to develop | See [above](#staying-awake) |
 | MENU opens | Filmback, or Canon's menu as before |
 | Start picture | See [below](#the-start-picture) |

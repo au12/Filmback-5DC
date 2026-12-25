@@ -127,7 +127,7 @@ r = go(c, "wait 2500\npress trash\nwait 300\nbattery", "the battery out during i
 r = go(c, "wait 2500\n" + OPEN + "at home", "and in again")
 
 # -------------------------------------------------------------- the setting
-SETUP = OPEN + "at home\npress wheel-down 2\npress set\nwait 100\nat setup\npress wheel-down 9\nwait 100\n"
+SETUP = OPEN + "at home\npress wheel-down 2\npress set\nwait 100\nat setup\npress wheel-down 11\nwait 100\n"
 c = fresh_card()
 go(c, "wait 2500\n" + load_film(1, 36, True), "loading a film")
 for step, (presses, want) in enumerate((("press set", STARTING), ("press right", OFF), ("press left 2", OPENING), ("press left", OFF))):

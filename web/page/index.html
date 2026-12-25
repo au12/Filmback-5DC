@@ -3,16 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Film Lab - make films for Filmback</title>
-<meta name="description" content="Make your own film for Filmback on the Canon EOS 5D. The page runs the camera's own engine: what you see is what the camera prints.">
+<title>Film Lab - develop your photos on film</title>
+<meta name="description" content="Develop photos and whole rolls on 21 films, or make a film of your own for Filmback on the Canon EOS 5D. The page runs the camera's own engine. Nothing is uploaded.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="lab.js"></script>
 </head>
-<body>
+<body class="develop">
 <header>
   <a class="brand" href="https://github.com/au12/Filmback-5DC"><img src="icon.png" alt="" width="40" height="40"><span><b>Filmback</b> Film Lab</span></a>
-  <div class="tools">
+  <div class="modes" role="tablist" aria-label="What to do here">
+    <button id="mode-develop" role="tab">Develop photos</button>
+    <button id="mode-make" role="tab">Make a film</button>
+  </div>
+  <div class="tools make-only">
     <button id="undo" class="icon" title="Undo (Ctrl Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M5 12h9a5 5 0 0 1 0 10h-2" /></svg></button>
     <button id="redo" class="icon" title="Redo (Ctrl Shift Z)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M19 12h-9a5 5 0 0 0 0 10h2" /></svg></button>
     <button id="dice" title="A film nobody has made yet">Surprise me</button>
@@ -22,7 +26,8 @@
   </div>
 </header>
 
-<section class="shelfbox" aria-label="Films to start from">
+<section class="shelfbox" aria-label="Films">
+  <h2 class="step"><i>1</i><span>Film</span></h2>
   <button class="nudge" id="left" aria-label="Back along the shelf"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
   <div id="shelf" class="shelf" role="listbox" aria-label="Films"></div>
   <button class="nudge" id="right" aria-label="On along the shelf"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
@@ -30,17 +35,25 @@
 
 <main>
   <section class="bench">
-    <canvas id="can" aria-label="Your film's cartridge. Drag to turn it."></canvas>
-    <label class="field wide"><span>Name</span><input id="name" maxlength="19" autocomplete="off" spellcheck="false"></label>
-    <div class="row">
-      <label class="field"><span>Maker</span><input id="maker" maxlength="19" autocomplete="off" spellcheck="false"></label>
-      <label class="field iso"><span>ISO</span><input id="iso" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+    <canvas id="can" aria-label="The film's cartridge. Drag to turn it."></canvas>
+    <div class="about-film develop-only">
+      <h2 id="film-name"></h2>
+      <p id="film-maker"></p>
+      <p id="film-desc"></p>
+      <button id="change">Change this film</button>
     </div>
-    <label class="field wide"><span>In a few words</span><input id="desc" maxlength="55" autocomplete="off"></label>
-    <div id="kinds" class="chips"></div>
-    <div class="label"><div id="labels" class="labels" role="radiogroup" aria-label="Label design"></div>
-      <label class="swatch" title="Its color"><input type="color" id="accent" aria-label="The film's color"></label>
-      <label class="swatch" title="Its second color"><input type="color" id="accent2" aria-label="The second color"></label></div>
+    <div class="make-only fields">
+      <label class="field wide"><span>Name</span><input id="name" maxlength="19" autocomplete="off" spellcheck="false"></label>
+      <div class="row">
+        <label class="field"><span>Maker</span><input id="maker" maxlength="19" autocomplete="off" spellcheck="false"></label>
+        <label class="field iso"><span>ISO</span><input id="iso" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+      </div>
+      <label class="field wide"><span>In a few words</span><input id="desc" maxlength="55" autocomplete="off"></label>
+      <div id="kinds" class="chips"></div>
+      <div class="label"><div id="labels" class="labels" role="radiogroup" aria-label="Label design"></div>
+        <div class="swatches"><label class="swatch" title="Its color"><input type="color" id="accent" aria-label="The film's color"></label>
+        <label class="swatch" title="Its second color"><input type="color" id="accent2" aria-label="The second color"></label></div></div>
+    </div>
   </section>
 
   <section class="table">
@@ -50,16 +63,19 @@
         <canvas id="after"></canvas><canvas id="before"></canvas>
         <div class="split" id="split" role="slider" tabindex="0" aria-label="Compare with a plain print" aria-valuemin="0" aria-valuemax="100"><i></i></div>
         <canvas id="loupe"></canvas>
-        <div class="drop">Drop it. It never leaves your browser.</div>
+        <div class="busy" id="busy">Developing</div>
       </div>
       <div class="holes"></div>
     </div>
     <div class="under">
-      <div id="photos" class="photos" role="listbox" aria-label="Photos to try it on"></div>
+      <h2 class="step"><i>2</i><span>Photos</span></h2>
+      <button id="add" class="go">Add photos</button>
+      <button id="folder">Add a folder</button>
       <div class="say" id="say" role="status"></div>
-      <button id="full" hidden>Print it as the camera does</button>
+      <button id="clear" class="quiet" hidden>Start over</button>
     </div>
-    <div class="cam">
+    <div id="photos" class="photos" role="listbox" aria-label="Photos"></div>
+    <div class="cam make-only">
       <div class="lcdbox"><canvas id="lcd" width="720" height="240" aria-label="The shelf on the 5D's screen, drawn by the camera's own code"></canvas></div>
       <div class="camtext">
         <h2>On your 5D</h2>
@@ -70,17 +86,36 @@
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel make-only">
     <nav id="tabs" class="tabs" role="tablist"></nav>
     <div id="pages"></div>
   </section>
+
+  <section class="panel prints develop-only">
+    <h2 class="step"><i>3</i><span>Prints</span></h2>
+    <div class="one" id="one">
+      <div class="who"><b id="who"></b><button id="skip" class="quiet"></button></div>
+      <div class="set"><span>Brightness</span><div class="stepper"><button id="darker" aria-label="Darker">&minus;</button><output id="ev">0</output><button id="lighter" aria-label="Lighter">+</button></div></div>
+    </div>
+    <div id="settings"></div>
+    <div class="act">
+      <button id="print-go" class="go large"></button>
+      <button id="print-one"></button>
+      <button id="print-folder"></button>
+      <div class="bar" id="bar" hidden><i></i></div>
+      <p id="result" role="status"></p>
+    </div>
+  </section>
 </main>
 
+<div class="drop">Drop photos, a folder or a film. Nothing leaves your browser.</div>
+
 <footer>
-  <p>The engine on this page is the one in the camera, version @VERSION@, built for the browser. Your photos stay on your device.</p>
-  <p>Film names belong to their makers, who have nothing to do with Filmback. The looks are impressions: <a href="https://github.com/au12/Filmback-5DC/blob/main/docs/films.md">how they were matched</a>. <a href="https://github.com/au12/Filmback-5DC">Source</a>, GPL 2 or later. Films, CC BY-SA 4.0.</p>
+  <p>The engine on this page is the one in the camera, version @VERSION@, built for the browser. Your photos stay on your device. The cat is Chelsea, by Stefan van der Walt; <a href="https://github.com/au12/Filmback-5DC/blob/main/web/photos/README.md">the other photos</a>.</p>
+  <p>The films and their cartridges are a bow to the real ones. Their names belong to their makers, who have nothing to do with Filmback. The looks are impressions: <a href="https://github.com/au12/Filmback-5DC/blob/main/docs/films.md">how they were matched</a>. <a href="https://github.com/au12/Filmback-5DC">Source</a>, GPL 2 or later. Films, CC BY-SA 4.0.</p>
 </footer>
-<input type="file" id="pick" hidden accept=".cr2,.CR2,image/*">
+<input type="file" id="pick" hidden multiple accept=".cr2,.CR2,image/*">
+<input type="file" id="pickfolder" hidden webkitdirectory>
 <input type="file" id="pickfilm" hidden accept=".flm,.FLM,.fs,.FS,text/plain">
 <div id="toast" role="status"></div>
 </body>

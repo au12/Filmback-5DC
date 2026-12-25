@@ -23,4 +23,4 @@ static void key(int k)
     else ui_only(&home);
 }
 
-const screen welcome = { NULL, draw, key, NULL };
+const screen welcome = { NULL, draw, key, NULL, NULL };

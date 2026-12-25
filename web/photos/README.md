@@ -4,6 +4,7 @@ Large enough that the loupe has something to show. `small` holds their buttons.
 
 | | | |
 |---|---|---|
+| `cat.jpg` | Stefan van der Walt, *Chelsea*, from [scikit-image](https://scikit-image.org) | CC0 |
 | `flowers.jpg` | NASA / Frank Michaux, KSC-20230613-PH-FMX01-0180 | public domain |
 | `owl.jpg` | NASA, KSC-05pd2449 | public domain |
 | `coffee.jpg` | Rachel Michetti, courtesy of Pikolo Espresso Bar | CC0 |

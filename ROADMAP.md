@@ -2,22 +2,21 @@
 
 ## Next
 
-0.3.2 on a real 5D, for several rolls without a crash. Nothing new on the camera's side before that. Then whether *Stay awake
-to develop* works, and whether the screen for a full roll is welcome.
-
-Then the films, against real ones: the same scene on a roll and in a raw.
+0.4.0 on a real 5D, for several rolls without a crash. Whether *Stay awake to
+develop* works, and whether developing by itself is welcome or in the way.
 
 ## Ideas
 
-- **Your last photo on every film.** The shelf shows what each film is like in
-  words; it could show the last frame, small, on the film you are looking at.
-- **A contact sheet** as the first print of a roll.
-- **One frame lighter or darker,** or left out, before a roll is developed.
+- **An example photo for each film** on the shelf, made beforehand and stored
+  small, so that it shows what the film does and not only says it.
+- **Films matched to real film:** the same scene on a roll and in a raw, one film
+  after the other.
 - **Format that keeps Filmback.** Empty the card without preparing it again.
 - **The frame counter after each photo,** in the corner of Canon's review.
 - **A card script for Windows,** so that EOScard isn't needed.
-- **Faster developing.** The real camera has twice the cache that the engine was
-  arranged for.
+- **Faster still.** 0.4.0 got about 4 % out of it. The next step would be to
+  arrange the engine for the real camera's cache, which is twice what it was made
+  for.
 - **Other cameras,** each in a repository of its own around the same
   [engine](docs/development.md#another-camera). The 5DS R first, if a copy of
   its ROM can be had.
@@ -38,6 +37,9 @@ Then the films, against real ones: the same scene on a roll and in a raw.
 
 ## Shipped
 
+- **v0.4.0** Develops a full roll by itself; a contact sheet to choose from; the
+  date on the print; cartridges drawn after the real ones; the Film Lab develops
+  whole rolls.
 - **v0.3.2** Grain and halation as on real film; hot pixels and specks of color
   taken out; the Film Lab's loupe shows the print itself.
 - **v0.3.1** Back to the start of 0.2.1, after crashes and lost photos with 0.3.0.

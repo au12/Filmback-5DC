@@ -5,9 +5,8 @@ DESC       Even, open grays for any light
 ISO        400
 KIND       BW
 WB         AS_SHOT
-ACCENT     92  112  136
-ACCENT2    236  236  230
-LABEL      4
+ACCENT     44  178  112
+LABEL      21
 BW           16   49   35
 CURVE      0 10  32 30  64 59  96 94  128 134  160 174  192 207  224 233  255 251
 GRAIN      42
