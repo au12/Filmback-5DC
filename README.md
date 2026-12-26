@@ -25,8 +25,10 @@ so if something looks odd on yours, [say so](https://github.com/au12/Filmback-5D
 - **Develops by itself.** Put the camera down when a roll is full, and
   [it starts](docs/screenshots/full.png). Any button stops it, and a setting
   turns it off.
-- **[A contact sheet](docs/screenshots/contact.png),** if you like: every frame
-  small, on its film. Leave some out, make others lighter or darker, then develop.
+- **[A contact sheet](docs/screenshots/contact.png),** if you like: every frame on
+  its film. SET shows one [over the whole screen](docs/screenshots/large.png), where
+  you make it lighter or darker, or leave it out. Then develop.
+- **Look at your prints** in the camera, [as large as the screen](docs/screenshots/prints.png).
 - **The date in the corner,** burned in like a film camera's date back did it.
   Three kinds; off at first.
 - **Nothing runs while you shoot.** Filmback works out afterwards which photo is
@@ -128,7 +130,8 @@ button and developing waits.
 | ![Before a long job: will the camera stay on?](docs/screenshots/before.png) | ![The film shelf, in black and white](docs/screenshots/shelf-bw.png) |
 | ![The film shelf](docs/screenshots/shelf.png) | ![A new roll](docs/screenshots/load.png) |
 | ![The rolls](docs/screenshots/rolls.png) | ![What you can do with a roll](docs/screenshots/roll.png) |
-| ![Looking at the prints](docs/screenshots/prints.png) | ![The settings](docs/screenshots/settings.png) |
+| ![Looking at the prints, over the whole screen](docs/screenshots/prints.png) | ![A frame of the contact sheet, large and a little lighter](docs/screenshots/large.png) |
+| ![The settings](docs/screenshots/settings.png) | |
 
 ## More
 

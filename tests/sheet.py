@@ -66,9 +66,12 @@ def straight_on():
 
 
 def marking():
-    # 2 left out, 3 lighter by two thirds, 4 darker by one, 5 marked and put back
+    # 2 left out, 3 lighter by two thirds, 4 darker by one, 5 marked and put
+    # back: partly on the sheet, partly on the large picture, where the dial
+    # goes from one to the next
     c = started(6)
-    EDIT = "press wheel-down 2\npress set\npress right\npress up 2\npress wheel-down\npress down\npress right\npress set\nwait 100\npress set\npress up\npress down\n"
+    EDIT = ("press wheel-down 2\npress set\npress set\nwait 100\npress right\npress up 2\nwait 900\npress menu\nwait 100\nat contact\npress wheel-down\npress down\n"
+            "press right\npress set\nwait 700\npress set\nwait 100\npress set\npress up\npress down\npress menu\n")
     r = go(c, OPEN + "press set\n" + READY + EDIT + "wait 900\npress wheel-down 2\npress set\nwait 300\nat darkroom\npress set\n" + printed(1, 6), "marking", "--first-number", 7)
     check(c.names("DCIM/ROLL0001") == [f"IMG_{i:04d}.JPG" for i in (1, 3, 4, 5, 6)], "the one left out has no print", c.names("DCIM/ROLL0001"))
     check(same(c, 0) and same(c, 2, "--ev", .66) and same(c, 3, "--ev", -.33) and same(c, 4) and same(c, 5), "lighter, darker, and the others as they were")
@@ -81,7 +84,7 @@ def marking():
     check(len(c.names("DCIM/ROLL0002")) == 5 and same(c, 2, "--ev", .66, film=s["film"], roll=2), "the marks still count on another film", (s, c.names("DCIM/ROLL0002")))
     # and only while the contact sheet is on
     c2 = started(3)
-    go(c2, OPEN + "press set\n" + READY + "press right\npress set\npress right\npress menu\nwait 300\nat home", "leaving it again", "--first-number", 4)
+    go(c2, OPEN + "press set\n" + READY + "press right\npress set\npress set\npress right\npress menu\nwait 200\nat contact\npress menu\nwait 300\nat home", "leaving it again", "--first-number", 4)
     check(c2.read("FILMBACK/MARKS.DAT") is not None and State(c2).roll(1)["is_"] == 1, "leaving it keeps the marks, and the roll stays in", State(c2).rolls)
     setting(c2, SHEET, 0)
     go(c2, OPEN + "press set\nwait 300\npress set\n" + printed(1, 3), "switched off again", "--first-number", 4)
@@ -91,21 +94,21 @@ def marking():
 def all_out():
     # everything left out
     c = started(2)
-    go(c, OPEN + "press set\n" + READY + "press right\npress set\npress right\npress set\npress right\nwait 200\npress set\nwait 4500\nat darkroom\npress set\nwait 300\nat home", "all of them left out", "--first-number", 3)
+    go(c, OPEN + "press set\n" + READY + "press right\npress set 2\npress right\npress set\npress right\nwait 200\npress set\nwait 4500\nat darkroom\npress set\nwait 300\nat home", "all of them left out", "--first-number", 3)
     check(not c.names("DCIM/ROLL0001") and State(c).roll(1)["is_"] == 3, "all of them left out: no prints, and the roll is done", State(c).rolls)
 
 
 def rolls():
     # more than one roll, more than a page, and back over the edge of one
     c = started(40, 12)
-    r = go(c, OPEN + "press set\n" + READY + "press set\n" + READY + "press set\n" + READY + "press set\n" + READY + "press left\nwait 600\npress set\npress right\nwait 200\npress set\nwait 300\nat darkroom\npress set\n"
+    r = go(c, OPEN + "press set\n" + READY + "press set\n" + READY + "press set\n" + READY + "press set\n" + READY + "press left\nwait 600\npress set 2\npress right\nwait 200\npress set\nwait 300\nat darkroom\npress set\n"
            + printed(4, 39, 200000), "four rolls", "--first-number", 41)
     check([len(c.names(f"DCIM/ROLL{n:04d}")) for n in (1, 2, 3, 4)] == [12, 12, 12, 3], "one sheet after the other", [len(c.names(f"DCIM/ROLL{n:04d}")) for n in (1, 2, 3, 4)])
 
 
 def pages():
     c = started(30, 0)
-    r = go(c, OPEN + "press set\n" + READY + "press left\nwait 1500\npress set\npress right 26\nwait 1500\npress set\npress info\npress set\nwait 300\npress set\n" + printed(1, 29, 200000), "two pages", "--first-number", 31)
+    r = go(c, OPEN + "press set\n" + READY + "press left\nwait 1500\npress set 2\npress menu\npress right 26\nwait 1500\npress set 2\npress info\npress set\nwait 300\npress set\n" + printed(1, 29, 200000), "two pages", "--first-number", 31)
     check(c.names("DCIM/ROLL0001") == [f"IMG_{i:04d}.JPG" for i in range(1, 30) if i != 25], "a mark on every page", c.names("DCIM/ROLL0001"))
 
 
@@ -113,7 +116,7 @@ def interrupted():
     # interrupted: a half-press, PLAY, the battery, in and out again quickly
     for what, s in (("half a press", "half-press 300"), ("PLAY", "press play"), ("trash", "press trash")):
         c = started(8)
-        r = go(c, OPEN + "press set\nwait 700\npress right 2\npress set\nwait 200\n" + s + "\nwait 1500", what, "--first-number", 9)
+        r = go(c, OPEN + "press set\nwait 700\npress right 2\npress set\nwait 200\npress set\nwait 100\n" + s + "\nwait 1500", what, "--first-number", 9)
         check(r.heap == 0, f"{what}: the memory is given back at once", r.heap)
         r = go(c, OPEN + "press set\n" + READY + "press set\nwait 300\npress set\n" + printed(1, 8), f"{what}, and again", "--first-number", 9)
         check(len(c.names("DCIM/ROLL0001")) >= 7, f"{what}: it goes on later", c.names("DCIM/ROLL0001"))

@@ -222,6 +222,15 @@ for name in ("PORTR400", "VELVIA50", "TRIX400", "CINE800T"):
         tiny = picture(open(tmp("b.ppm"), "rb").read()).astype(float)
         d = [tiny[i * 7 + 3, j * 16 + 8] - big[i * 364 + 182, j * 363 + 180] for i in range(4) for j in range(6)]
         check(np.abs(d).max() < 16 and np.abs(np.mean(d, 0)).max() < 3, f"{name} {more}: the contact sheet shows what the print will be", np.round([np.abs(d).max(0), np.mean(d, 0)], 1))
+        # the same over the whole screen, from there and from the developing itself
+        sh(tool("fbdev-san"), film(name), tmp("b.cr2"), tmp("b.yuv"), "--view", *more, env={"ASAN_OPTIONS": "detect_leaks=0"})
+        sh(tool("fbdev"), film(name), tmp("b.cr2"), tmp("b.jpg"), "--large", tmp("c.yuv"), "--no-grain", "--no-glow", *more)
+        for n, what in ("b.yuv", "from the raw"), ("c.yuv", "from the print"):
+            y = np.frombuffer(open(tmp(n), "rb").read(), np.uint8)
+            check(len(y) == 384 * 256 * 3 // 2, f"{name} {more}: the large copy {what} is whole", len(y))
+            lum = big @ [.299, .587, .114]
+            d = [float(y[(i * 64 + 32) * 384 + j * 64 + 32]) - lum[i * 364 + 182, j * 363 + 180] for i in range(4) for j in range(6)]
+            check(np.abs(d).max() < 16 and abs(np.mean(d)) < 3, f"{name} {more}: the large copy {what} is what the print will be", np.round([np.abs(d).max(), np.mean(d)], 1))
 mkraw.set_size(*keep)
 
 # ---- 4

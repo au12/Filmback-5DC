@@ -10,6 +10,7 @@
  *                             wheel-up, wheel-down, up, down, left, right
  *     shoot FILE.CR2 [FILE.JPG]   take a photo
  *     half-press [MS]         the shutter button half down, for so long
+ *     memory-kb N             the program gets no more than so much from Canon's pool
  *     screen FILE.PNG         save what the back screen shows
  *     until-file PATH MS      run until a file is on the card and closed
  *     until-log TEXT MS       run until the program's log says TEXT
@@ -154,7 +155,7 @@ int main(int argc, char **argv)
     const char *boot = NULL, *prof = NULL, *plines = NULL, *logfile = "FILMBACK/LOG.TXT";
     char line[1024], def[512]; int i, quiet = 0;
     const char *card = NULL, *btrace = NULL; int trace = 0, kind = 0, gentle_cache = 0, kbs = 0, us = 0, autooff = 0, review = 0, first = 0;
-    int partial = 0, seed = 0, odd = 0, back = 0, menu = -1, hangs = 0, sticks = 0, late = -1, nosize = 0; uint32_t at = 0x00800000u;
+    int partial = 0, seed = 0, odd = 0, back = 0, menu = -1, hangs = 0, sticks = 0, late = -1, nosize = 0, layer = 0; uint32_t at = 0x00800000u;
 
     for (i = 1; i < argc; i++) {
         const char *a = argv[i]; const char *n = i + 1 < argc ? argv[i + 1] : "";
@@ -184,6 +185,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--menu-hangs")) hangs = 1;
         else if (!strcmp(a, "--menu-sticks")) sticks = 1;
         else if (!strcmp(a, "--no-sizes")) nosize = 1;
+        else if (!strcmp(a, "--photo-layer")) layer = atoi(n), i++;
         else if (!strcmp(a, "--trace")) trace = 1;
         else if (!strcmp(a, "--quiet")) quiet = 1;
         else { fprintf(stderr, "vcam: unknown option %s\n", a); return 2; }
@@ -201,7 +203,7 @@ int main(int argc, char **argv)
     v.auto_off_s = autooff; v.review_s = review;
     if (menu >= 0) v.menu_ms = menu;
     if (late >= 0) v.photo_ms = late;
-    v.menu_hangs = hangs; v.menu_sticks = sticks; v.no_sizes = nosize;
+    v.menu_hangs = hangs; v.menu_sticks = sticks; v.no_sizes = nosize; v.layer_how = layer;
     if (first) { v.file_number = first - 1; vc_prop_set(&v, 0x02010002u, (uint32_t)first - 1); }
     if (!boot) { snprintf(def, sizeof def, "%s/AUTOEXEC.BIN", card); boot = def; }
     if (vc_load_boot(&v, boot)) { fprintf(stderr, "vcam: cannot read %s\n", boot); return 2; }
@@ -245,13 +247,14 @@ int main(int argc, char **argv)
         else if (!strcmp(cmd, "fail-write")) v.fail_write = atoi(a1);
         else if (!strcmp(cmd, "fail-open")) v.fail_open = atoi(a1);
         else if (!strcmp(cmd, "free-kb")) v.card_free_kb = atol(a1);
+        else if (!strcmp(cmd, "memory-kb")) v.heap_most_kb = atoi(a1);
         else if (!strcmp(cmd, "card-out")) v.card_in = 0;
         else if (!strcmp(cmd, "card-in")) { v.card_in = 1; v.card_ready_at = v.c.cyc + VCAM_HZ / 5; }
         else if (!strcmp(cmd, "say")) printf("%s\n", line + 4);
         else if (!strcmp(cmd, "new-folder")) { v.folder_number++; v.file_number = 0; }
         else if (!strcmp(cmd, "adobe")) v.adobe = atoi(a1);
-        else if (!strcmp(cmd, "show")) printf("SHOW %s display=%d menu=%d play=%d ours=%d buttons=%d heap=%d\n", line + 5,
-                                              v.display_on, v.in_menu, v.in_play, vc_painted_over(&v), v.buttons, vc_heap_kb(&v));
+        else if (!strcmp(cmd, "show")) printf("SHOW %s display=%d menu=%d play=%d ours=%d buttons=%d heap=%d layer=%d\n", line + 5,
+                                              v.display_on, v.in_menu, v.in_play, vc_painted_over(&v), v.buttons, vc_heap_kb(&v), vc_layer(&v));
         else if (!strcmp(cmd, "stats")) stats(&v);
         else if (!strcmp(cmd, "peek")) {
             uint32_t at = (uint32_t)strtoul(a1, NULL, 16); int n = a2[0] ? atoi(a2) : 8, k;
@@ -271,9 +274,9 @@ int main(int argc, char **argv)
         fflush(stdout);
     }
     print_profile(&v, plines);
-    printf("RESULT crashed=%d dead=%d canon=%d nvram=%ld flash=%ld ops=%ld unknown=%ld display=%d menu=%d play=%d ours=%d buttons=%d heap=%d leds=%d stack=%d t=%.2f %s\n",
+    printf("RESULT crashed=%d dead=%d canon=%d nvram=%ld flash=%ld ops=%ld unknown=%ld display=%d menu=%d play=%d ours=%d buttons=%d heap=%d layer=%d leds=%d stack=%d t=%.2f %s\n",
            v.crashed, v.dead, v.exits, v.nvram_writes, v.flash_writes, v.card_ops, v.unknown_calls,
-           v.display_on, v.in_menu, v.in_play, vc_painted_over(&v), v.buttons, vc_heap_kb(&v), v.leds, stack_left(&v), vc_seconds(&v), v.crashed ? v.why : "");
+           v.display_on, v.in_menu, v.in_play, vc_painted_over(&v), v.buttons, vc_heap_kb(&v), vc_layer(&v), v.leds, stack_left(&v), vc_seconds(&v), v.crashed ? v.why : "");
     i = v.crashed;
     if (v.boot_trace) fclose(v.boot_trace);
     vc_free(&v);

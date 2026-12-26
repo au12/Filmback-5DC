@@ -294,7 +294,7 @@ PAGE int lab_look(const uint8_t *raw, uint32_t n, uint8_t *px, int w, int h)
     raw_at = raw; raw_size = n; print_room = 0;
     if (!bench(&k)) return FB_E_MEMORY;
     q = k.part[FB_M_OUT];
-    rc = fb_look(&k, &io, &tables, &opts, &last.raw, w, h, k.part[FB_M_OUT]);
+    rc = fb_look(&k, &io, &tables, &opts, &last.raw, w, h, 0, k.part[FB_M_OUT]);
     for (i = 0; !rc && i < w * h; i++, q += 3, px += 4) {
         float l = q[0], u = (float)q[1] - 128, v = (float)q[2] - 128;
         px[0] = (uint8_t)clamp8(l + 1.402f * v); px[1] = (uint8_t)clamp8(l - 0.344f * u - 0.714f * v); px[2] = (uint8_t)clamp8(l + 1.772f * u); px[3] = 255;

@@ -10,6 +10,8 @@
  *     lab.c       develops rolls, and everything else that takes a while
  *     draw.c      letters, boxes, pictures
  *     can.c       film cartridges
+ *     view.c      a photo over the whole screen, in sixteen colors
+ *     layer.c     the same in all colors, on Canon's own layer for photos
  *     ui.c        the screen and its buttons
  *     screens/    one file for each screen
  *     report.c    the log, and the report for finding faults
@@ -34,6 +36,10 @@
 #define COUNT(a) ((int)(sizeof(a) / sizeof *(a)))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
+
+/* the screen */
+#define W 720                           /* narrow dots: 2.25 across is as much as 1 down */
+#define H 240
 
 /* ---- start.c */
 extern fb_starter *boot;
@@ -94,6 +100,7 @@ typedef struct {
 
 enum { PICTURE_OPENING, PICTURE_STARTING, PICTURE_OFF };     /* when Filmback opens, when the camera starts */
 enum { PICTURE_FINE, PICTURE_TRYING, PICTURE_FAILED };
+enum { LAYER_NEW, LAYER_TRYING, LAYER_FAILED, LAYER_WORKS };
 enum { FULL_DEVELOPS, FULL_NOTHING, FULL_LIGHT, FULL_SCREEN };     /* light and screen, and then by itself; nothing; ... */
 typedef struct {
     uint8_t quality;                    /* 0 finest, 1 smaller files      */
@@ -119,7 +126,9 @@ typedef struct {
     uint8_t sheet;                      /* 1: a contact sheet before developing */
     uint8_t stamp;                      /* the date in the corner: 0 none, 1..3 which kind */
     uint8_t cut;                        /* how many times in a row developing was cut off */
-    uint8_t spare[12];
+    uint8_t layer;                      /* 1: large photos on Canon's own photo layer; see layer.c */
+    uint8_t layer_went;                 /* LAYER_...                      */
+    uint8_t spare[10];
 } settings;
 
 typedef struct {
@@ -174,7 +183,7 @@ int   film_find(const char *file);      /* -1: not on the card            */
 int   film_read(const char *file, fb_film *f, int *line);    /* FB_OK or what is wrong */
 
 /* ---- lab.c */
-enum { LAB_NONE, LAB_FILMS, LAB_LOOK, LAB_DEVELOP, LAB_REPORT, LAB_ROM, LAB_DELETE, LAB_KEEP, LAB_SHEET };
+enum { LAB_NONE, LAB_FILMS, LAB_LOOK, LAB_DEVELOP, LAB_REPORT, LAB_ROM, LAB_DELETE, LAB_KEEP, LAB_SHEET, LAB_VIEW };
 typedef struct {
     volatile int  doing;                /* LAB_...                        */
     volatile int  hold;                 /* step aside for now             */
@@ -199,12 +208,15 @@ int   lab_by_itself(void);              /* may a full roll be developed without 
 void  darkroom_go(void);                /* develop: the contact sheet first, if that is wanted */
 void  darkroom_start(int at_once);      /* no contact sheet; 0: after a word, if the camera may fall asleep */
 /* the contact sheet: the screen says what it wants, the lab makes it */
-#define SHEET_ACROSS 6
-#define SHEET (SHEET_ACROSS * 4)        /* frames on a page               */
+#define SHEET_ACROSS 4
+#define SHEET (SHEET_ACROSS * 3)        /* frames on a page               */
+#define THUMB_W 162
+#define THUMB_H 48
+#define THUMB_SIZE (THUMB_H * (THUMB_W / 2))
 typedef struct {
     volatile int on;                    /* the screen is open, for the nth time */
     volatile int step, page;            /* which of the rolls, which of its pages */
-    volatile int rolls;                 /* so many can be looked at; -1: not known yet */
+    volatile int rolls;                 /* so many can be looked at; -1: not known yet, -2: no memory */
     volatile int ready;                 /* the step that the next lines are about, from 1 */
     volatile int number, first, count;  /* the roll, and its frames in photo[] */
     char file[FILE_NAME];               /* its film                       */
@@ -212,12 +224,47 @@ typedef struct {
     volatile uint32_t made, bad, again; /* a bit for each frame: there; no picture in the raw; to be done over */
 } sheet_view;
 extern sheet_view sheet;
+/* a photo over the whole screen: the screen says which, the lab makes it */
+#define VIEW_W 384                      /* what it is made from: as much as the little picture in a raw has */
+#define VIEW_H 256
+#define VIEW_SIZE (VIEW_W * VIEW_H * 3 / 2)
+#define VIEW_ROWS 213                   /* what it covers of the screen's 240 */
+typedef struct {
+    uint8_t  yuv[VIEW_SIZE];      /* like the proof         */
+    uint8_t  dots[VIEW_ROWS][W / 2];
+    uint32_t colors[16];
+    uint8_t  rgb[16][4];
+    int16_t  light[16][4];
+    uint8_t  near[32768], room[26 * 1024];
+    uint8_t  thumbs[SHEET][THUMB_SIZE];         /* the contact sheet's    */
+} viewer;
+typedef struct {
+    viewer *volatile v;                 /* NULL: no memory for it, or not yet */
+    volatile int      on;               /* somebody looks, for the nth time */
+    volatile uint32_t wish, key;        /* the nth picture that is wanted, and of which photo */
+    volatile uint32_t made, of;         /* the one that is there, and of which; made 0: it is being changed */
+    volatile uint32_t shown;            /* the screen has it              */
+    volatile int      none;             /* there is no picture of that one */
+    volatile int      failed;           /* there is no memory             */
+    volatile int      full;             /* it is on Canon's layer, not in v->dots */
+} big_view;
+extern big_view big;
+void  view_make(viewer *v, int w, int h);           /* view.c             */
+/* layer.c: Canon's own layer for photos */
+#define LAYER_SIZE (W * 3 / 2 * H)
+int   layer_wanted(void);
+int   layer_memory(void);
+void  layer_make(viewer *v, int w, int h);
+void  layer_free(void);
+int   layer_show(void);
+void  layer_back(void);
 extern uint8_t  proof[];                /* the print as it appears        */
 extern volatile int proof_rows;
 #define PROOF_W 240
 #define PROOF_H 160
 void  lab_start(void);
 void  lab_do(int what);
+void  lab_wake(void);                   /* there is something new to look at */
 int   lab_waiting(void);                /* frames there are to develop    */
 int   lab_busy(void);                   /* developing right now           */
 int   kept(void);                       /* is this version the one that the starter falls back on? */
@@ -228,8 +275,6 @@ void  log_save(void);
 void  report_save(void);
 
 /* ---- draw.c: everything goes to a page in memory first */
-#define W 720                           /* narrow dots: 2.25 across is as much as 1 down */
-#define H 240
 void  d_clear(int c);
 void  d_box(int x, int y, int w, int h, int c);
 void  d_round(int x, int y, int w, int h, int r, int c);     /* r: rows    */
@@ -283,11 +328,12 @@ void  d_look(const uint8_t **page, const uint32_t **colors);
 void  d_photo_new(void);                /* the next one starts empty      */
 void  d_photo_more(int rows);           /* so many rows of the proof are there */
 void  d_photo(int x, int y);
-/* the small ones on the contact sheet, kept in the same place */
-#define THUMB_W 96
-#define THUMB_H 28
-void  d_thumb_make(int n, const uint8_t *yuv);      /* brightness, blue, red */
-void  d_thumb(int n, int x, int y, int faint);
+/* the small ones on the contact sheet */
+void  d_thumb_make(uint8_t *to, const uint8_t *yuv);        /* brightness, blue, red */
+void  d_thumb(const uint8_t *from, int x, int y, int faint);
+/* the one over the whole screen, but for the line below it */
+void  d_view(const viewer *v, int faint);
+void  d_glass(int faint);               /* what is below shows, there     */
 
 /* ---- ui.c */
 enum { K_NONE, K_PREV, K_NEXT, K_UP, K_DOWN, K_LEFT, K_RIGHT, K_SET, K_BACK, K_INFO };
@@ -313,6 +359,11 @@ int   ui_button(struct event *e);       /* these two run in Canon's button task 
 int   ui_dial(int clicks);
 
 /* ---- screens */
+void  big_open(uint32_t key);           /* big.c: a photo over the whole screen */
+void  big_ask(uint32_t key);            /* another one, or the same again */
+void  big_close(void);
+void  big_draw(int faint);              /* what there is of it, and an empty line below */
+#define BIG_LINE 232                    /* the letters in that line stand on this */
 extern const screen full, contact, home, shelf, load_film, darkroom, rolls_list, prints, setup, help, welcome;
 extern int  shelf_for;                  /* the number of the roll that gets the film, or 0: a new one */
 extern int  prints_of;                  /* the number of the roll to look at */

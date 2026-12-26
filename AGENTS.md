@@ -64,6 +64,11 @@ cameras may get one of their own, so keep `engine/` free of anything about the
   the contact sheet on, and not after being cut off twice.
 - The contact sheet and the date are off from the start. A mark on a frame counts
   only while the contact sheet is on.
+- Large photos bring 14 colors of their own; black and white stay for the line below.
+  On the contact sheet, SET shows a frame large, and only there it leaves one out.
+  12 on a page, Adam picked that.
+- Canon's photo layer (`app/layer.c`) stays behind its setting, off from the start,
+  until a real 5D has shown what it does. Adam wanted it so.
 - The date is light on the film, before its colors and grain, never paint on top.
   Three kinds, no more.
 - The Film Lab (`web/`) runs the camera's own engine and shelf. A print from it is
@@ -120,4 +125,6 @@ every line break in the notes of a release.
   has shown that it works. The one in 0.2 didn't; 0.3 uses another property.
 - Whether the start picture should show at every switch-on from the start. It
   works on his 5D. It shows at every wake-up then, too.
+- Whether *Large photos* should be in all colors from the start, once a real 5D has
+  shown that it works.
 - What comes after the first real run: see `ROADMAP.md`.

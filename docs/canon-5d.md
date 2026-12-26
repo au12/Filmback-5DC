@@ -128,6 +128,22 @@ own carry a mark, so that it doesn't take them for a person's.
   Canon, from the press that opens Filmback to the one that closes it.
 - The screen is a TV signal in there: black is 16, white 235.
 
+**The layer for photos,** below that one. All of this is read in the ROM of 1.1.1.
+As far as we know nobody has used it on a real 5D for anything but Canon's own
+playback, and Filmback only does when *Large photos* is on *All colors*:
+
+| | |
+|---|---|
+| Which photo | `DisplayImagePhysicalScreen` 0xFFB0D9FC (address, left, top, width, height, function, its argument). Bit 0 of the answer: no |
+| And it happens | 0xFFB0E070, after that. While the screen is on, it waits for the next picture |
+| How Canon calls them | `RefreshImageVram` 0xFF93C458: (address, 0, 0, 720, 240, 0, 0), then the other |
+| What is there now | the address at 0x29634, left, top, width and height behind it |
+| A photo | 1080 bytes a row. 6 bytes for 4 dots: blue, Y, red, Y, Y, Y. The two colors have a sign, 0 is none |
+| To see it | a color of the overlay whose top byte is 0, such as 0x00FC0000, lets it through |
+
+- It stays on after playback, below Canon's menu, which covers all of it.
+- Whether its black is 16 as well, or 0, isn't known. Filmback takes 16.
+
 ## Files
 
 - **Reads can come back short, or empty,** while the card is busy. (SE) An
@@ -206,6 +222,10 @@ three prints were the same as `fbdev`'s, dot for dot.
 
 ## Not known yet
 
+- What the photo layer does when a program uses it. Filmback puts Canon's photo
+  back when it is done. If there was none, its own stays there, below the menu, and
+  keeps its 253 KB. If the call never returns, the buttons are the camera's again
+  after six seconds, and the setting is off at the next start.
 - Whether 0x80030009 keeps it awake as long as a roll takes.
 - What MENU does while the shutter button is half down. Filmback expects
   nothing, and lets the next press count.

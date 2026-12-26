@@ -10,7 +10,7 @@ static const char *const pages[][2] = {
       "Every raw taken after you load a film is a frame on that roll. When it is full, the blue light blinks. Put the camera down then, and it develops by itself." },
     { "Develop", "Develop turns the whole roll into full-size JPEGs, one after the other.\n"
       "Half-press the shutter button to take a photo. Developing waits, and goes on when you open Filmback again.\n"
-      "The settings have a contact sheet, too: leave frames out before, or make them lighter." },
+      "The settings have a contact sheet, too: SET on a frame shows it large. Leave it out there, or make it lighter." },
     { "Falling asleep", "Developing takes a while. Switch on Stay awake to develop, in the settings, or set Auto power off to Off in Canon" S_QUOTE "s menu. Otherwise the camera falls asleep in the middle.\n"
       "Nothing is lost then: it goes on where it was." },
     { "Your files", "Raws are never changed. The prints are in DCIM, in a folder for each roll.\n"

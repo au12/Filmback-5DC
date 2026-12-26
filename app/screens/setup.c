@@ -22,6 +22,7 @@ static const item items[] = {
     { "When a roll is full", "", &st.set.full, { "Develop it", "Nothing", "Light only", "Light and screen" } },
     { "Before developing", "", &st.set.sheet, { "Nothing", "Contact sheet" } },
     { "Stay awake to develop", "No auto power off meanwhile, as when Canon erases photos.", &st.set.awake, { "Off", "On" } },
+    { "Large photos", "In 16 colors, picked for each photo.", &st.set.layer, { "16 colors", "All colors" } },
     { "MENU opens", "From Filmback, MENU always goes on to Canon" S_QUOTE "s menu.", &st.set.menu_is_canon, { "Filmback", "Canon" S_QUOTE "s menu" } },
     { "Start picture", "The first time after switching on. Any button skips it.", &st.set.picture, { "When Filmback opens", "When the camera starts", "Off" } },
     { "Detailed log", "For finding faults. Writes to the card more often.", &st.set.detail, { "Off", "On" } },
@@ -44,6 +45,9 @@ static const char *about(void)
         static const char *const what[] = { "By itself, once you put the camera down. Any button stops it.", "", "The blue light blinks.", "The blue light blinks, and the screen says so." };
         return st.set.full == FULL_DEVELOPS && st.set.sheet ? "The screen says so. The contact sheet waits for you." : what[st.set.full];
     }
+    if (items[l.at].v == &st.set.layer && !st.set.layer && st.set.layer_went == LAYER_FAILED) return "This camera didn" S_QUOTE "t come back from it. So it is off.";
+    if (items[l.at].v == &st.set.layer && st.set.layer)
+        return layer_wanted() ? "On Canon" S_QUOTE "s layer for photos. New on a 5D: try it first." : "This camera said no to that. So it is 16 colors.";
     if (items[l.at].v == &st.set.sheet) return st.set.sheet ? "Every frame, small. Leave some out, or make them lighter." : "A contact sheet shows every frame first, small, on its film.";
     return items[l.at].about;
 }
@@ -66,6 +70,7 @@ static void key(int k)
     if (k == K_SET || k == K_LEFT || k == K_RIGHT) {
         const item *t = &items[l.at]; int n = choices(t);
         *t->v = (uint8_t)((MIN(*t->v, n - 1) + (k == K_LEFT ? n - 1 : 1)) % n);
+        if (t->v == &st.set.layer) st.set.layer_went = LAYER_NEW;
         if (t->v == &st.set.picture) st.set.picture_went = PICTURE_FINE;
         state_save();
     }

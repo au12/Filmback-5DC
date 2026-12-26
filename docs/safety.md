@@ -25,10 +25,13 @@ refusing. So far it is one real camera, though. If yours does something else, pl
 | Everything else | Lives in memory, and is gone when you switch off. |
 
 Everything Filmback asks of Canon's firmware, other programs have asked of real
-5Ds before, with one exception that is off until you turn it on. *Stay awake to
+5Ds before, with two exceptions that are off until you turn them on. *Stay awake to
 develop* asks the camera to leave auto power off alone for a while. Canon's own
 firmware asks the same around erasing a photo. It is a message, not a setting:
-nothing of it is stored, and it is over when the camera is switched off.
+nothing of it is stored, and it is over when the camera is switched off. *Large
+photos: All colors* asks Canon's firmware to show a photo of Filmback's where its own
+playback shows yours, with the same two calls. Nothing of that is stored either, and
+if the camera doesn't come back from it, the setting is off at the next start.
 
 The screen that says a roll is full, and *Start picture: When the camera starts*,
 open Canon's menu without anybody having pressed a button. A real 5D has done

@@ -54,6 +54,7 @@ static void sane(void)
     if (st.set.full > FULL_SCREEN) st.set.full = FULL_DEVELOPS;
     if (st.set.sheet > 1) st.set.sheet = 0;
     if (st.set.stamp > 3) st.set.stamp = 0;
+    if (st.set.layer > 1) st.set.layer = 0;
     if (st.set.push < -9 || st.set.push > 9) st.set.push = 0;
     st.set.film[FILE_NAME - 1] = 0;
     rename_film(st.set.film);
@@ -85,6 +86,7 @@ void state_load(void)
         count = box.count; found = 1;
     }
     sane();
+    if (st.set.layer_went == LAYER_TRYING) { st.set.layer = 0; st.set.layer_went = LAYER_FAILED; note("the photo layer did not come back: off again"); }
 }
 
 int state_save(void)

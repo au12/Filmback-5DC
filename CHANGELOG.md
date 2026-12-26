@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.5.0 — 2026-12-26
+
+Photos fill the screen now, and you can tell what is what. That goes for the prints of a roll and for the contact sheet, where a frame opens large and gets lighter or darker while you watch.
+
+**What is new has only run in the virtual 5D so far.** The start is that of 0.4.0, byte for byte, and nothing has changed in what happens while you take photos.
+
+**To update:** run `prepare-card.sh` on your card. Leave the camera's start-up switch alone.
+
+### Added
+- **Look at the prints over the whole screen.** *Rolls*, then *Look at the prints*. The screen can only show 16 colors at a time, so Filmback picks 14 of them anew for each photo. Each one takes about half a second. Rolls that are developed already work as well; new ones are sharper, because a larger copy is kept for the screen.
+- **A frame of the contact sheet, large.** SET opens it. Up and down make it lighter or darker while you watch, SET leaves it out or takes it back in, and the dial goes to the next one. MENU goes back to the sheet.
+- **Large photos in all colors, to try.** *Large photos* in the settings puts them on the layer that Canon's playback uses, instead of the one for menus. As far as we know nobody has ever done that on a 5D, so it is off, and there is a way back whatever the camera answers. [What to look out for](https://github.com/au12/Filmback-5DC/blob/main/docs/using.md#large-photos-in-all-colors).
+
+### Changed
+- **The contact sheet has 12 frames on a page instead of 24,** each almost three times as large.
+- **On the contact sheet, SET shows a frame large.** It used to leave it out; that is one press further now.
+
 ## v0.4.0 — 2026-12-24
 
 Put the camera down when a roll is full, and it develops by itself. There is a contact sheet to choose from first, the date in the corner as film cameras burned it in, cartridges drawn after the real ones, and a Film Lab that develops whole rolls.

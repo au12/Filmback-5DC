@@ -347,7 +347,7 @@ fits(c, OPEN + "at welcome\npress set\nwait 200\nat shelf\n" + "press wheel-down
      "the shelf and a new roll")
 fits(c, shots(3) + "wait 500\n" + OPEN + "at home\npress right 2\npress set\nwait 200\nat rolls_list\npress set\nwait 200\npress down 3\nwait 100\n"
      "press menu\nwait 100\nat rolls_list\npress menu\nwait 200\nat home\npress right 1\npress set\nwait 100\nat setup\n"
-     + "wait 60\npress set\nwait 60\npress set\nwait 60\npress set\nwait 60\npress set\nwait 60\npress wheel-down\n" * 13 + "wait 100\nat setup\npress set\nwait 100\nat help", "a loaded roll and the settings")
+     + "wait 60\npress set\nwait 60\npress set\nwait 60\npress set\nwait 60\npress set\nwait 60\npress wheel-down\n" * 14 + "wait 100\nat setup\npress set\nwait 100\nat help", "a loaded roll and the settings")
 fits(c, OPEN + "press info\nwait 200\nat help\npress wheel-down 2\nwait 100\npress wheel-up 2\npress set\n" + "wait 60\npress wheel-down\n" * 6 + "wait 100\nat help",
      "the help", "--first-number", 4)
 fits(c, OPEN + "press set\nwait 700\nat darkroom\npress set\nwait 200\npress wheel-down\n" + wait_for_prints("ROLL0001", "IMG_0003") + "wait 1000\nat darkroom\n"

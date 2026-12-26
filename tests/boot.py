@@ -82,8 +82,8 @@ for a, n in known.items():
 # through Canon's firmware
 FORBIDDEN = {0xFFFF89F0: "write_bootflag", 0xFFFF8AE0: "read_bootflag", 0xFFFF4074: "write_card_bootflag",
              0xFF8B7E18: "EnableBootDisk", 0xFF8B7E30: "DisableBootDisk"}
-# the engine (fb_...) calls nothing of Canon's, and pictures of letters can look like anything
-DATA = re.compile(r"^fb_|look_|neutral|crc|marks")
+# the engine (fb_...) and view.c call nothing of Canon's, and pictures of letters can look like anything
+DATA = re.compile(r"^fb_|^view_|look_|neutral|crc|marks")
 # These run on stacks of Canon's, which may be at an odd word.
 VISITORS = {"heard", "have_token", "switched_off", "gui_switch", "ui_dial", "post", "now"}
 asked, visitors = set(), set()
@@ -113,6 +113,9 @@ for elf in ("starter.elf", "filmback.elf"):
                 asked.add(name)
         if ".word" in line and 0xFF800000 <= w < 0xFFFE0000:
             seen.add(w)
+            if proven.get(w, ("",))[0] == "asked":
+                asked.add((name, w))
+                known.setdefault(w, proven[w][1])
             check(w in known, f"{elf}: 0x{w:08X} in {name} is a known place")
     data = open(os.path.join(OUT, elf), "rb").read()
     for bad, what in FORBIDDEN.items():
@@ -123,7 +126,13 @@ for elf in ("starter.elf", "filmback.elf"):
 starter = b"".join(open(os.path.join(HERE, "..", "boot", f), "rb").read() for f in ("start.S", "starter.c", "starter.h", "starter.ld", "canon.S"))
 check(hashlib.sha1(starter).hexdigest() == "08369f8aaf8d934074f786368e7813788dce3eab", "the starter is the one that is proven on a real 5D")
 check(visitors == VISITORS, "everything that runs on Canon's stacks was looked at", VISITORS - visitors)
-check(not asked, "nothing is used that was never tried", asked)
+# Canon's photo layer: nobody has used it like this. It has to have been
+# switched on, and only layer.c touches it.
+check(asked and {n for n, _ in asked} <= {"layer_show", "layer_back"} and {w for _, w in asked} == {0xFFB0D9FC, 0xFFB0E070}, "only the photo layer is new to a 5D, in one place", asked)
+app = {os.path.basename(f): open(f).read() for f in glob.glob(os.path.join(HERE, "..", "app", "**", "*.c"), recursive=True)}
+check("return st.set.layer && !refused;" in app["layer.c"] and "big.full = layer_wanted() && layer_memory();" in app["lab.c"]
+      and sum(t.count("layer_memory(") for t in app.values()) == 2 and "if (!ours ||" in app["layer.c"].split("int layer_show(void)")[1][:80],
+      "and only when somebody has switched it on")
 lab = open(os.path.join(HERE, "..", "app", "lab.c")).read()
 check("v = yes ? 2 : 1;" in lab and "(yes && !st.set.awake)" in lab and "prop_request_change(PROP_AUTO_OFF, &v, 4);" in lab
       and sum(open(f).read().count("prop_request_change(") for f in glob.glob(os.path.join(HERE, "..", "app", "**", "*.c"), recursive=True)) == 1,

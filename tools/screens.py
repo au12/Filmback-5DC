@@ -86,7 +86,7 @@ def screens(part):
         # the next roll in black and white. With nothing to develop, Film is chosen first
         go(OPEN + "press set\nwait 200\npress wheel-down 14\nwait 100\n" + shot("shelf-bw") + "press set\nwait 900\npress set\nwait 400\n" + CLOSE)
         shoot(26, 1)
-        go(OPEN + "press right 2\npress set\n" + shot("rolls") + "press wheel-down\npress set\n" + shot("roll") + "press set\nwait 300\npress wheel-down 2\n" + shot("prints"))
+        go(OPEN + "press right 2\npress set\n" + shot("rolls") + "press wheel-down\npress set\n" + shot("roll") + "press set\nwait 300\npress wheel-down 2\nwait 2500\n" + shot("prints"))
         go(OPEN + "press right 3\npress set\npress wheel-down 8\n" + shot("settings"))
         go(OPEN + "press info\nwait 200\n" + shot("help") + "press set\n" + shot("how"))
     else:
@@ -98,7 +98,8 @@ def screens(part):
         go(load_film(2, 36, True))
         setting(c, 50, 1)
         shoot(17)
-        go(OPEN + "press set\nwait 9000\npress wheel-down 6\npress set\npress right 2\npress up 2\npress wheel-down 3\npress up 3\npress wheel-down 2\nwait 3000\n" + shot("contact"))
+        go(OPEN + "press set\nwait 9000\npress wheel-down 3\npress set\npress set\nwait 200\npress menu\npress right 3\npress up 2\npress right 2\npress set\npress up\nwait 2500\n" + shot("large")
+           + "press menu\npress left 3\nwait 5000\n" + shot("contact"))
     c.close()
     for f in made:                      # a screen has sixteen colors
         f = os.path.join(SHOTS, f + ".png")

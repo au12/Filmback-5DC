@@ -87,6 +87,9 @@ def monkey(seed):
     if seed % 2:                        # the contact sheet, and the date
         setting(c, 50, 1)
         setting(c, 51, seed % 4)
+    layer = "--photo-layer", rng.randint(0, 3)
+    if seed % 4 > 1:                    # large photos on Canon's layer, whatever it does
+        setting(c, 53, 1)
     out = []
     buttons = ["set"] * 5 + ["wheel-up", "wheel-down"] * 3 + ["up", "down", "left", "right"] * 2 + ["menu", "trash", "trash", "play", "info", "jump", "print", "zoom-in"]
     number = N + 1
@@ -106,15 +109,15 @@ def monkey(seed):
         s += rng.choice(["off", "off 200", "battery", "wait 500"])
         shot_before = hashes(c)
         r = run(c, s, "--quiet", "--first-number", N + 1 if session == 0 else first, "--review", rng.choice([0, 0, 2]), "--seed", seed * 10 + session,
-                "--menu-ms", rng.choice([20, 60, 60, 60, 150, 400]), "--photo-ms", rng.choice([1, 200, 200, 1500]))
+                "--menu-ms", rng.choice([20, 60, 60, 60, 150, 400]), "--photo-ms", rng.choice([1, 200, 200, 1500]), *layer)
         first = number
         out += [(not r.crashed, f"monkey {seed}.{session}: no crash", r.why), (r.nvram == 0 and r.flash == 0, f"monkey {seed}.{session}: memory", "")]
         now = hashes(c)
         out.append((all(now.get(k) == v for k, v in shot_before.items()), f"monkey {seed}.{session}: the raws are untouched", ""))
         out.append((r.unknown == 0, f"monkey {seed}.{session}: only known functions", ""))
-    r = run(c, "wait 2500\nwait 6000\n" + OPEN, "--quiet", "--first-number", number)
+    r = run(c, "wait 2500\nwait 6000\n" + OPEN, "--quiet", "--first-number", number, *layer)
     if r.ours != 1:                     # a start that was cut off costs the next one Filmback
-        r = run(c, "wait 2500\n" + OPEN, "--quiet", "--first-number", number)
+        r = run(c, "wait 2500\n" + OPEN, "--quiet", "--first-number", number, *layer)
     out.append((r.ours == 1 and not r.crashed, f"monkey {seed}: Filmback still opens", r.why))
     c.close()
     return out

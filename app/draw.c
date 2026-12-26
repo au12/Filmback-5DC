@@ -29,9 +29,9 @@ static void mix_with(int a)
         int want[3], best = 1 << 30, at = b;
         for (c = 0; c < 3; c++) want[c] = (part(palette[a], c) * (2 - k) + part(palette[b], c) * (k + 1)) / 3;
         for (i = 0; i < 16; i++) {      /* one of the two, or a gray: the others may be something else in a moment */
-            if (i > WHITE && i != a && i != b) continue;
+            if (i > WHITE && i != a && i != b && !borrowed) continue;
             int d0 = part(palette[i], 0) - want[0], d1 = part(palette[i], 1) - want[1], d2 = part(palette[i], 2) - want[2];
-            int e = d0 * d0 + 2 * (d1 * d1 + d2 * d2);
+            int e = d0 * d0 + (borrowed ? 12 : 2) * (d1 * d1 + d2 * d2);       /* a photo's colors: rather too dark than green */
             if (e < best) { best = e; at = i; }
         }
         mix[a][b][k] = (uint8_t)at;
@@ -284,13 +284,12 @@ void d_photo(int x, int y)
     for (i = 0; i < photo_done; i++) if (y + i >= 0 && y + i < H) memcpy(&page[y + i][x >> 1], photo_page[i], PHOTO_W / 2);
 }
 
-/* The contact sheet's, one after the other in the place of the large one. */
-static uint8_t *thumb(int n) { return &photo_page[0][0] + n * THUMB_H * (THUMB_W / 2); }
-_Static_assert(SHEET * THUMB_H * THUMB_W / 2 <= sizeof photo_page, "a page of the contact sheet has to fit");
+/* The contact sheet's, in the usual colors. */
+_Static_assert(THUMB_W <= PHOTO_W, "owed[] has to hold a row");
 
-void d_thumb_make(int n, const uint8_t *yuv)
+void d_thumb_make(uint8_t *to, const uint8_t *yuv)
 {
-    uint8_t *to = thumb(n); int i, x, y;
+    int i, x, y;
     d_photo_new();
     for (y = 0; y < THUMB_H; y++, to += THUMB_W / 2, yuv += THUMB_W * 3) {
         debt owes;
@@ -305,13 +304,34 @@ void d_thumb_make(int n, const uint8_t *yuv)
 }
 
 /* faint: every other dot is black. x: even. */
-void d_thumb(int n, int x, int y, int faint)
+void d_thumb(const uint8_t *from, int x, int y, int faint)
 {
-    const uint8_t *from = thumb(n); int i, k;
+    int i, k;
     for (i = 0; i < THUMB_H; i++, from += THUMB_W / 2) {
         uint8_t *to = &page[y + i][x >> 1];
         for (k = 0; k < THUMB_W / 2; k++) to[k] = (uint8_t)(faint ? from[k] & (i & 1 ? 0x0F : 0xF0) : from[k]);
     }
+}
+
+/* With its colors: only BLACK and WHITE are what they always are, until the
+ * next d_clear(). */
+void d_view(const viewer *v, int faint)
+{
+    int i, k;
+    memcpy(page, v->dots, sizeof v->dots);
+    if (faint) for (i = 0; i < VIEW_ROWS; i++) for (k = 0; k < W / 2; k++) page[i][k] &= i & 1 ? 0x0F : 0xF0;
+    memcpy(palette, v->colors, sizeof palette);
+    borrowed = 1;
+    mix_with(BLACK); mix_with(WHITE);
+}
+
+/* MOSS is nothing at all, until the next d_clear(): Canon's photo layer shows. */
+void d_glass(int faint)
+{
+    int i;
+    colors();
+    if (palette[MOSS] != 0x00FC0000) { palette[MOSS] = 0x00FC0000; mix_with(BLACK); mix_with(WHITE); }
+    for (i = 0; i < VIEW_ROWS; i++) memset(page[i], !faint ? MOSS * 0x11 : i & 1 ? MOSS | BLACK << 4 : BLACK | MOSS << 4, sizeof page[0]);
 }
 
 /* ------------------------------------------------- the picture at the start */

@@ -92,12 +92,18 @@ From the raw it needs about 100 and 216 seconds for those sizes.
 - **The contact sheet** takes the little picture that the camera puts into every
   raw and sends it through the film's own tables. That is a tenth of a second a
   frame, and as bright and in the same colors as the print, without its grain.
+- **Large photos** are made of 384 x 256 dots, more than this screen can show.
+  While a print develops, a copy of that size goes to `FILMBACK/PROOFS`, grain,
+  glow, date and all. The screen has 16 colors at a time. Fourteen are picked for
+  each photo: where it has much of a color, and also where it has a little of one
+  that nothing else comes near, such as a cat's eyes. The rest is mixed out of dots.
+  That takes about half a second a photo.
 - **The date** is light, added to the raw before the film: orange lamps behind the
   film, a little soft, as in the date backs of the eighties. So it turns white on
   black and white film, has grain, and hardly shows on a bright sky.
 - **Taking photos comes first.** Developing runs at a lower priority than
   anything of Canon's, and stops altogether while Filmback's screen is closed.
-- **Memory** for developing, about 800 KB, is borrowed from Canon while a roll
+- **Memory** for developing, about 1 MB, is borrowed from Canon while a roll
   develops and given back at the end.
 - **Three small tasks** do it all: one for the screen, one for the card, one
   for the developing.

@@ -196,6 +196,8 @@ static void begin(int alone)
 static void closed(void)
 {
     ui_open = 0;
+    big.on = 0;
+    layer_back();
     lab.hold = 1;                       /* taking pictures comes first    */
 }
 

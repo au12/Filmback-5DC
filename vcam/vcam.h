@@ -129,6 +129,10 @@ typedef struct vcam {
     int      menu_sticks, stuck;         /* ... or the menu opens, and then no button does anything any more */
     uint64_t menu_at; int menu_to;       /* it is about to open or close    */
     uint64_t paint_at[3];                /* and draws itself bit by bit     */
+    /* the layer for photos below it: what a real one does when a program uses it, nobody knows */
+    int      layer_how;                  /* 0 it works, and Canon had a photo there; 1 refuses; 2 works, there was none; 3 never comes back */
+    uint32_t photo, photo_next;          /* where the photo is that it shows, and will show */
+    int      photo_on, photo_calls;
 
     /* what happened */
     uint64_t t0_dev;
@@ -152,6 +156,7 @@ typedef struct vcam {
     FILE     *boot_trace;
     uint32_t boot_last;
     int      heap_used_kb;               /* Canon's own share of the pool   */
+    int      heap_most_kb;               /* 0: as much as there is          */
     int      canon_style;                /* what it painted last            */
     int      gui_ours;                   /* Canon's button task was replaced */
     int      buttons;                    /* presses that reached Canon      */
@@ -185,6 +190,7 @@ void vc_power_switch_off(vcam *v);
 void vc_pull_battery(vcam *v, const char *why);
 int  vc_painted_over(vcam *v);
 int  vc_heap_kb(vcam *v);
+int  vc_layer(vcam *v);                   /* whose photo is on it: 0 nobody's, 1 Canon's, 2 the program's */
 int  vc_screenshot(vcam *v, const char *png);
 int  vc_stack_left(vcam *v, int task);
 void vc_hle(vcam *v, uint32_t pc);

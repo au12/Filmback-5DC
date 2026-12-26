@@ -39,6 +39,8 @@
 #define A_MENU         0x00004C48u
 
 #define VRAM_AT        0x0058919Cu
+#define PHOTO_AT       0x01800000u      /* Canon's own photo; the place is made up */
+#define A_PHOTO        0x00029634u
 #define EVENTS_AT      0x00041000u
 #define OBJS_AT        0x00042000u
 #define PROPBUF_AT     0x00043000u
@@ -586,8 +588,20 @@ static void canon_display(vcam *v, int on)
     vc_note(v, "screen %s", on ? "on" : "off");
 }
 
+/* Playback: Canon points the layer at its own photo, whatever it was at. */
+static void canon_photo(vcam *v)
+{
+    uint32_t i;
+    for (i = 0; i < 259200; i++) v->c.ram[PHOTO_AT + i] = i % 6 == 0 || i % 6 == 2 ? 0 : 90;
+    cpu_poke32(&v->c, A_PHOTO, PHOTO_AT);
+    v->photo = v->photo_next = PHOTO_AT; v->photo_on = 1;
+}
+
+int vc_layer(vcam *v) { return !v->photo_on || !v->photo ? 0 : v->photo == PHOTO_AT ? 1 : 2; }
+
 static void canon_mode(vcam *v, int menu, int play)
 {
+    if (play && !v->in_play) canon_photo(v);
     if (menu == v->in_menu && play == v->in_play) return;
     v->in_menu = menu; v->in_play = play;
     cpu_poke32(&v->c, A_MENU, (uint32_t)(menu ? 0x51000 : 0));
@@ -790,6 +804,7 @@ static uint32_t heap_alloc(vcam *v, uint32_t n)
 {
     int i; uint32_t want = n;
     n = (n + 31) & ~31u;
+    if (v->heap_most_kb && vc_heap_kb(v) + (int)(n >> 10) > v->heap_most_kb) return 0;
     for (i = 0; i + 1 < v->nheap; i++) {
         uint32_t lo = v->heap[i].a + v->heap[i].n, hi = v->heap[i + 1].a;
         if (hi - lo >= n + 32) {
@@ -811,9 +826,11 @@ static void heap_free(vcam *v, uint32_t a)
     if (!a) return;
     for (i = 0; i < v->nheap; i++)
         if (v->heap[i].a == a && v->heap[i].n) {
+            uint32_t n = v->heap[i].n;
             memmove(&v->heap[i], &v->heap[i + 1], (size_t)(v->nheap - i - 1) * sizeof *v->heap);
             v->nheap--;
             v->c.may[0].n = v->c.may[1].n = 0;
+            if (v->photo - (a & 0x0FFFFFFFu) < n || v->photo_next - (a & 0x0FFFFFFFu) < n) died(v, "FreeMemory(0x%08X): the screen still shows what is in it", a);
             return;
         }
     died(v, "FreeMemory(0x%08X): never allocated, from 0x%08X", a, R(14));
@@ -917,6 +934,7 @@ static void canon_startup(vcam *v)
         v->t[i].state = T_SUSP;
     }
     cpu_poke32(&v->c, A_VRAM, VRAM_AT | VCAM_ALIAS);
+    if (v->layer_how != 2) canon_photo(v); else cpu_poke32(&v->c, A_PHOTO, 0);
     cpu_poke32(&v->c, A_BMP_READY, 1);
     cpu_poke32(&v->c, 0x0000F654u, 0xFF814618u);
     canon_palette(v);
@@ -1167,6 +1185,20 @@ void vc_hle(vcam *v, uint32_t pc)
 
     /* ---- screen and buttons ---- */
     case 0xFFB09E84u: case 0xFFB09EA8u: ret(v, 0); return;
+    case 0xFFB0D9FCu: {                      /* DisplayImagePhysicalScreen, only the way Canon calls it */
+        uint32_t a = R(0), sp = R(13);
+        v->photo_calls++;
+        if (!a || a & 1 || a >= VCAM_RAM_BYTES - 259200 || R(1) || R(2) || R(3) != 720 || cpu_peek32(&v->c, sp) != 240 || cpu_peek32(&v->c, sp + 4) || cpu_peek32(&v->c, sp + 8)) {
+            died(v, "DisplayImagePhysicalScreen(0x%08X, %u, %u, %u...): not how Canon does it", a, R(1), R(2), R(3)); return; }
+        if (v->layer_how == 1) { ret(v, 7); return; }
+        cpu_poke32(&v->c, A_PHOTO, a); v->photo_next = a;
+        ret(v, 0); return; }
+    case 0xFFB0E070u:                        /* ... and it happens: at the next picture, for which it waits */
+        if (v->layer_how == 3) { block(v, T_SUSP, FOREVER); return; }
+        v->photo = v->photo_next; v->photo_on = 1;
+        ret(v, 0);
+        if (v->display_on) block(v, T_SLEEP, VCAM_HZ / 60);
+        return;
     case 0xFF8190D0u: {
         uint32_t code = R(0), obj = R(1), arg = R(2);
         ret(v, 0); gui_post(v, 0, code, obj, arg); return; }
@@ -1405,15 +1437,23 @@ int vc_screenshot(vcam *v, const char *path)
     }
     for (y = 0; y < H; y++) {
         uint8_t *p = raw + y * (W * 3 + 1); const uint8_t *row = v->c.ram + vr + (y / 3) * 360;
+        static uint8_t dot[720][3]; const uint8_t *ph = v->c.ram + (v->photo & (VCAM_RAM_BYTES - 1)) + (y / 3) * 1080;
+        if (y % 3 == 0) for (x = 0; x < 720; x++) {
+            int c = (x & 1) ? row[x >> 1] >> 4 : row[x >> 1] & 15;
+            memcpy(dot[x], rgb[c], 3);
+            if (!(v->pal_latched[c] >> 24) && v->display_on && v->photo_on && v->photo) {
+                static const int at[4] = { 1, 3, 4, 5 }; const uint8_t *q = ph + x / 4 * 6;
+                double Y = (q[at[x & 3]] - 16) * 255.0 / 219.0, U = (int8_t)q[0] * 255.0 / 224.0, V = (int8_t)q[2] * 255.0 / 224.0;
+                dot[x][0] = (uint8_t)clip8(Y + 1.402 * V); dot[x][1] = (uint8_t)clip8(Y - 0.344 * U - 0.714 * V); dot[x][2] = (uint8_t)clip8(Y + 1.772 * U);
+            }
+        }
         *p++ = 0;
         for (x = 0; x < W; x++) {                 /* 3 overlay pixels to 4 */
             double sx = x * 0.75; int x0 = (int)sx; double w1 = sx + 0.75 - x0 - 1; int c0, c1, k;
             if (w1 < 0) w1 = 0;
             w1 /= 0.75;
-            c0 = (x0 & 1) ? row[x0 >> 1] >> 4 : row[x0 >> 1] & 15;
-            if (x0 < 719) x0++;
-            c1 = (x0 & 1) ? row[x0 >> 1] >> 4 : row[x0 >> 1] & 15;
-            for (k = 0; k < 3; k++) *p++ = (uint8_t)(rgb[c0][k] * (1 - w1) + rgb[c1][k] * w1 + .5);
+            c0 = x0; c1 = x0 < 719 ? x0 + 1 : x0;
+            for (k = 0; k < 3; k++) *p++ = (uint8_t)(dot[c0][k] * (1 - w1) + dot[c1][k] * w1 + .5);
         }
     }
     z[zp++] = 0x78; z[zp++] = 1;

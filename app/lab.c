@@ -21,7 +21,7 @@ volatile int proof_rows;
 static struct semaphore *bell;
 static volatile uint32_t asked;         /* a bit for each LAB_...         */
 
-static struct { void *block[FB_M_PARTS + 1]; fb_work work; fb_tables *tables; } bench;
+static struct { void *block[FB_M_PARTS + 2]; fb_work work; fb_tables *tables; uint8_t *large; } bench;
 static char baked[FILE_NAME];                 /* which film is in the tables    */
 static card_files files;
 static fb_result result;
@@ -32,21 +32,30 @@ static uint32_t held_ms;
 static void bench_free(void)
 {
     int i;
-    for (i = 0; i <= FB_M_PARTS; i++) if (bench.block[i]) { FreeMemory(bench.block[i]); bench.block[i] = NULL; }
+    for (i = 0; i < COUNT(bench.block); i++) if (bench.block[i]) { FreeMemory(bench.block[i]); bench.block[i] = NULL; }
+    bench.large = NULL;
     baked[0] = 0;
+}
+
+/* Whole cache lines. block: what to give back. */
+static void *memory(uint32_t n, void **block)
+{
+    uint32_t a;
+    *block = AllocateMemory(n + 64);
+    if (!*block) { note("no memory for %d bytes", (int)n); return NULL; }
+    a = ((uint32_t)*block + 31) & ~31u;
+    /* whoever had it before may have left things in the cache */
+    cache_drop((void *)a, (n + 31) & ~31u);
+    return (void *)a;
 }
 
 static int bench_make(void)
 {
     int i;
     for (i = 0; i <= FB_M_PARTS; i++) {
-        uint32_t n = i < FB_M_PARTS ? fb_need(i) : sizeof(fb_tables), a;
-        bench.block[i] = AllocateMemory(n + 64);
-        if (!bench.block[i]) { note("no memory for %d bytes", (int)n); bench_free(); return 0; }
-        a = ((uint32_t)bench.block[i] + 31) & ~31u;
-        /* whoever had it before may have left things in the cache */
-        cache_drop((void *)a, (n + 31) & ~31u);
-        if (i < FB_M_PARTS) bench.work.part[i] = (uint8_t *)a; else bench.tables = (fb_tables *)a;
+        void *a = memory(i < FB_M_PARTS ? fb_need(i) : sizeof(fb_tables), &bench.block[i]);
+        if (!a) { bench_free(); return 0; }
+        if (i < FB_M_PARTS) bench.work.part[i] = a; else bench.tables = a;
     }
     bench.work.uncached = UNCACHED;
     return 1;
@@ -154,6 +163,7 @@ static int frame(const roll *r, uint32_t key, int number)
     put(words, sizeof words, "Roll %d, frame %d, %s", r->number, number, lab.film);
     o.software = maker; o.note = words;
     o.proof = proof; o.proof_w = PROOF_W; o.proof_h = PROOF_H; o.proof_rows = &proof_rows;
+    o.large = bench.large; o.large_w = VIEW_W; o.large_h = VIEW_H;
     io.ctx = &files; io.start = card_io_start; io.finish = card_io_finish; io.fresh = card_io_fresh; io.tick = tick;
 
     for (i = 0; i < 2; i++) {           /* a read that fails gets a second chance */
@@ -177,7 +187,7 @@ static int frame(const roll *r, uint32_t key, int number)
     if (rc == FB_OK || rc == FB_E_DAMAGED) {        /* so that the camera can show it again */
         char small[48];
         proof_path(r, key, small);
-        card_write(small, proof, sizeof proof);
+        if (bench.large) card_write(small, bench.large, VIEW_SIZE); else card_write(small, proof, sizeof proof);
     }
     return going_off && rc ? FB_STOPPED : rc;
 }
@@ -318,6 +328,7 @@ static void develop(void)
     note("developing %d frames", lab.total);
     if (!intact()) { lab.result = lab.ended = FB_E_MEMORY; return; }
     if (!bench_make()) { lab.result = lab.ended = FB_E_MEMORY; return; }
+    bench.large = memory(VIEW_SIZE, &bench.block[FB_M_PARTS + 1]);      /* without it, the smaller one does */
     if (st.set.at_work) { st.set.stayed = 0; st.set.cut = (uint8_t)MIN(st.set.cut + 1, 9); }      /* it fell asleep the last time */
     st.set.at_work = 1;
     state_save();
@@ -337,6 +348,79 @@ static void develop(void)
     log_save();
 }
 
+/* -------------------------------------- a photo over the whole screen */
+
+big_view big;
+static void *view_block;
+
+static int view_memory(void)
+{
+    big.made = 0;
+    big.v = memory(sizeof(viewer), &view_block);
+    big.failed = !big.v;
+    return big.v != NULL;
+}
+
+/* First nobody can see it any more, then it goes. */
+static void view_free(void)
+{
+    void *b = view_block;
+    big.made = 0; big.v = NULL; view_block = NULL;
+    if (b) FreeMemory(b);
+    layer_free();
+}
+
+/* What a raw will look like, from the little picture inside it. */
+static int look(const roll *r, uint32_t key, int w, int h, int planar, uint8_t *yuv)
+{
+    char path[40]; fb_opts o; fb_io io; fb_raw raw; int rc;
+    photo_path(key, path);
+    memset(&o, 0, sizeof o);
+    o.ev = (int16_t)((r->push + mark_ev(key)) * 100 / 3); o.wb = st.set.wb; o.auto_ev = st.set.even;
+    io.ctx = &files; io.start = card_io_start; io.finish = card_io_finish; io.fresh = card_io_fresh; io.tick = NULL;
+    rc = card_open(&files, path, NULL) ? fb_look(&bench.work, &io, bench.tables, &o, &raw, w, h, planar, yuv) : FB_E_READ;
+    card_close(&files);
+    return rc;
+}
+
+/* The picture that is wanted. raw 0: of a print, from its small copy on the
+ * card; those from before 0.5.0 are smaller. 1: of a raw. -1: its film is gone. */
+static void view_wanted(const roll *r, int raw)
+{
+    uint32_t wish = big.wish, key = big.key, t = now(); viewer *v = big.v; int w = VIEW_W, h = VIEW_H, none, i;
+    if (raw < 0) none = 1;
+    else if (raw) none = look(r, key, w, h, 1, v->yuv);
+    else {
+        char path[48]; int n;
+        proof_path(r, key, path);
+        n = card_read(path, v->yuv, VIEW_SIZE);
+        if (n == PROOF_W * PROOF_H * 3 / 2) { w = PROOF_W; h = PROOF_H; }
+        none = n != w * h * 3 / 2;
+    }
+    big.made = 0;                       /* the screen can't have it while it changes */
+    if (!none) {
+        big.full = layer_wanted() && layer_memory();
+        if (big.full) layer_make(v, w, h); else view_make(v, w, h);
+    }
+    big.none = none; big.of = key; big.made = wish; lab.news++;
+    if (st.set.detail) note("a large picture took %d ms", (int)(now() - t));
+    /* somebody who turns the dial fast sees some of them, too */
+    for (i = 0; i < 10 && big.shown != wish; i++) msleep(10);
+}
+
+/* Leafing through a developed roll. */
+static void view_prints(void)
+{
+    int id = big.on; roll r;
+    if (!id) return;
+    if (!intact() || !roll_get(prints_of, &r)) big.failed = 1;
+    else if (view_memory()) while (big.on == id && !lab.hold && !going_off) {
+        if (big.made != big.wish) view_wanted(&r, 0); else take_semaphore(bell, 100);
+    }
+    lab.news++;
+    view_free();
+}
+
 /* -------------------------------------------------- the contact sheet
  * Stays at it while the screen is open: draws the page that it shows, and
  * draws a frame again when it has been made lighter or darker. The memory is
@@ -346,14 +430,8 @@ sheet_view sheet;
 
 static int thumb(const roll *r, uint32_t key, int slot)
 {
-    uint8_t *yuv = bench.work.part[FB_M_OUT]; char path[40]; fb_opts o; fb_io io; fb_raw raw; int rc;
-    photo_path(key, path);
-    memset(&o, 0, sizeof o);
-    o.ev = (int16_t)((r->push + mark_ev(key)) * 100 / 3); o.wb = st.set.wb; o.auto_ev = st.set.even;
-    io.ctx = &files; io.start = card_io_start; io.finish = card_io_finish; io.fresh = card_io_fresh; io.tick = NULL;
-    rc = card_open(&files, path, NULL) ? fb_look(&bench.work, &io, bench.tables, &o, &raw, THUMB_W, THUMB_H, yuv) : FB_E_READ;
-    card_close(&files);
-    if (!rc) d_thumb_make(slot, yuv);
+    uint8_t *yuv = bench.work.part[FB_M_OUT]; int rc = look(r, key, THUMB_W, THUMB_H, 0, yuv);
+    if (!rc) d_thumb_make(big.v->thumbs[slot], yuv);
     return rc;
 }
 
@@ -366,8 +444,9 @@ static void sheet_make(void)
     rolls_look();
     for (i = ROLLS - 1; i >= 0; i--) if (st.r[i].number && ((st.r[i].is == ROLL_WAITING && !st.r[i].done) || (st.r[i].is == ROLL_LOADED && st.r[i].frames))) list[n++] = st.r[i].number;
     if (n && (!intact() || !bench_make())) n = 0;               /* developing will say so */
+    if (n && !view_memory()) n = -2;                            /* it could develop, but nobody has seen the frames */
     sheet.rolls = n; lab.news++;
-    while (n && sheet.on == id && !lab.hold && !going_off) {
+    while (n > 0 && sheet.on == id && !lab.hold && !going_off) {
         if (step != sheet.step) {
             step = MIN(sheet.step, n - 1);
             if (!roll_get(list[step], &r)) break;
@@ -378,6 +457,10 @@ static void sheet_make(void)
             copy(sheet.file, r.film, sizeof sheet.file);
             page = -1; sheet.made_page = -1; sheet.ready = step + 1; lab.news++;
         }
+        if (big.on) {                   /* one of them, large, comes first */
+            if (big.made != big.wish) view_wanted(&r, film_is ? -1 : 1); else take_semaphore(bell, 100);
+            continue;
+        }
         if (page != sheet.page) { page = sheet.page; sheet.made = sheet.bad = sheet.again = 0; sheet.made_page = page; }
         for (i = 0; i < SHEET && page * SHEET + i < sheet.count; i++) if (!((sheet.made & ~sheet.again) >> i & 1)) break;
         if (i == SHEET || page * SHEET + i >= sheet.count) { take_semaphore(bell, 100); continue; }
@@ -385,6 +468,7 @@ static void sheet_make(void)
         if (film_is || thumb(&r, photo[sheet.first + page * SHEET + i], i)) sheet.bad |= 1u << i;
         sheet.made |= 1u << i; lab.news++;
     }
+    view_free();
     bench_free();
 }
 
@@ -503,6 +587,7 @@ static void lab_task(void)
             case LAB_DELETE:  delete_prints(); break;
             case LAB_KEEP:    keep(); break;
             case LAB_SHEET:   sheet_make(); break;
+            case LAB_VIEW:    view_prints(); break;
             }
             lab.doing = LAB_NONE; lab.news++;
             what = 0;
@@ -515,6 +600,8 @@ void lab_do(int what)
     cli_or(&asked, 1u << what);
     give_semaphore(bell);
 }
+
+void lab_wake(void) { give_semaphore(bell); }
 
 void lab_start(void)
 {

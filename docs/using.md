@@ -84,15 +84,20 @@ How long it takes is in [How it works](how-it-works.md#speed).
 ### The contact sheet
 
 Set *Before developing* to *Contact sheet*, and *Develop* begins with
-[all frames of the roll](screenshots/contact.png), small, on their film.
+[all frames of the roll](screenshots/contact.png) on their film, 12 on a page.
+SET on one shows it [over the whole screen](screenshots/large.png), and there you
+decide what becomes of it.
 
-| | |
-|---|---|
-| Either dial, or the joystick left and right | the next frame. 24 are on a page |
-| Joystick up and down | lighter and darker, in thirds of a stop, up to two stops |
-| SET | leaves the frame out, or takes it back in |
-| INFO | jumps to the button |
-| The button | the next roll, or *Develop* |
+| | On the sheet | Large |
+|---|---|---|
+| Either dial, or the joystick left and right | the next frame | the next frame |
+| Joystick up and down | lighter and darker | lighter and darker, while you watch |
+| SET | shows it large | leaves the frame out, or takes it back in |
+| INFO | jumps to the button | jumps to the button |
+| MENU | leaves | back to the sheet |
+
+Lighter and darker go in thirds of a stop, up to two stops. SET on the button goes
+on: to the next roll, or to *Develop*.
 
 A frame that is left out gets no print. Its raw stays, and you can take it back in
 later and develop the roll again. The marks are kept on the card, and count only
@@ -135,7 +140,8 @@ raws: `IMG_0042.CR2` becomes `IMG_0042.JPG`. They are ordinary JPEGs, 4368 x
 description.
 
 Canon's playback doesn't look into those folders. Look at the prints in *Rolls*
-→ *Look at the prints* instead. Or set *Prints go* to *Beside the raws*, if you
+→ *Look at the prints* instead: each one [fills the screen](screenshots/prints.png),
+and the dial goes to the next. Or set *Prints go* to *Beside the raws*, if you
 want them where the camera's own JPEGs would be. A JPEG that the camera made
 is never replaced.
 
@@ -143,7 +149,7 @@ is never replaced.
 
 *Rolls* lists them all, the newest first. SET on one:
 
-- **Look at the prints**
+- **Look at the prints,** one after the other, [over the whole screen](screenshots/prints.png)
 - **Print it again on another film.** This makes a second roll out of the same
   photos. The first one's prints stay.
 - **Delete its prints.** It asks first. The raws stay, always.
@@ -162,6 +168,7 @@ is never replaced.
 | When a roll is full | *Develop it* by itself; *Nothing*; *Light only*; *Light and screen* |
 | Before developing | Nothing, or [the contact sheet](#the-contact-sheet) |
 | Stay awake to develop | See [above](#staying-awake) |
+| Large photos | *16 colors*, picked for each photo; or *All colors*. See [below](#large-photos-in-all-colors) |
 | MENU opens | Filmback, or Canon's menu as before |
 | Start picture | See [below](#the-start-picture) |
 | Detailed log | For finding faults |
@@ -169,6 +176,24 @@ is never replaced.
 
 Each setting is saved as you change it. They live on the card, not in the
 camera.
+
+### Large photos in all colors
+
+Filmback draws on the layer of the screen that is made for menus. It has 16 colors
+at a time, so Filmback picks them anew for each photo and mixes the rest out of
+dots. That is what you get from the start, and it is safe.
+
+*Large photos* → *All colors* puts them on the layer below, the one that Canon's
+playback uses. That looks as good as this screen can. **As far as we know, nobody
+has ever done this on a 5D,** so try it at home first:
+
+- If the camera says no, Filmback goes on in 16 colors.
+- If the screen stands still, wait six seconds, or take the battery out for a
+  moment. At the next start the setting is off again.
+- Nothing is stored in the camera, and your photos have no part in it.
+
+Please [say what your camera did](https://github.com/au12/Filmback-5DC/issues),
+also if it just worked.
 
 ### The start picture
 

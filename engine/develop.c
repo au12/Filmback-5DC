@@ -49,7 +49,7 @@ typedef struct {
     int16_t   shine[3][MAX_MCU * 2 + 3];                /* the glow along the lines between the tiles */
     uint32_t  cross[MAX_MCU * 2 + 3];
     uint8_t   glow[FB_GLOW_W * FB_GLOW_H];
-    view      view[2];                  /* for the print's header, for the screen */
+    view      view[3];                  /* for the print's header; two for the screen */
     uint8_t   small[FB_THUMB_W * FB_THUMB_H * 3 / 2];
     uint8_t   thumb[FB_THUMB_MAX];
 
@@ -465,11 +465,12 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
     if (k->view[0].h > FB_THUMB_H) k->view[0].h = FB_THUMB_H;
     k->view[0].y = k->small; k->view[0].c[0] = k->small + FB_THUMB_W * FB_THUMB_H;
     k->view[0].c[1] = k->view[0].c[0] + FB_THUMB_W * FB_THUMB_H / 4;
-    if (o->proof) {
-        if (o->proof_w > FB_PROOF_MAX || (o->proof_w & 1) || (o->proof_h & 1)) return FB_E_MEMORY;
-        k->view[1].w = o->proof_w; k->view[1].h = o->proof_h;
-        k->view[1].y = o->proof; k->view[1].c[0] = o->proof + o->proof_w * o->proof_h;
-        k->view[1].c[1] = k->view[1].c[0] + o->proof_w * o->proof_h / 4;
+    for (i = 1; i < 3; i++) {
+        uint8_t *q = i == 1 ? o->proof : o->large; int w = i == 1 ? o->proof_w : o->large_w, h = i == 1 ? o->proof_h : o->large_h;
+        if (!q) continue;
+        if (w > FB_PROOF_MAX || (w & 1) || (h & 1)) return FB_E_MEMORY;
+        k->view[i].w = w; k->view[i].h = h;
+        k->view[i].y = q; k->view[i].c[0] = q + w * h; k->view[i].c[1] = q + w * h * 5 / 4;
     }
 
     /* ---- the picture */
@@ -519,6 +520,7 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
                 /* only whole rows, with their color */
                 if (o->proof_rows) *o->proof_rows = my + 1 == rows ? o->proof_h : ((my + 1) * (o->proof_h / 2) / rows) * 2;
             }
+            if (o->large) view_row(k, &k->view[2], my, cols, rows);
         }
     }
     fb_stream_close(&k->left);

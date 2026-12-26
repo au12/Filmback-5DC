@@ -59,8 +59,14 @@ Begin with a card that has nothing on it that you need, and a full battery.
       anything in the way? Any button but SET sends it away.
 - [ ] **New:** Fill another one and put the camera down. After the countdown it
       develops by itself. Half-press in the middle: it is ready for a photo at once.
+- [ ] **New:** Look at a roll in *Rolls* → *Look at the prints*. Each print fills
+      the screen in about half a second. Are the colors right?
 - [ ] **New:** Set *Before developing* to *Contact sheet* and develop. The small
-      pictures come up. Leave one out, make one lighter. Do the prints agree?
+      pictures come up. SET on one shows it large. Leave it out, go to the next one
+      and make it lighter. Do the prints agree?
+- [ ] **New, and never tried on a 5D:** Set *Large photos* to *All colors* and look at
+      the prints again. What does the screen show? Then press MENU, PLAY and MENU,
+      take a photo, and look at the prints once more. Is Canon's playback as always?
 - [ ] **New:** Set *Date on the print* to *Orange* and develop a frame. The date is
       at the bottom right, and it is the right one.
 - [ ] Set *Start picture* to *When the camera starts*, and switch off and on.

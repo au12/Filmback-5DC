@@ -204,9 +204,11 @@ typedef struct {
     uint8_t *proof;
     uint16_t proof_w, proof_h;
     volatile int *proof_rows;
+    uint8_t *large;                     /* optional: one more like it, of another size */
+    uint16_t large_w, large_h;
 } fb_opts;
 
-#define FB_PROOF_MAX 256
+#define FB_PROOF_MAX 384
 
 typedef struct {
     fb_raw   raw;
@@ -222,9 +224,10 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
 
 /* A small picture of a raw on this film, for a contact sheet: from the little
  * one inside it, without grain, glow or date. o: ev, wb and auto_ev count.
- * out: pw * ph times brightness, blue, red, each a byte. */
+ * out: pw * ph times brightness, blue, red, each a byte. planar: like a proof
+ * instead, all the brightness, then the blue and the red at half the size. */
 int fb_look(const fb_work *w, const fb_io *io, const fb_tables *t, const fb_opts *o,
-            fb_raw *raw, int pw, int ph, uint8_t *out);
+            fb_raw *raw, int pw, int ph, int planar, uint8_t *out);
 
 /* Only reads the header: for listing rolls. scratch: FB_CHUNK bytes. */
 int fb_raw_info(const fb_io *io, uint8_t *scratch, uint32_t uncached, fb_raw *r);

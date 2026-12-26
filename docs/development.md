@@ -27,6 +27,7 @@ with a film, and `build/vcam` is the virtual 5D.
 | `app/` | The main program: rolls, the darkroom, the card, the screens |
 | `app/screens/` | One file a screen |
 | `app/can.c`, `letters.c` | The cartridges, and their letters as outlines. `tools/mkletters.py` makes the letters |
+| `app/view.c`, `layer.c` | A photo over the whole screen: in 16 colors of its own, or on Canon's photo layer |
 | `app/marks.c` | Which frames are left out, lighter or darker: `FILMBACK/MARKS.DAT` |
 | `films/` | The recipes |
 | `web/` | The [Film Lab](https://au12.github.io/Filmback-5DC/): the page, and the engine built for the browser |
@@ -143,6 +144,7 @@ does something else, teach it to the virtual one first, then fix Filmback.
 | `app.py` | Filmback used the way people use it. Every screen, every text |
 | `full.py` | A full roll: the light, and the screen that comes up by itself |
 | `sheet.py` | The contact sheet: frames left out, lighter, darker; and the date |
+| `view.py` | Photos over the whole screen, from the prints and from the contact sheet; Canon's photo layer, with every answer it may give |
 | `web.py` | The Film Lab prints the same as the camera, dot for dot; and, where playwright is installed, a browser that uses the page |
 | `opening.py` | The start picture, buttons and photos in the middle of it, and a camera that doesn't take it well |
 | `trouble.py` | The battery out, writes and reads refused, a monkey at the buttons |

@@ -42,6 +42,8 @@ FFB167C0 2012  unknown_gui_function
 FF814618 2012  bindGUISwitchCBR
 FFB09E84 2012  BmpDDev_take
 FFB09EA8 2012  BmpDDev_give
+FFB0D9FC asked DisplayImagePhysicalScreen: which photo lies below the menu
+FFB0E070 asked the end of RefreshImageVram: and it happens
 FFAB3B88 2012  prop_register_slave
 FFAB3CD4 2012  prop_cleanup
 FFAB3D44 2012  prop_request_change

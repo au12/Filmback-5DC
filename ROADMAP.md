@@ -3,7 +3,9 @@
 ## Next
 
 0.4.0 works well on a real 5D. Next: more rolls, and more cameras. Whether *Stay
-awake to develop* works, and whether developing by itself is welcome or in the way.
+awake to develop* works, whether developing by itself is welcome or in the way, and
+what a real 5D does with *Large photos: All colors*. If that works, it can become
+what everybody gets.
 
 ## Ideas
 
@@ -37,6 +39,8 @@ awake to develop* works, and whether developing by itself is welcome or in the w
 
 ## Shipped
 
+- **v0.5.0** Photos over the whole screen, from a developed roll and from the
+  contact sheet, which has larger frames.
 - **v0.4.0** Develops a full roll by itself; a contact sheet to choose from; the
   date on the print; cartridges drawn after the real ones; the Film Lab develops
   whole rolls.
