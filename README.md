@@ -161,8 +161,13 @@ But it wouldn't exist without what its people found out.
   format is its own.
 - [M-Film](https://github.com/HNGSeries/mfilm-canon-film-simulation): shoot
   first, develop the roll later, and cartridges that look like the real ones.
-- The [RawTherapee Film Simulation Collection](https://rawpedia.rawtherapee.com/Film_Simulation)
-  by Pat David, Pavlov Dmitry and Michael Ezra: how each film turns its colors.
+- What others have read from the makers' data sheets and measured on film:
+  [spektrafilm](https://github.com/andreavolpato/spektrafilm) by Andrea Volpato,
+  [Film Lab](https://github.com/risan/filmlab) by risan,
+  [FLX Film Lab](https://github.com/taketime/flx-film-lab) by F. Jablonka,
+  [Negs](https://github.com/noahhaasis/negs), and the
+  [RawTherapee Film Simulation Collection](https://rawpedia.rawtherapee.com/Film_Simulation)
+  by Pat David, Pavlov Dmitry and Michael Ezra. The films are made from it.
 - [Soup Stocks](https://jiijii0.github.io/soup-stocks/), the first page to make
   films for a 5D.
 - dcraw, LibRaw and ExifTool, for what is in a CR2.

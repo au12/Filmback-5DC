@@ -6,6 +6,7 @@
 - **A new word for recipes:** `LAYERS` says how much red, green and blue light each layer of a film sees. Recipes without it print as before.
 
 ### Changed
+- **New recipes for every film but Tri-X 400.** They are worked out from the makers' data sheets and set against what has been measured on real film: a color chart on Portra 400, and Fujifilm's own numbers for its slides. All are calmer, because the old ones followed tables that were about a fifth too colorful. Vision3 500T is now the print that a cinema shows, CineStill 800T has neutral shadows, and Acros 100 has lost its dark skies. [Films](https://github.com/au12/Filmback-5DC/blob/main/docs/films.md) shows them all. **Develop your rolls before you update:** one that isn't developed yet gets the new look.
 - **Halation is more like the real thing.** Only the red in a light glows now, as in film: a red lamp does, a green or a blue one hardly. The corners of a window no longer flare like lamps, and a bright sky or a white wall gets no red of its own. How strong a white lamp glows on CineStill is as it was.
 - **A film that you have changed stays yours.** `prepare-card.sh` used to put Filmback's own film over one that you had changed under its old name, and the same with `ORDER.TXT`. Now yours stays, and it says so.
 

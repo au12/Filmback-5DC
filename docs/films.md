@@ -13,31 +13,31 @@ are from.](photos/README.md))
 
 ### Kodak Portra 400
 
-Bright, soft contrast, gentle warmth in the middle tones. Lit faces keep their detail. The one to start with.
+Soft contrast, gentle warmth, quiet greens. Lit faces keep their detail. The one to start with.
 
 ![Portra 400](films/portr400.jpg)
 
 ### Kodak Gold 200
 
-Yellow light, red a little ahead, blue a little behind. Shadows stay open. *Tuned by hand,* see below.
+Warm light, sunny skin, skies a little pale. Holidays and birthdays.
 
 ![Gold 200](films/gold200.jpg)
 
 ### Kodak Portra 160
 
-Portra 400 with less of everything: less color, less grain, softer still.
+Portra 400 with a little less of everything: less color, less grain.
 
 ![Portra 160](films/portr160.jpg)
 
 ### Kodak Portra 800
 
-Warmer and denser than the 400, for lamps and late light.
+Richer and a little warmer than the 400, with more grain, for lamps and late light.
 
 ![Portra 800](films/portr800.jpg)
 
 ### Kodak UltraMax 400
 
-More color and contrast than Gold, less yellow. Blue skies stay blue. *Tuned by hand,* see below.
+More color and contrast than Gold, less yellow.
 
 ![UltraMax 400](films/ultramax.jpg)
 
@@ -49,13 +49,13 @@ The strongest color of the negatives, very fine grain. Loves red, less kind to f
 
 ### Fujifilm Pro 400H
 
-Pale greens, light and airy. The wedding film. At its best a stop over: push the roll +1. *Tuned by hand,* see below.
+Pale greens, light and airy. The wedding film, one stop over, as people shot it.
 
 ![Pro 400H](films/pro400h.jpg)
 
 ### Fujifilm Superia 400
 
-The supermarket film. Green in the shadows, warm light.
+The supermarket film. A hint of green, more snap than the portrait films.
 
 ![Superia 400](films/superia4.jpg)
 
@@ -63,13 +63,13 @@ The supermarket film. Green in the shadows, warm light.
 
 ### CineStill 800T
 
-Movie film without the layer that stops light from bouncing back. So every lamp gets a red halo. Teal shadows. With *White balance* on *The film's*, daylight turns blue. *Tuned by hand,* see below.
+Movie film without the layer that stops light from bouncing back. So every lamp gets a red halo. The colors are soft and the shadows neutral. With *White balance* on *The film's*, daylight turns blue.
 
 ![CineStill 800T](films/cine800t.jpg)
 
 ### Kodak Vision3 500T
 
-The movie film underneath, as it is meant to be: flat, soft, open shadows, no red halos. *Tuned by hand,* see below.
+The movie film underneath, as a cinema shows it: a print with deep blacks and rich color, no red halos.
 
 ![Vision3 500T](films/vision5.jpg)
 
@@ -77,19 +77,19 @@ The movie film underneath, as it is meant to be: flat, soft, open shadows, no re
 
 ### Kodak Kodachrome 64
 
-Dense shadows, brick reds, yellowish light. Old magazines.
+Warm reds, quiet skies, yellowish light. Old magazines.
 
 ![Kodachrome 64](films/kodachrm.jpg)
 
 ### Kodak Ektachrome E100
 
-Slide film: clear, a little cool, clean whites.
+Slide film: clean, neutral, honest color.
 
 ![Ektachrome E100](films/ektachr.jpg)
 
 ### Fujifilm Provia 100F
 
-The neutral slide.
+The neutral slide, with a little snap.
 
 ![Provia 100F](films/provia.jpg)
 
@@ -103,7 +103,7 @@ For landscapes. Greens and blues go deep, contrast is high. Not for faces.
 
 ### Kodak Tri-X 400
 
-Reportage: deep blacks, bright whites, grain you can see, skies a little darker. *Tuned by hand,* by Adam, who shoots it.
+Reportage: deep blacks, bright whites, grain you can see, skies a little darker. By Adam, who shoots it.
 
 ![Tri-X 400](films/trix400.jpg)
 
@@ -115,19 +115,19 @@ The same speed, flatter and more even.
 
 ### Ilford FP4 Plus 125
 
-Finer and smoother, a bit more snap than HP5.
+Finer and smoother than HP5, with long, even tones.
 
 ![FP4 Plus 125](films/fp4.jpg)
 
 ### Kodak T-Max 100
 
-The sharpest and nearly without grain.
+The sharpest, with very fine grain.
 
 ![T-Max 100](films/tmax100.jpg)
 
 ### Fujifilm Acros 100
 
-As smooth, with more contrast; blue skies go darker.
+The smoothest of all, with soft grays. Skies stay light.
 
 ![Acros 100](films/acros100.jpg)
 
@@ -147,36 +147,37 @@ No film at all. The camera's own colors, as clean as they come.
 
 ## How close are they?
 
-Closer than the ones before 0.3, and still not the real thing. A roll of film
-looks different from every scanner and every lab, so there is no single right
-answer to hit. This is what they were matched to:
+Closer than ever, and still not the real thing. A roll of film looks different
+from every scanner and every lab, so there is no single right answer to hit.
+What each film rests on, and how sure that is, stands in
+[Matching](https://github.com/au12/Filmback/blob/main/docs/matching.md) of the
+[Filmback for all cameras](https://github.com/au12/Filmback), where the films
+are made. In short:
 
-- **Tones.** The shape of each curve follows what is known of the film: how hard
-  it is, how open its shadows are, which color leads where. For Portra 400 and
-  Gold 200 that was also measured in scans of real rolls that people put
-  online. Portra's scans are bright and nearly neutral; Gold's middle tones have
-  more red and clearly less blue.
-- **Color.** What happens to each hue was fitted to the RawTherapee Film
-  Simulation Collection, tables that others made by comparing real film with
-  digital photos. Blues follow them only part of the way, because several of the
-  tables turn skies in a way that the scans don't.
-- **Six are tuned by hand.** There was no table for Gold 200, UltraMax 400, Pro
-  400H, CineStill 800T and Vision3 500T. They start from the closest relative and
-  go on from there by eye and by description. Tri-X 400 is a recipe made by eye in
-  the Film Lab.
+- **Colors and tones** were worked out from the makers' data sheets: what light
+  each layer of a film sees, its curves, its dyes, then a scan, a print or a
+  light table. Where real film has been measured, they were set on that: a color
+  chart on Portra 400, and Fujifilm's own numbers for its slides.
+- **What a film's look is.** A color negative has none until somebody prints or
+  scans it. Ours are a neutral lab scan with a little of a paper print in it. A
+  slide is seen on a light table, Vision3 500T is its cinema print, black and
+  white is developed as the maker says.
+- **Kodachrome 64 and Ektachrome E100** are the least sure. Nobody has published
+  a measurement of them, so they are half the data sheets and half a table that
+  others made by eye. Tri-X 400 is a recipe by eye, made in the Film Lab.
 - **Grain** is made of tens of thousands of soft specks in random places and of
   many sizes, strongest in the middle tones. On color film each color has specks
-  of its own. How strong it is, how fine and how colorful was set against a lab
-  scan of CineStill 800T; the other films follow from there by their makers'
-  figures and by what they are known for, from Acros to Delta 3200. No two spots
-  of a print and no two photos have the same grain.
+  of its own. How strong it is follows the makers' figures, through the same test
+  as in their data sheets: a flat gray, seen through a tiny round hole. No two
+  spots of a print and no two photos have the same grain.
 - **Halation.** Light that goes through the film, bounces off the back of its
   base and exposes it again from behind. Because of the angles it comes back in
   a ring: a small lamp has a dark gap round it and then a red edge, a large one
   a full red halo. It is added to the light, before the film's curves, so it is
   orange close by and red farther out, and shows on black but not on white. Size
-  and falloff were set against the same kind of scan. Most films have a layer
-  against it, so it is hardly there; CineStill has it taken off.
+  and falloff were set against lab scans of CineStill 800T. Most films have a layer
+  against it, so it is hardly there; slides, black and white and Vision3 have
+  none. CineStill has that layer taken off.
   Inside a bright sky or window nothing is added: as much light comes back there
   as goes away.
 - **What glows is the red in a light,** because the lowest layer sees red. A red
