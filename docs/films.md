@@ -177,10 +177,16 @@ answer to hit. This is what they were matched to:
   orange close by and red farther out, and shows on black but not on white. Size
   and falloff were set against the same kind of scan. Most films have a layer
   against it, so it is hardly there; CineStill has it taken off.
-- **How bright a lamp is** a raw doesn't say, because the sensor clips. Filmback
-  takes a small clipped spot with darkness around it for a lamp, and a large one
-  for a window or a sky. It can be wrong: a white shirt in the sun may glow
-  more than it would on film.
+  Inside a bright sky or window nothing is added: as much light comes back there
+  as goes away.
+- **What glows is the red in a light,** because the lowest layer sees red. A red
+  lamp glows, a green or a blue one hardly. If one is so bright that the sensor
+  is full in all three colors, a raw doesn't say any more which color it was,
+  and it glows like a white one.
+- **How bright a lamp is** a raw doesn't say either. Filmback takes a small spot
+  with full red and darkness around it for a lamp, and a large one for a window
+  or a sky. It can be wrong: a white shirt in the sun may glow more than it
+  would on film.
 
 Nobody has held a print next to a frame of real film from the same scene yet.
 If you do, a photo of each would help more than anything.
@@ -243,7 +249,8 @@ come first, and the others follow by name.
 | `CONTRAST` | 40 to 200 | of the base print; 100 is normal |
 | `CURVE` | pairs, 0 to 255 | in, out, in, out ... up to 20 pairs. A straight line changes nothing |
 | `CURVE_R` `CURVE_G` `CURVE_B` | the same | for one color, after the common curve |
-| `MIX` | nine, in percent | how much of red, green and blue goes into red, then into green, then into blue. Film layers see a bit of each other's color. Each row is brought to 100 |
+| `LAYERS` | nine, in percent | how much red, green and blue light the film's red layer sees, then its green one, then its blue one. A row that adds up to more or less than 100 is brought there, so gray stays gray. Black and white has `BW` instead |
+| `MIX` | nine, in percent | the same on the print, once the light has become one: how much of red, green and blue goes into red, then into green, then into blue. Each row is brought to 100 |
 | `FADE` | two, -50 to 100 | how much color goes away in the deepest shadows and in the brightest light, in percent. 41 and 55 if left out |
 | `SAT` | 0 to 400 | how much color, in percent |
 | `HUE_SAT` | six, 0 to 400 | the same for reds, yellows, greens, cyans, blues, magentas |

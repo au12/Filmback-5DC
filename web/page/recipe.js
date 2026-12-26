@@ -8,14 +8,14 @@ export const blank = () => ({
   name: "My film", maker: "Filmback", desc: "", iso: 400, kind: "NEGATIVE", wb: "AS_SHOT",
   accent: [242, 172, 40], accent2: [240, 236, 226], accent3: [206, 40, 40], label: 2, words: "",
   exposure: 0, contrast: 100, curve: [], curveR: [], curveG: [], curveB: [],
-  mix: [100, 0, 0, 0, 100, 0, 0, 0, 100], fade: [41, 55], sat: 100,
+  layers: [100, 0, 0, 0, 100, 0, 0, 0, 100], mix: [100, 0, 0, 0, 100, 0, 0, 0, 100], fade: [41, 55], sat: 100,
   hueSat: [100, 100, 100, 100, 100, 100], hueRot: [0, 0, 0, 0, 0, 0], hueLum: [100, 100, 100, 100, 100, 100],
   splitSh: [0, 0, 0], splitHi: [0, 0, 0], bw: null,
   halation: [0, 232, 26], halTint: [255, 80, 40], grain: 0, grainSize: 30, sharp: 35,
 });
 
 const LISTS = {
-  ACCENT: "accent", ACCENT2: "accent2", ACCENT3: "accent3", MIX: "mix", FADE: "fade", HUE_SAT: "hueSat", HUE_ROT: "hueRot", HUE_LUM: "hueLum",
+  ACCENT: "accent", ACCENT2: "accent2", ACCENT3: "accent3", LAYERS: "layers", MIX: "mix", FADE: "fade", HUE_SAT: "hueSat", HUE_ROT: "hueRot", HUE_LUM: "hueLum",
   SPLIT_SH: "splitSh", SPLIT_HI: "splitHi", HALATION: "halation", HAL_TINT: "halTint",
 };
 const NUMBERS = { ISO: "iso", LABEL: "label", EXPOSURE: "exposure", CONTRAST: "contrast", SAT: "sat", GRAIN: "grain", GRAIN_SIZE: "grainSize", SHARP: "sharp" };
@@ -77,7 +77,7 @@ export function write(r, notes = true) {
   if (r.kind === "BW") say("BW", list(r.bw));
   for (const [k, f] of Object.entries(CURVES)) if (r[f].length > 1) say(k, r[f].map((p) => `${n(p[0])} ${n(p[1])}`).join("  "));
   if (r.kind !== "BW") {
-    if (!same(r.mix, d.mix)) say("MIX", [0, 3, 6].map((i) => list(r.mix.slice(i, i + 3))).join("  "));
+    for (const [k, f] of [["LAYERS", "layers"], ["MIX", "mix"]]) if (!same(r[f], d[f])) say(k, [0, 3, 6].map((i) => list(r[f].slice(i, i + 3))).join("  "));
     if (r.sat !== 100) say("SAT", n(r.sat));
     if (!same(r.hueSat, d.hueSat)) say("HUE_SAT", list(r.hueSat));
     if (!same(r.hueRot, d.hueRot)) say("HUE_ROT", list(r.hueRot));

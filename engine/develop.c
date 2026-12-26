@@ -133,13 +133,14 @@ static int meter_read(work *k, uint32_t gr, uint32_t gb, uint32_t hist[64])
     uint32_t *lin = k->clean[0], *red = lin + 768; fb_job j; const uint8_t *p = k->w->part[FB_M_IN] + (k->io->fresh ? 0 : k->w->uncached);
     uint32_t lim = FB_CLAMP(FB_MIN(gr, gb), 4096u, 8192u) << 4;
     if (!r->small_at || r->small_w != FB_GLOW_W || r->small_h != FB_GLOW_H) return 0;
-    /* light times weight in the gray, for each color; and then in what comes
-     * back from the film's base, which is red more than anything */
+    /* light times weight in the gray, for each color; and then for the glow,
+     * which exposes the film's red layer: so 7/4 of the red less 3/4 of the
+     * green, since a good part of a green light gets through a sensor's red */
     for (c = 0; c < 3; c++) for (x = 0; x < 256; x++) {
         uint32_t l = fb_small_light((int)x), g = c == 0 ? gr : c == 1 ? 4096 : gb;
         l = ((l >> 2) * (g >> 2)) >> 8;                         /* white balanced */
         lin[c * 256 + x] = (l * (c == 0 ? 64u : c == 1 ? 166u : 26u)) >> 10;   /* / 4 pixels */
-        red[c * 256 + x] = (FB_MIN(l, lim) * (c == 0 ? 128u : c == 1 ? 102u : 26u)) >> 8;
+        if (c < 2) red[c * 256 + x] = (FB_MIN(l, lim) * (c == 0 ? 7u : 3u)) >> 2;
     }
     memset(hist, 0, 64 * 4);
     memset(&j, 0, sizeof j);
@@ -158,7 +159,7 @@ static int meter_read(work *k, uint32_t gr, uint32_t gb, uint32_t hist[64])
             for (i = 0; i < 4; i++) {
                 const uint8_t *q = a + (i & 1) * 3 + (i >> 1) * row;
                 s += lin[q[0]] + lin[256 + q[1]] + lin[512 + q[2]];
-                if (k->t->has_glow) to[(i & 1) + (i >> 1) * FB_GLOW_W] = fb_glow_cell(red[q[0]] + red[256 + q[1]] + red[512 + q[2]], FB_MAX(FB_MAX(q[0], q[1]), q[2]) >= 250);
+                if (k->t->has_glow) to[(i & 1) + (i >> 1) * FB_GLOW_W] = fb_glow_cell((uint32_t)FB_MAX((int)red[q[0]] - (int)red[256 + q[1]], 0), q[0] >= 250);
             }
             /* the edges don't count, the center counts double */
             if (y >= 8 && y < FB_GLOW_H - 8 && x >= 12 && x < FB_GLOW_W - 12)

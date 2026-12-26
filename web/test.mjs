@@ -37,6 +37,10 @@ for (const f of films) {
   check(new Set(a).size > 3, `${f}: there is something on its label`);
 }
 check(read("NAME A\nWORDS b c\nACCENT3 1 2 3\n").words === "b c" && blank().accent3.length === 3, "the words on a label and its third color");
+{ const text = "NAME A\nLAYERS 79 19 2 3 88 9 3 4 93\nMIX 110 -5 -5 0 100 0 0 0 100\n", film = read(text), again = read(write(film));
+  check(film.layers.join() === "79,19,2,3,88,9,3,4,93" && again.layers.join() === film.layers.join() && again.mix.join() === film.mix.join() && !write(read("NAME A\n")).includes("LAYERS"), "what the film's layers see stays in the recipe", write(film));
+  const line = (t) => { e.memory().set(new TextEncoder().encode(t), e.textAt); return e.core.lab_film(e.textAt, t.length); };
+  check(line(text) === 0 && line("NAME A\nLAYERS 10 5 0 0 100 0 0 0 100\n") === 2, "a layer that sees nothing is a mistake"); }
 
 /* the small picture: the plain one with the film on top is what the camera's
  * contact sheet shows; the page changes films that way */

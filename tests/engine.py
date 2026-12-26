@@ -42,7 +42,9 @@ r = sh(tool("armtest"), tool("arm-fast.elf"))
 check(r.returncode == 0, "assembly and C agree", (r.stdout + r.stderr).decode()[-400:])
 
 # ---- 2
-for i, film in enumerate(FILMS):
+layers = tmp("layers.flm")              # a film whose layers see each other's light
+open(layers, "w").write("NAME Layers\nCONTRAST 92\nLAYERS 70 26 4 -6 104 2 3 12 85\nMIX 110 -8 -2 0 100 0 0 -4 104\nCURVE 0 6 128 126 255 250\nHALATION 60 232 26\nGRAIN 20\n")
+for i, film in enumerate([*FILMS, layers]):
     raw = photos.path(f"s{i % 6}")
     out = [tmp("fast.jpg"), tmp("plain.jpg"), tmp("pc.jpg")]
     date = ["--stamp", i % 4]           # every kind of date, and none
@@ -87,6 +89,28 @@ check(abs(gray(0.0625, "--ev", 1).mean() - mid.mean()) < 1.5, "one stop up is on
 check(abs(gray(0.25, "--ev", -1).mean() - mid.mean()) < 1.5, "one stop down is one stop down")
 warm = gray(0.125, gains=(1.3, 1.0, 2.6))
 check(abs(warm - warm.mean()).max() < 1.5, "lamp light is balanced away", warm)
+
+# what the film's layers see of the light
+word = tmp("word.flm")
+
+
+def layered(line, start="NAME A", of=None):
+    """The print of a recipe with that line in it, or what fbdev says."""
+    open(word, "w").write(f"{start}\n{line}\n")
+    r = sh(tool("fbdev"), word, of or tmp("g.cr2"), tmp("w.jpg"), "--seed", 1)
+    return open(tmp("w.jpg"), "rb").read() if r.returncode == 0 else (r.stdout + r.stderr).decode()
+
+
+colors = photos.path("s1")
+none, same, twice, half = (layered(x, of=colors) for x in ("", "LAYERS 100 0 0 0 100 0 0 0 100", "LAYERS 140 60 0 0 200 0 -20 20 200", "LAYERS 70 30 0 0 100 0 -10 10 100"))
+check(none == same, "LAYERS that see one color each change nothing")
+check(none != half and twice == half, "a row of LAYERS is brought to 100")
+check(layered("LAYERS 70 30 0 0 100 0 0 0 100", "NAME A\nBW 30 59 11", colors) == layered("", "NAME A\nBW 30 59 11", colors), "black and white has BW, not LAYERS")
+check("line 2" in str(layered("LAYERS 100 0 0 10 5 0 0 0 100")) and "line 2" in str(layered("LAYERS 100 0 0 0 100 0")), "a row of LAYERS that adds up to nothing is a mistake", layered("LAYERS 100 0 0 10 5 0 0 0 100")[:80])
+for x in (.004, .02, .125, .5, .95):
+    open(word, "w").write("NAME A\nLAYERS 60 30 10 -20 130 -10 5 25 70\n")
+    a, b = gray(x, "--no-grain", film=word), gray(x, "--no-grain")
+    check(abs(a - b).max() < .5, f"a gray of {x} stays gray, whatever the layers see", (a, b))
 
 # grain must look like dust, not like cloth: the same across as down, and
 # without a rhythm
@@ -187,6 +211,22 @@ img = flat(.05)
 img[:, 1088:] = 1.5
 g = shot(img, film("CINE800T"), "--no-grain") - shot(img, none, "--no-grain")
 check(1 < g[200:1200, 1066:1076, 0].mean() < 60, "a white sky glows a little, not like a lamp", g[200:1200, 1066:1076].mean((0, 1)))
+img[:, 1088:] = .3
+g = shot(img, film("CINE800T"), "--no-grain") - shot(img, none, "--no-grain")
+check(abs(g[200:1200, 1300:2000]).max() < 2, "a light wall gets nothing added inside", abs(g[200:1200, 1300:2000]).max())
+
+# a red and a green lamp, just as bright; and a window: its corners are no lamps
+img = flat(.003)
+img[(yy - 700) ** 2 + (xx - 500) ** 2 < 800] = (2, .04, .04)
+img[(yy - 700) ** 2 + (xx - 1300) ** 2 < 800] = (.04, 2, .04)
+g = shot(img, film("CINE800T"), "--no-grain") - shot(img, none, "--no-grain")
+red, green = (g[..., 0][abs(np.hypot(yy - 700, xx - x) - 41) < 3].mean() for x in (500, 1300))
+check(red > 15 and red > 2 * green, "a red lamp glows, a green one hardly", np.round([red, green]))
+img = flat(.05)
+img[400:1000, 700:1500] = 4
+g = shot(img, film("CINE800T"), "--no-grain") - shot(img, none, "--no-grain")
+corner, side = g[380:394, 680:694, 0].mean(), g[600:800, 680:694, 0].mean()
+check(corner < side + 4, "a window glows along its sides, not from its corners", np.round([corner, side]))
 
 g = shot(flat(.125), film("TRIX400"))[8:1448, 8:2168].mean(2)
 g -= g.mean()
@@ -279,7 +319,7 @@ for n in range(FUZZ):
         d[at:at + 5000] = rng.choice([bytes(5000), b"\xff" * 5000, os.urandom(5000)])
     tried.append(pool.submit(harmless, f"damaged raw {n}", bytes(d), rng.choice(FILMS)))
     settle(20)
-text = open(FILMS[0], "rb").read()
+text = open(FILMS[0], "rb").read() + b"LAYERS 80 15 5 5 90 5 0 10 90\n"
 for n in range(FUZZ):
     d = bytearray(text)
     for _ in range(rng.randint(1, 30)):

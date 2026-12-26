@@ -104,7 +104,8 @@ typedef struct {
     float base_a, base_c, gain;
     float curves[3][257];               /* master and own curve together  */
     float hs[7], hr[7], hl[7];
-    float mix[3][3]; int mixes;
+    float layers[3][3], mix[3][3];      /* of the light, and of the print */
+    int overlap, mixes;
 } look;
 
 /* The base print: contrast like Canon's Standard, with a longer shoulder.
@@ -133,19 +134,21 @@ static void fit(float *c, float hi)
     for (i = 0; i < 3; i++) c[i] = clampf(c[i], 0, hi);
 }
 
+/* Three rows of three: how much of red, green and blue goes into each of them. */
+static void through(const float *m, float *v)
+{
+    const float r = v[0], g = v[1], b = v[2]; int i;
+    for (i = 0; i < 3; i++, m += 3) v[i] = m[0] * r + m[1] * g + m[2] * b;
+}
+
 /* From a plain print to the film's, 0..255: its layers, curves, colors, tints. */
 static void film_look(const look *k, float *v)
 {
     const fb_film *f = k->f; int i; float y;
 
-    /* the film's layers each see a little of the other colors, and hold each
-     * other back: this is where films differ most */
-    if (k->mixes && !f->bw) {
-        float c[3];
-        for (i = 0; i < 3; i++) c[i] = k->mix[i][0] * v[0] + k->mix[i][1] * v[1] + k->mix[i][2] * v[2];
-        fit(c, 255.0f);
-        for (i = 0; i < 3; i++) v[i] = c[i];
-    }
+    /* the film's layers hold each other back, and their dyes overlap: this is
+     * where films differ most */
+    if (k->mixes && !f->bw) { through(k->mix[0], v); fit(v, 255.0f); }
 
     for (i = 0; i < 3; i++) {
         float x = v[i]; int n = (int)x;
@@ -203,6 +206,16 @@ static void film_look(const look *k, float *v)
     fit(v, 255.0f);
 }
 
+/* Light with a color outside sRGB, one of the three below zero: ease it in. */
+static void ease(float *v)
+{
+    float mn = FB_MIN(v[0], FB_MIN(v[1], v[2])), g, y; int i;
+    if (mn >= 0) return;
+    g = FB_MAX(0.2126f * v[0] + 0.7152f * v[1] + 0.0722f * v[2], 0.0f);
+    y = g > 0 ? g / (g - mn) : 0;
+    for (i = 0; i < 3; i++) v[i] = g + (v[i] - g) * y;
+}
+
 /* rgb: light in the camera's colors, white balanced, 1 = green clips.
  * Out: the finished print, 0..255. */
 static void film_color(const look *k, const float *rgb, float *v)
@@ -213,16 +226,7 @@ static void film_color(const look *k, const float *rgb, float *v)
         v[i] = 0;
         for (j = 0; j < 3; j++) v[i] += k->m[i][j] * FB_MAX(rgb[j], 0.0f);
     }
-    /* colors outside sRGB: ease them in */
-    {
-        float mn = FB_MIN(v[0], FB_MIN(v[1], v[2]));
-        if (mn < 0) {
-            y = FB_MAX(0.2126f * v[0] + 0.7152f * v[1] + 0.0722f * v[2], 0.0f);
-            y = y > 0 ? y / (y - mn) : 0;
-            { float g = FB_MAX(0.2126f * v[0] + 0.7152f * v[1] + 0.0722f * v[2], 0.0f);
-              for (i = 0; i < 3; i++) v[i] = g + (v[i] - g) * y; }
-        }
-    }
+    ease(v);
 
     if (f->bw) {                        /* black and white: mix, then tone */
         y = 0; j = 0;
@@ -284,6 +288,17 @@ static uint32_t axis_entry(const int16_t *node, int x, int step)
     return (uint32_t)fr << 16 | (uint32_t)(n * step);
 }
 
+/* Each row of LAYERS or MIX brought to 1, so gray stays gray. 0: they change nothing. */
+static int rows(const int16_t *m, float *to)
+{
+    int i, k, on = 0;
+    for (i = 0; i < 3; i++, m += 3) for (k = 0; k < 3; k++) {
+        *to++ = (float)m[k] / (float)(m[0] + m[1] + m[2]);
+        on |= m[k] != (i == k ? 100 : 0);
+    }
+    return on;
+}
+
 static void recipe(look *q, const fb_film *f)
 {
     int i, j;
@@ -300,10 +315,8 @@ static void recipe(look *q, const fb_film *f)
         q->hr[i] = (float)f->hue_rot[j] * (3.14159265f / 180.0f);
     }
 
-    for (i = q->mixes = 0; i < 3; i++) {
-        float s = (float)(f->mix[i][0] + f->mix[i][1] + f->mix[i][2]);
-        for (j = 0; j < 3; j++) { q->mix[i][j] = (float)f->mix[i][j] / s; q->mixes |= f->mix[i][j] != (i == j ? 100 : 0); }
-    }
+    q->mixes = rows(f->mix[0], q->mix[0]);
+    q->overlap = rows(f->layers[0], q->layers[0]) && !f->bw;
 }
 
 /* Contrast like Canon's Standard at 100. Middle gray and white stay put. */
@@ -321,15 +334,20 @@ void fb_film_look(const fb_film *f, const float *rgb, int n, float *out)
     static look k, plain; static float harder[257]; int i, j;
     recipe(&k, f);
     set_contrast(&k, f->contrast); set_contrast(&plain, 100);
-    for (i = 0; i < 257; i++) {         /* the light behind each brightness, printed harder or softer */
+    for (i = 0; i < 257; i++) {         /* the light behind each brightness, printed harder or softer; or that light, for LAYERS */
         float lo = 0, hi = 1.4f;
         for (j = 0; j < 20; j++) { float x = (lo + hi) * 0.5f; if (255.0f * srgb(base_print(&plain, x)) < (float)i) lo = x; else hi = x; }
-        harder[i] = f->contrast == 100 ? (float)i : i < 1 ? 0 : i > 254 ? 255.0f : 255.0f * srgb(base_print(&k, lo));
+        harder[i] = k.overlap ? (i ? lo : 0) : f->contrast == 100 ? (float)i : i < 1 ? 0 : i > 254 ? 255.0f : 255.0f * srgb(base_print(&k, lo));
     }
     for (; n > 0; n--, rgb += 3, out += 3) {
         for (i = 0; i < 3; i++) {
             float x = clampf(rgb[i], 0, 255.0f); int at = (int)x;
             out[i] = harder[at] + (harder[at + 1] - harder[at]) * (x - (float)at);
+        }
+        if (k.overlap) {
+            through(k.layers[0], out);
+            ease(out);
+            for (i = 0; i < 3; i++) out[i] = 255.0f * srgb(base_print(&k, clampf(out[i], 0, 1.4f)));
         }
         if (f->bw) {                    /* mixed as light */
             float y = 0; int s = f->bw_mix[0] + f->bw_mix[1] + f->bw_mix[2];
@@ -351,6 +369,11 @@ int fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], fb_tables *t)
     if (matrix(cam_xyz, k.m)) return FB_E_RECIPE;
     set_contrast(&k, f->contrast);
     recipe(&k, f);
+    if (k.overlap) for (i = 0; i < 3; i++) {    /* a part of the way from the camera's colors to the print */
+        for (g = 0; g < 3; g++) v[g] = k.m[g][i];
+        through(k.layers[0], v);
+        for (g = 0; g < 3; g++) k.m[g][i] = v[g];
+    }
 
     /* the tone table: neutral grays, all the way along the scale */
     for (i = 0; i <= FB_TONE_N / 8; i++) {

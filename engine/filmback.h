@@ -63,7 +63,8 @@ typedef struct {
     int16_t  exposure;              /* 1/100 stop                         */
     int16_t  contrast;              /* of the base print, 100 = normal    */
     fb_curve curve[4];              /* master, red, green, blue           */
-    int16_t  mix[3][3];             /* percent of R, G, B in each of the film's three layers */
+    int16_t  layers[3][3];          /* percent of red, green and blue light that each layer sees */
+    int16_t  mix[3][3];             /* the same on the print              */
     int16_t  sat;                   /* 100 = unchanged                    */
     int16_t  fade[2];               /* percent of color lost in black, in white */
     int16_t  hue_sat[6], hue_rot[6], hue_lum[6];   /* R Y G C B M          */

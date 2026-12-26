@@ -2,7 +2,11 @@
 
 ## Not released yet
 
+### Added
+- **A new word for recipes:** `LAYERS` says how much red, green and blue light each layer of a film sees. Recipes without it print as before.
+
 ### Changed
+- **Halation is more like the real thing.** Only the red in a light glows now, as in film: a red lamp does, a green or a blue one hardly. The corners of a window no longer flare like lamps, and a bright sky or a white wall gets no red of its own. How strong a white lamp glows on CineStill is as it was.
 - **A film that you have changed stays yours.** `prepare-card.sh` used to put Filmback's own film over one that you had changed under its old name, and the same with `ORDER.TXT`. Now yours stays, and it says so.
 
 ### Fixed

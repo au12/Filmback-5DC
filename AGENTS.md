@@ -88,8 +88,9 @@ cameras may get one of their own, so keep `engine/` free of anything about the
   edges of colors and detail stay; noise in the brightness is left alone.
 - Grain is random: no repeats, no seams, and every photo has its own. In the Film
   Lab it belongs to the print, not to the loupe.
-- Glow is light, added before the film, in a ring. Set against real CineStill
-  scans; the numbers are in `docs/films.md`.
+- Glow is light, added before the film, in a ring, and only the red in a light
+  glows. Its size and strength were set against real CineStill scans, by eye:
+  no numbers were kept, so the tests hold it where it is.
 - `render_pieces` and `code_pieces` in `engine/develop.c` keep together what fits
   in the processor's cache. Measure with `armbench` after a change there.
 - The recipes are CC BY-SA 4.0 (`films/LICENSE.md`), the rest is GPL.

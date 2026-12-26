@@ -102,7 +102,7 @@ int fb_film_parse(const char *text, uint32_t len, fb_film *f, int *bad_line)
     memset(f, 0, sizeof *f);
     f->contrast = 100; f->sat = 100; f->sharp = 35;
     f->fade[0] = 41; f->fade[1] = 55;
-    for (i = 0; i < 3; i++) f->mix[i][i] = 100;
+    for (i = 0; i < 3; i++) f->layers[i][i] = f->mix[i][i] = 100;
     f->accent2[0] = f->accent2[1] = f->accent2[2] = 235;
     f->accent3[0] = 206; f->accent3[1] = f->accent3[2] = 40;
     f->accent[0] = 230; f->accent[1] = 160; f->accent[2] = 60;
@@ -158,12 +158,13 @@ int fb_film_parse(const char *text, uint32_t len, fb_film *f, int *bad_line)
         else if (is(key, "CURVE_R"))    curve(&s, &f->curve[1]);
         else if (is(key, "CURVE_G"))    curve(&s, &f->curve[2]);
         else if (is(key, "CURVE_B"))    curve(&s, &f->curve[3]);
-        else if (is(key, "MIX")) {
+        else if (is(key, "LAYERS") || is(key, "MIX")) {
             /* gray stays gray: what each layer gets has to add up */
+            int16_t (*m)[3] = key[0] == 'L' ? f->layers : f->mix;
             for (i = 0; i < 3; i++) {
                 int sum;
-                list(&s, f->mix[i], 3, -200, 300);
-                sum = f->mix[i][0] + f->mix[i][1] + f->mix[i][2];
+                list(&s, m[i], 3, -200, 300);
+                sum = m[i][0] + m[i][1] + m[i][2];
                 if (sum < 20) s.bad = 1;
             }
         }

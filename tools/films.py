@@ -32,7 +32,7 @@ HOME = "https://github.com/au12/Filmback"
 RESULT = os.path.join(ROOT, "build", "look.json")
 
 # How far this camera may be from the colors in films/look, in CIEDE2000. Those are the middle of all
-# cameras, so two of them are at most twice as far from each other. Portra 160 and 400 are 2.0 apart.
+# cameras, so two of them are at most twice as far from each other. Portra 160 and 400 are a little under 2 apart.
 MEAN, MOST, EVERYDAY = .5, 1.5, 2.0     # on average; 95 of 100 patches; each gray, skin, sky and leaf
 
 FILM = re.compile(r"[A-Z0-9_-]{1,8}\.FLM")
@@ -42,7 +42,7 @@ OTHERS = {"ORDER.TXT", "LICENSE.md", "SHIPPED.TXT", "look/PATCHES.CSV"}
 WORDS = {"NAME": 19, "DESC": 55, "MAKER": 19, "WORDS": 15}
 ONE_OF = {"KIND": "NEGATIVE SLIDE BW CINE", "WB": "AS_SHOT DAYLIGHT SHADE CLOUDY TUNGSTEN FLUORESCENT FLASH"}
 NUMBERS = {"ISO": (1, 1, 12800), "ACCENT": (3, 0, 255), "ACCENT2": (3, 0, 255), "ACCENT3": (3, 0, 255), "LABEL": (1, 0, 25),
-           "EXPOSURE": (1, -3, 3), "CONTRAST": (1, 40, 200), "MIX": (9, -200, 300), "FADE": (2, -50, 100), "SAT": (1, 0, 400),
+           "EXPOSURE": (1, -3, 3), "CONTRAST": (1, 40, 200), "LAYERS": (9, -200, 300), "MIX": (9, -200, 300), "FADE": (2, -50, 100), "SAT": (1, 0, 400),
            "HUE_SAT": (6, 0, 400), "HUE_ROT": (6, -120, 120), "HUE_LUM": (6, 0, 400), "SPLIT_SH": (3, -255, 255), "SPLIT_HI": (3, -255, 255),
            "BW": (3, -200, 300), "HALATION": (3, 0, 400), "HAL_TINT": (3, 0, 255), "GRAIN": (1, 0, 100), "GRAIN_SIZE": (1, 0, 100), "SHARP": (1, 0, 100)}
 CURVES = {"CURVE", "CURVE_R", "CURVE_G", "CURVE_B"}
@@ -106,6 +106,8 @@ def mistakes(text):
             count, low, high = NUMBERS[key]
             if len(v) != count or min(v) < low or max(v) > high:
                 say(f"{count} from {low} to {high}")
+            elif count == 9 and min(sum(v[i:i + 3]) for i in (0, 3, 6)) < 20:
+                say("each row of three has to add up to 20 or more")
             elif key == "HALATION" and (v[1] > 254 or not 1 <= v[2] <= 41):
                 say("a threshold up to 254, a radius from 1 to 41")
         else:
@@ -347,7 +349,7 @@ def notes(old, new):
                 d = distance([[float(x) for x in r.split(",")] for r in rows], colors(FILMS, f)[1])
                 text = f"{d.mean():.1f} different, up to {d.max():.1f}"
             out.append(f"| **{name}**<br>{text} | " + ("" if text == "new" else f"![before]({at % old})") + f" | ![after]({at % new}) |")
-        out += ["", "The numbers are CIEDE2000 over 192 colors. Portra 160 and Portra 400 are 2.0 apart. Grain and glow are not in them: look at the pictures.", ""]
+        out += ["", "The numbers are CIEDE2000 over 192 colors. Portra 160 and Portra 400 are a little under 2 apart. Grain and glow are not in them: look at the pictures.", ""]
     else:
         out += ["No film looks different.", ""]
     gone = [n for n in subprocess.run(["git", "-C", ROOT, "ls-tree", "--name-only", f"{old}:films"], capture_output=True, text=True, check=True).stdout.split() if FILM.fullmatch(n) and not os.path.exists(os.path.join(FILMS, n))]

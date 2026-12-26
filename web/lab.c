@@ -127,12 +127,15 @@ PAGE void lab_light(const uint8_t *px, int w, int h, float big, int which)
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
         const uint8_t *p = px + (turn ? x * h + y : y * w + x) * 4;
         i = FB_MIN((int)(((float)y + 0.5f) / c), FB_GLOW_H - 1) * FB_GLOW_W + FB_MIN((int)(((float)x + 0.5f) / c), FB_GLOW_W - 1);
-        sum[i] += (light_of[p[0]] * 4 + light_of[p[1]] * 3 + light_of[p[2]]) >> 6; cnt[i]++;
-        white[i] = (uint16_t)(white[i] + (FB_MAX(FB_MAX(p[0], p[1]), p[2]) >= print_of[1499]));
+        sum[i] += light_of[p[0]] >> 3; cnt[i]++;                       /* its red is what glows */
+        white[i] = (uint16_t)(white[i] + (p[0] >= print_of[1499]));
     }
     /* where there is no picture, or not enough of one, as bright as most of it */
     memset(hist, 0, sizeof hist);
-    for (i = 0; i < FB_GLOW_W * FB_GLOW_H; i++) if (cnt[i]) { map[i] = fb_glow_cell(sum[i] / cnt[i] * 8, white[i] * 3 > cnt[i] * 2); hist[map[i]]++; n++; }
+    for (i = 0; i < FB_GLOW_W * FB_GLOW_H; i++) if (cnt[i]) {
+        const int full = white[i] * 3 > cnt[i] * 2;         /* a raw holds more red than a print: 11/8 */
+        map[i] = fb_glow_cell(sum[i] / cnt[i] * (full ? 11 : 8), full); hist[map[i]]++; n++;
+    }
     for (middle = 0, x = 0; middle < 223 && x < n / 2; middle++) x += (int)hist[middle];
     for (i = 0; i < FB_GLOW_W * FB_GLOW_H; i++) if (!cnt[i]) map[i] = c < 1 && i ? map[i - 1] : (uint8_t)middle;
     lit_up[which] = fb_glow_make(&tables, map, 4096, room1, room2);
