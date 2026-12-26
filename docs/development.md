@@ -29,7 +29,7 @@ with a film, and `build/vcam` is the virtual 5D.
 | `app/can.c`, `letters.c` | The cartridges, and their letters as outlines. `tools/mkletters.py` makes the letters |
 | `app/view.c`, `layer.c` | A photo over the whole screen: in 16 colors of its own, or on Canon's photo layer |
 | `app/marks.c` | Which frames are left out, lighter or darker: `FILMBACK/MARKS.DAT` |
-| `films/` | The recipes |
+| `films/` | The recipes, a copy of those in [au12/Filmback](https://github.com/au12/Filmback) |
 | `web/` | The [Film Lab](https://au12.github.io/Filmback-5DC/): the page, and the engine built for the browser |
 | `vcam/` | The virtual 5D |
 | `tools/` | Sample raws, letters, icons and the start picture, packing, the pictures for these pages |
@@ -38,9 +38,10 @@ with a film, and `build/vcam` is the virtual 5D.
 
 ## Adding things
 
-**A film:** a text file in `films/`, eight letters at most before the dot, and a
-line in `films/ORDER.TXT`.
-[The keys.](films.md#your-own)
+**A film:** in [au12/Filmback](https://github.com/au12/Filmback), for all cameras. `films/` here is a copy of
+it. `python3 tools/films.py update` fetches the newest, `python3 tools/films.py test` says whether they are as
+they came and look here as on the other cameras. Once a week a workflow does both and opens a pull request.
+[The words of a recipe.](films.md#your-own)
 
 **A setting:** a field in `settings` in `app/app.h` (take it from `spare`, so
 that old state files still fit), a line in the table in
@@ -140,6 +141,7 @@ does something else, teach it to the virtual one first, then fix Filmback.
 | `install.py` | The card script marks a card's first sector and nothing else |
 | `boot.py` | The start-up, step by step; which places in Canon's ROM the programs know |
 | `starter.py` | Good, crashing, hanging, damaged main programs; the battery out at every moment |
+| `../tools/films.py test` | The films are as they came from au12/Filmback, and look as on the other cameras: 192 colors each |
 | `engine.py` | Assembly against C against the computer, dot for dot; gray, exposure; spots, stars, glow and grain; damaged files |
 | `app.py` | Filmback used the way people use it. Every screen, every text |
 | `full.py` | A full roll: the light, and the screen that comes up by itself |

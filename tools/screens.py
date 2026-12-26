@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """screens.py - takes the pictures in the documentation again.
 
-    make screens        docs/screenshots and docs/films
+    make screens                             docs/screenshots and docs/films
+    screens.py samples [GOLD200.FLM ...]     docs/films only, or only what shows those films
 
 The screens come out of the virtual 5D, which runs the same files that go
 on the camera's card. The raws are made from the photos in docs/photos.
@@ -106,12 +107,12 @@ def screens(part):
         Image.open(f).convert("RGB").quantize(255, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(f, optimize=True)
 
 
-def samples():
+def samples(only=()):
     """Every film on the same four photos, and six films on one photo."""
     os.makedirs(SAMPLES, exist_ok=True)
     raw = raws(1440, 960)
     folder = os.path.join(CARD, "FILMBACK", "FILMS")
-    order = [x.strip() for x in open(os.path.join(folder, "ORDER.TXT")) if x.strip()]
+    order = [x.strip() for x in open(os.path.join(folder, "ORDER.TXT")) if x.strip() and (not only or x.strip() in only)]
     out = os.path.join(T, "print.jpg")
 
     def printed(film, photo, w, h):
@@ -124,7 +125,10 @@ def samples():
             s.paste(printed(f, n, 360, 240), (i * 366, 0))
         s.save(os.path.join(SAMPLES, f.split(".")[0].lower() + ".jpg"), quality=86)
     s = Image.new("RGB", (480 * 3 + 16, 320 * 2 + 8), (255, 255, 255))
-    for i, f in enumerate(["PORTR400.FLM", "GOLD200.FLM", "VELVIA50.FLM", "KODACHRM.FLM", "CINE800T.FLM", "TRIX400.FLM"]):
+    six = ["PORTR400.FLM", "GOLD200.FLM", "VELVIA50.FLM", "KODACHRM.FLM", "CINE800T.FLM", "TRIX400.FLM"]
+    if only and not set(six) & set(only):
+        return
+    for i, f in enumerate(six):
         s.paste(printed(f, "cat" if i < 3 else "rocket", 480, 320), (i % 3 * 488, i // 3 * 328))
     s.save(os.path.join(SAMPLES, "sheet.jpg"), quality=88)
 
@@ -132,6 +136,6 @@ def samples():
 if __name__ == "__main__":
     what = sys.argv[1:] or ["screens", "samples"]
     with ProcessPoolExecutor(3) as pool:
-        jobs = [pool.submit(screens, i) for i in (0, 1) if "screens" in what] + ([pool.submit(samples)] if "samples" in what else [])
+        jobs = [pool.submit(screens, i) for i in (0, 1) if "screens" in what] + ([pool.submit(samples, [w for w in what if w.endswith(".FLM")])] if "samples" in what else [])
         for j in jobs:
             j.result()

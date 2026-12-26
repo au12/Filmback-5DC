@@ -64,6 +64,8 @@ jobs:
           sudo apt-get install -y -qq gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi python3-numpy python3-pil zip clang lld
           arm-none-eabi-gcc --version | head -1
       - run: make test PY=/usr/bin/python3
+      - name: Are the films the newest?
+        run: v="$(python3 tools/films.py newer || true)"; [ -z "$v" ] || echo "::warning::Filmback $v has newer films. Start the workflow New films first if this release should have them."
       - run: make zip PY=/usr/bin/python3
       - uses: actions/upload-artifact@v4
         with:

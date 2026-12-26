@@ -55,6 +55,13 @@ cameras may get one of their own, so keep `engine/` free of anything about the
   real ones, as a bow to them: their colors, their layout and what they say. Adam
   decided that for 0.4.0; the disclaimer in the README stays. The letters are our
   own (Barlow), never a copy of a logo or a scan of a label.
+- **The films come from [au12/Filmback](https://github.com/au12/Filmback)** and are changed there, for all
+  cameras at once. `films/` here is a copy, and `tools/films.py test` fails if somebody changed it. If a film
+  looks wrong on this camera only, this camera is what gets fixed. The master of `tools/films.py` is there too.
+- `.github/workflows/films.yml` looks for new films once a week, tests them and opens a pull request. It is the
+  one workflow that runs by a clock, and the one thing that comes as a pull request. Adam wanted it so. It takes
+  over recipes and colors, never a program, and merges nothing.
+- The card script never replaces a film that somebody has changed. `films-known.txt` in the zip tells it which.
 - The built-in Tri-X 400 is Adam's own recipe. Don't match it anew without asking.
 - A film's file name has eight letters at most before the dot.
 - The screen for a full roll never gets in the way of a photo: it waits until the

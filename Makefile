@@ -107,6 +107,7 @@ zip: card
 	cp install/READ-ME-FIRST.txt install/prepare-card.sh LICENSE $(B)/$(NAME)/
 	cp docs/OFL.txt $(B)/$(NAME)/LICENSE-letters.txt
 	cp films/LICENSE.md $(B)/$(NAME)/LICENSE-films.md
+	cp films/SHIPPED.TXT $(B)/$(NAME)/films-known.txt
 	chmod +x $(B)/$(NAME)/prepare-card.sh
 	cd $(B) && find $(NAME) -type f | sort | zip -q -X $(NAME).zip -@
 	@echo "$(B)/$(NAME).zip"
@@ -139,6 +140,7 @@ TESTERS := $(B)/vcam $(B)/fbdev $(B)/fbdev-san $(B)/armbench $(B)/armtest $(B)/a
 export FB_OUT := $(abspath $(B))
 
 test: card $(TESTERS) $(B)/filmback.nm
+	$(PY) tools/films.py test
 	$(PY) tests/install.py
 	$(PY) tests/boot.py
 	$(PY) tests/starter.py

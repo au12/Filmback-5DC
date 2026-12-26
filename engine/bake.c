@@ -361,7 +361,8 @@ int fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], fb_tables *t)
     }
     for (i = 0; i < FB_TONE_N; i++) {
         float a = neutral[i / 8], z = neutral[i / 8 + 1];
-        t->tone[i] = (int16_t)round_i((a + (z - a) * (float)(i & 7) * 0.125f - 128.0f) * 8.0f);
+        const int v = round_i((a + (z - a) * (float)(i & 7) * 0.125f - 128.0f) * 8.0f);
+        t->tone[i] = (int16_t)FB_MAX(v, -1023);     /* a whole block of -1024 is more than fb_dct can add up: it came out white */
     }
 
     /* grain, measured against the slope of the tone table at middle gray. It

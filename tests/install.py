@@ -95,6 +95,7 @@ def whole(system, kind="FAT32", photo=b"a photo", arg=None, ran=False, films={},
     kit = d + "/kit"
     os.makedirs(kit)
     shutil.copy(SH, kit)
+    shutil.copy(os.path.join(HERE, "..", "films", "SHIPPED.TXT"), kit + "/films-known.txt")
     shutil.copytree(CARD, kit + "/card")
     if spoil:
         spoil(d)
@@ -127,6 +128,16 @@ for system in ("Darwin", "Linux"):
     check(not os.path.exists(volume + "HONEY200.FLM") and os.path.exists(volume + "MINE.FLM"), f"{system}: an old film goes, one's own stays")
     volume = whole(system, films={"HONEY200.FLM": OLD + b"GRAIN 40\n"})[1] + "/FILMBACK/FILMS/"
     check(os.path.exists(volume + "HONEY200.FLM"), f"{system}: an old film that was changed stays")
+    # a film that still comes with Filmback: an old version is replaced, one that somebody changed stays
+    now = open(os.path.join(CARD, "FILMBACK/FILMS/GOLD200.FLM"), "rb").read()
+    order = open(os.path.join(CARD, "FILMBACK/FILMS/ORDER.TXT"), "rb").read()
+    mine, before = now + b"GRAIN 40\n", subprocess.run(["git", "-C", HERE, "show", "v0.3.0:films/GOLD200.FLM"], capture_output=True, check=False).stdout
+    r, volume, *_ = whole(system, films={"GOLD200.FLM": mine, "ORDER.TXT": b"HP5.FLM\n"})
+    kept = {n: open(f"{volume}/FILMBACK/FILMS/{n}", "rb").read() for n in ("GOLD200.FLM", "ORDER.TXT", "HP5.FLM")}
+    check(r.returncode == 0 and kept["GOLD200.FLM"] == mine and kept["ORDER.TXT"] == b"HP5.FLM\n" and "You have changed GOLD200.FLM" in r.stdout, f"{system}: a film and an order that somebody changed stay, and it says so", r.stdout)
+    if before:      # a copy without its history has no old version to try with
+        r, volume, *_ = whole(system, films={"GOLD200.FLM": before})
+        check(before != now and open(volume + "/FILMBACK/FILMS/GOLD200.FLM", "rb").read() == now and "changed" not in r.stdout, f"{system}: an old version of a film is replaced", r.stdout)
 r = whole("Darwin", ran=True)[0]
 check(r.returncode == 0 and "The card is ready" in r.stdout and "switch" not in r.stdout, "a card that Filmback has started from: no word about the switch", r.stdout)
 for what, r in {
@@ -136,6 +147,7 @@ for what, r in {
     "a folder that is no card": whole("Darwin", arg="/tmp"),
     "a disk that doesn't start like a card": whole("Darwin", kind="other"),
     "a kit without its files": whole("Darwin", spoil=lambda d: shutil.rmtree(d + "/kit/card")),
+    "a kit without its list of films": whole("Darwin", spoil=lambda d: os.remove(d + "/kit/films-known.txt")),
 }.items():
     check(r[0].returncode != 0 and "Stopped" in r[0].stderr and r[2] == r[3], f"{what}: it stops, and the disk is untouched", r[0].stdout + r[0].stderr)
 r = subprocess.run(["sh", SH, "/nowhere"], capture_output=True, text=True)

@@ -1,0 +1,108 @@
+name: New films
+
+# The films are made in https://github.com/au12/Filmback, for all cameras. This looks once a week for a new
+# version, and whenever it is started by hand. If there is one, it runs all tests with it, takes the pictures
+# of the changed films anew and opens a pull request. It merges and releases nothing. What it takes over are
+# recipes and colors, never a program.
+# Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests" has to be on.
+on:
+  schedule:
+    - cron: '17 14 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: films
+  cancel-in-progress: false
+
+jobs:
+  look:
+    name: Is there a new version?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! v="$(python3 tools/films.py newer)"; then
+            echo "::warning::au12/Filmback can't be read. Is it public yet?"; exit 0
+          fi
+          if [ -z "$v" ]; then echo "The films are the newest."; exit 0; fi
+          # once is enough, also if the answer was no. By hand it asks again
+          asked="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=all&head=${GITHUB_REPOSITORY_OWNER}:films&per_page=100" --jq "[.[] | select(.title == \"Films of Filmback $v\")] | length")"
+          if [ "$asked" != 0 ] && [ "$GITHUB_EVENT_NAME" = schedule ]; then echo "There was a pull request for $v already."; exit 0; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+  try:
+    name: Test them
+    needs: look
+    if: needs.look.outputs.version != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Compilers
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi python3-numpy python3-pil zip clang lld
+      - run: /usr/bin/python3 tools/films.py update
+      - run: make test PY=/usr/bin/python3
+      - name: Pictures, and what to say
+        run: |
+          set -euo pipefail
+          films="$(/usr/bin/python3 tools/films.py changed)"
+          [ -z "$films" ] || /usr/bin/python3 tools/screens.py samples $films
+          mkdir -p build/pull
+          git add films docs/films
+          git diff --cached --binary > build/pull/films.patch
+          /usr/bin/python3 tools/films.py notes "$GITHUB_SHA" AFTER-COMMIT > build/pull/notes.md
+          cat build/pull/notes.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: films
+          path: build/pull/
+          if-no-files-found: error
+
+  ask:
+    name: Pull request
+    needs: [look, try]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: films
+          path: ${{ runner.temp }}/films
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.look.outputs.version }}
+        run: |
+          set -euo pipefail
+          in="$RUNNER_TEMP/films"
+          git config user.name au12
+          git config user.email 32972229+au12@users.noreply.github.com
+          git checkout -q -B films
+          git apply --index --include='films/*' --include='docs/films/*' "$in/films.patch"
+          git commit -q -m "Films of Filmback $V"
+          git push -q --force origin films
+          sed "s/AFTER-COMMIT/$(git rev-parse HEAD)/g" "$in/notes.md" > notes.md
+          n="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:films" --jq '.[0].number // empty')"
+          if [ -n "$n" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$n" -f title="Films of Filmback $V" -F body=@notes.md --jq .html_url
+          elif ! gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Films of Filmback $V" -f head=films -f base=main -F body=@notes.md --jq .html_url; then
+            echo "::error::GitHub doesn't let this workflow open pull requests. Switch it on in Settings, Actions, General. The change is in the branch films: https://github.com/$GITHUB_REPOSITORY/compare/films?expand=1"; exit 1
+          fi

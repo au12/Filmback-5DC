@@ -115,7 +115,9 @@ something is off.
 Run `prepare-card.sh` of the new version, or copy its two `.BIN` files and the
 folder `FILMS` over the old ones. Leave the camera's start-up switch alone: it is
 on already, and Magic Lantern's installer would turn it off. Rolls, prints,
-settings and films of your own stay. The version
+settings and films of your own stay; so does a film of Filmback's that you have
+changed, if you use the script. A roll that isn't developed yet gets the new
+version's look, so develop first if you like it as it is. The version
 before stays on the card too, as `PREVIOUS.BIN`: if a new one fails to start,
 Filmback goes back to it by itself.
 

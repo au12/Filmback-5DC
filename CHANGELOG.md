@@ -1,5 +1,13 @@
 # Changelog
 
+## Not released yet
+
+### Changed
+- **A film that you have changed stays yours.** `prepare-card.sh` used to put Filmback's own film over one that you had changed under its old name, and the same with `ORDER.TXT`. Now yours stays, and it says so.
+
+### Fixed
+- **White squares in complete black.** With *Plain*, and with films of your own that let black be entirely black, small parts of a print where nothing got any light at all could come out white. The films that come with Filmback never go down to such a black, so their prints don't change.
+
 ## v0.5.0 — 2026-12-26
 
 Photos fill the screen now, and you can tell what is what. That goes for the prints of a roll and for the contact sheet, where a frame opens large and gets lighter or darker while you watch.
