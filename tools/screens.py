@@ -30,6 +30,13 @@ SAMPLES = os.path.join(ROOT, "docs", "films")
 T = tempfile.mkdtemp(prefix="fbscreens-")
 NAMES = ["coffee", "cat", "rocket", "station", "aurora"]
 
+SHELF = [x.strip() for x in open(os.path.join(ROOT, "films", "ORDER.TXT"))]
+
+
+def way(a, b):
+    """So many films down the shelf from one to the other."""
+    return SHELF.index(b + ".FLM") - SHELF.index(a + ".FLM")
+
 
 def scene(name, w, h):
     """A finished picture back to something like the light in front of the
@@ -85,18 +92,18 @@ def screens(part):
         go(OPEN + "press set\n" + shot("before") + "press set\nuntil-file DCIM/ROLL0001/IMG_0006.JPG 90000\nwait 1900\n" + shot("darkroom")
            + "until-file DCIM/ROLL0001/IMG_0014.JPG 200000\nwait 2500\n" + shot("developed"))
         # the next roll in black and white. With nothing to develop, Film is chosen first
-        go(OPEN + "press set\nwait 200\npress wheel-down 14\nwait 100\n" + shot("shelf-bw") + "press set\nwait 900\npress set\nwait 400\n" + CLOSE)
+        go(OPEN + "press set\nwait 200\npress wheel-down %d\nwait 100\n" % way("GOLD200", "HP5") + shot("shelf-bw") + "press set\nwait 900\npress set\nwait 400\n" + CLOSE)
         shoot(26, 1)
         go(OPEN + "press right 2\npress set\n" + shot("rolls") + "press wheel-down\npress set\n" + shot("roll") + "press set\nwait 300\npress wheel-down 2\nwait 2500\n" + shot("prints"))
         go(OPEN + "press right 3\npress set\npress wheel-down 8\n" + shot("settings"))
         go(OPEN + "press info\nwait 200\n" + shot("help") + "press set\n" + shot("how"))
     else:
         # twelve frames, and the screen comes up by itself
-        go(load_film(9, 12, True))
+        go(load_film(way(SHELF[0][:-4], "VISION5"), 12, True))
         go("".join(f"shoot {raw[NAMES[i % 5]]}\nwait 250\n" for i in range(12)) + "wait 11500\n" + shot("full"))
         c.close()
         c, number = fresh_card(), 1         # the contact sheet: one left out, two made lighter
-        go(load_film(2, 36, True))
+        go(load_film(way(SHELF[0][:-4], "PORTR160"), 36, True))
         setting(c, 50, 1)
         shoot(17)
         go(OPEN + "press set\nwait 9000\npress wheel-down 3\npress set\npress set\nwait 200\npress menu\npress right 3\npress up 2\npress right 2\npress set\npress up\nwait 2500\n" + shot("large")
