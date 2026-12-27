@@ -3,6 +3,7 @@
 ## Not released yet
 
 ### Added
+- **Fourteen new films,** 34 in all: Kodak ColorPlus 200, Verita 200D, Kodachrome 200, Aerochrome and HIE Infrared; Fujifilm Superia 1600 and Neopan 1600; Ilford Pan F Plus 50 and Ortho Plus 80; Agfa Ultra 50 and Vista 200; Harman Phoenix 200, CineStill 400D and Lomography 800. The infrared films guess: a 5D sees no infrared, so whatever is green glows. [Pictures of all](https://github.com/au12/Filmback-5DC/blob/main/docs/films.md)
 - **Room for 56 films** on the shelf instead of 40, and cartridges for 14 more: Phoenix 200, Kodachrome 200, HIE Infrared and others. A recipe asks for one with `LABEL` 26 to 39. A film's file may be 4 KB at most now, not 6.
 - **A new word for recipes:** `LAYERS` says how much red, green and blue light each layer of a film sees. Recipes without it print as before.
 
