@@ -13,7 +13,7 @@ are from.](photos/README.md))
 
 ### Kodak Portra 400
 
-Bright, soft contrast, gentle warmth in the middle tones. Lit faces keep their detail. The one to start with.
+Bright, soft contrast, gentle warmth in the middle tones. Skies lean toward cyan. Lit faces keep their detail. The one to start with.
 
 ![Portra 400](films/portr400.jpg)
 
@@ -25,19 +25,19 @@ Yellow light, red a little ahead, blue a little behind. Shadows stay open. *Tune
 
 ### Kodak Portra 160
 
-Portra 400 with less of everything: less color, less grain, softer still.
+Portra 400 with less of everything: less color, less grain. The quiet one.
 
 ![Portra 160](films/portr160.jpg)
 
 ### Kodak Portra 800
 
-Warmer and denser than the 400, for lamps and late light.
+Warmer and denser than the 400, with fuller greens and blues, for lamps and late light.
 
 ![Portra 800](films/portr800.jpg)
 
 ### Kodak UltraMax 400
 
-More color and contrast than Gold, less yellow. Blue skies stay blue. *Tuned by hand,* see below.
+The loud one: strong skies, fresh greens, more contrast than Gold and less yellow. *Tuned by hand,* see below.
 
 ![UltraMax 400](films/ultramax.jpg)
 
@@ -63,7 +63,7 @@ The supermarket film. Green in the shadows, warm light.
 
 ### CineStill 800T
 
-Movie film without the layer that stops light from bouncing back. So every lamp gets a red halo. Teal shadows. With *White balance* on *The film's*, daylight turns blue. *Tuned by hand,* see below.
+Movie film without the layer that stops light from bouncing back. So every lamp gets a red halo. Teal shadows and deep blue evenings. With *White balance* on *The film's*, daylight turns blue. *Tuned by hand,* see below.
 
 ![CineStill 800T](films/cine800t.jpg)
 
@@ -77,19 +77,19 @@ The movie film underneath, as it is meant to be: flat, soft, open shadows, no re
 
 ### Kodak Kodachrome 64
 
-Dense shadows, brick reds, yellowish light. Old magazines.
+Dense shadows, crimson reds, skies toward teal, yellowish light. Old magazines.
 
 ![Kodachrome 64](films/kodachrm.jpg)
 
 ### Kodak Ektachrome E100
 
-Slide film: clear, a little cool, clean whites.
+Slide film: a clean, deep blue sky, calm greens, clean whites.
 
 ![Ektachrome E100](films/ektachr.jpg)
 
 ### Fujifilm Provia 100F
 
-The neutral slide.
+The neutral slide. Natural greens, calm color.
 
 ![Provia 100F](films/provia.jpg)
 
@@ -160,6 +160,13 @@ answer to hit. This is what they were matched to:
   Simulation Collection, tables that others made by comparing real film with
   digital photos. Blues follow them only part of the way, because several of the
   tables turn skies in a way that the scans don't.
+- **The real film's chemistry.** The 14 color films have a second step on top:
+  what the layers of the real film see, by its maker's data sheet, how far that
+  spills into the next layer, and how the layers hold each other back. What sets
+  a film apart from the others there goes into its recipe one and a half times as
+  strong as calculated, for Gold 200 and Portra 800 twice. That is on purpose:
+  the films are meant to be as people remember them.
+  [How that works](https://github.com/au12/Filmback/blob/main/docs/new-film.md).
 - **Six are tuned by hand.** There was no table for Gold 200, UltraMax 400, Pro
   400H, CineStill 800T and Vision3 500T. They start from the closest relative and
   go on from there by eye and by description. Tri-X 400 is a recipe made by eye in

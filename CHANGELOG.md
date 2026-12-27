@@ -6,6 +6,7 @@
 - **A new word for recipes:** `LAYERS` says how much red, green and blue light each layer of a film sees. Recipes without it print as before.
 
 ### Changed
+- **The color films have the chemistry of the real ones underneath.** Each keeps its look, contrast and grain, and gets what sets the real film apart: which colors each of its layers sees, and how they hold each other back, by the makers' data sheets. They are further apart now: Kodachrome's skies lean toward teal, UltraMax is louder, Portra 160 quieter, Velvia's leaves glow. Black and white films are as they were. [Films](https://github.com/au12/Filmback-5DC/blob/main/docs/films.md) shows them all. **Develop your rolls before you update:** one that isn't developed yet gets the new look.
 - **Halation is more like the real thing.** Only the red in a light glows now, as in film: a red lamp does, a green or a blue one hardly. The corners of a window no longer flare like lamps, and a bright sky or a white wall gets no red of its own. How strong a white lamp glows on CineStill is as it was.
 - **A film that you have changed stays yours.** `prepare-card.sh` used to put Filmback's own film over one that you had changed under its old name, and the same with `ORDER.TXT`. Now yours stays, and it says so.
 
