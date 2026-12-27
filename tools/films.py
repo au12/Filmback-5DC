@@ -41,7 +41,7 @@ OTHERS = {"ORDER.TXT", "LICENSE.md", "SHIPPED.TXT", "look/PATCHES.CSV"}
 # The words of a recipe: how many numbers, and from where to where. docs/recipes.md of Filmback explains them.
 WORDS = {"NAME": 19, "DESC": 55, "MAKER": 19, "WORDS": 15}
 ONE_OF = {"KIND": "NEGATIVE SLIDE BW CINE", "WB": "AS_SHOT DAYLIGHT SHADE CLOUDY TUNGSTEN FLUORESCENT FLASH"}
-NUMBERS = {"ISO": (1, 1, 12800), "ACCENT": (3, 0, 255), "ACCENT2": (3, 0, 255), "ACCENT3": (3, 0, 255), "LABEL": (1, 0, 25),
+NUMBERS = {"ISO": (1, 1, 12800), "ACCENT": (3, 0, 255), "ACCENT2": (3, 0, 255), "ACCENT3": (3, 0, 255), "LABEL": (1, 0, 39),
            "EXPOSURE": (1, -3, 3), "CONTRAST": (1, 40, 200), "LAYERS": (9, -200, 300), "MIX": (9, -200, 300), "FADE": (2, -50, 100), "SAT": (1, 0, 400),
            "HUE_SAT": (6, 0, 400), "HUE_ROT": (6, -120, 120), "HUE_LUM": (6, 0, 400), "SPLIT_SH": (3, -255, 255), "SPLIT_HI": (3, -255, 255),
            "BW": (3, -200, 300), "HALATION": (3, 0, 400), "HAL_TINT": (3, 0, 255), "GRAIN": (1, 0, 100), "GRAIN_SIZE": (1, 0, 100), "SHARP": (1, 0, 100)}

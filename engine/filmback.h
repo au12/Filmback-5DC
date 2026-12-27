@@ -49,7 +49,7 @@ enum { FB_WB_CAMERA, FB_WB_DAYLIGHT, FB_WB_SHADE, FB_WB_CLOUDY,
 
 /* how the film is made: for the words and the cartridge on the screen */
 enum { FB_NEGATIVE, FB_SLIDE, FB_BW, FB_CINE };
-#define FB_LABELS 26                    /* designs of a cartridge's label */
+#define FB_LABELS 40                    /* designs of a cartridge's label */
 #define FB_WORDS_MAX 16
 
 typedef struct {

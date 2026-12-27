@@ -3,6 +3,7 @@
 ## Not released yet
 
 ### Added
+- **Room for 56 films** on the shelf instead of 40, and cartridges for 14 more: Phoenix 200, Kodachrome 200, HIE Infrared and others. A recipe asks for one with `LABEL` 26 to 39. A film's file may be 4 KB at most now, not 6.
 - **A new word for recipes:** `LAYERS` says how much red, green and blue light each layer of a film sees. Recipes without it print as before.
 
 ### Changed

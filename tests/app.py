@@ -303,7 +303,7 @@ for what, data in {"empty": b"", "rubbish": os.urandom(3000), "a mistake": b"NAM
 c = fresh_card()
 shutil.rmtree(c.path("FILMBACK/FILMS"))
 r = go(c, OPEN + "press set\nwait 200\npress set 3\npress wheel-down 3\npress up\nwait 300", "no films at all")
-for i in range(45):
+for i in range(60):
     c.put(f"FILMBACK/FILMS/F{i:02d}.FLM", b"NAME Film %d\nSAT %d\n" % (i, 50 + i))
 r = go(c, OPEN + "press menu\nwait 200\npress set\nwait 200\npress wheel-up 3\nwait 200", "more films than fit")
 

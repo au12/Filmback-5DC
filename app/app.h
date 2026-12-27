@@ -169,7 +169,7 @@ void  photo_name(uint32_t key, char *out);          /* IMG_0001           */
 int   photos_loose(uint32_t *from);     /* raws that are on no roll       */
 
 /* ---- films.c */
-#define FILMS 40
+#define FILMS 56
 typedef struct {
     char    file[FILE_NAME], name[FB_NAME_MAX], maker[FB_NAME_MAX], desc[FB_DESC_MAX];
     char    words[FB_WORDS_MAX];

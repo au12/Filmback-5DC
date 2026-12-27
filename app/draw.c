@@ -229,6 +229,8 @@ void d_photo_new(void) { photo_done = 0; memset(owed, 0, sizeof owed); }
 /* What a row still owes to the dots to come, in light. */
 typedef struct { int run[3], keep[3]; } debt;
 
+static inline int one_of(const uint8_t *pairs, int i) { return pairs[i >> 1] >> (i & 1) * 4 & 15; }
+
 /* The best of the 16 colors for a dot, and what it gets wrong spread around it. */
 static inline int nearest(int y, int u, int v, debt *d, int x, int back)
 {
@@ -239,9 +241,9 @@ static inline int nearest(int y, int u, int v, debt *d, int x, int back)
         int l = look_tolight[rgb[k] < 0 ? 0 : rgb[k] > 255 ? 255 : rgb[k]] + ((d->run[k] + owed[k][x + 1]) >> 4);
         l = l < -160 ? -160 : l > 1183 ? 1183 : l;
         rgb[k] = l;
-        q[k] = look_to15[l < 0 ? 0 : l > 1023 ? 1023 : l];
+        q[k] = one_of(look_to15, l < 0 ? 0 : l > 1023 ? 1023 : l);
     }
-    best = look_near[q[0] << 8 | q[1] << 4 | q[2]];
+    best = one_of(look_near, q[0] << 8 | q[1] << 4 | q[2]);
     for (k = 0; k < 3; k++) {           /* 7 on, 5 below, 3 below behind, 1 below ahead */
         int e = rgb[k] - look_light[best][k];
         d->run[k] = e * 7;

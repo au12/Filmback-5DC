@@ -28,8 +28,8 @@ enum { I_FILM, I_DEVELOP, I_ROLLS, I_SETTINGS, I_CAMERA, I_CHECK, I_WARN, I_NEXT
 extern const uint16_t look_icons[];
 
 /* photographs: red, green and blue in 4 bits each -> the nearest entry; how much light the
- * entries are; 0..255 -> light, 0..1023; and light -> 0..15 */
-extern const uint8_t look_near[4096], look_to15[1024];
+ * entries are; 0..255 -> light, 0..1023; and light -> 0..15. Two to a byte, the first one low */
+extern const uint8_t look_near[2048], look_to15[512];
 extern const uint16_t look_light[16][3], look_tolight[256];
 
 /* the picture at the start, in colors of its own; squeeze() in mklook.py says how it is packed */

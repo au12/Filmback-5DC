@@ -55,6 +55,11 @@ def yuv(rgb):
     return 3 << 24 | round(16 + 219 * y) << 16 | (round(224 * u) & 255) << 8 | (round(224 * v) & 255)
 
 
+def pairs(a):
+    """Two numbers of 4 bits to a byte."""
+    return [a[i] | a[i + 1] << 4 for i in range(0, len(a), 2)]
+
+
 def linear(c):
     c = np.asarray(c, float) / 255
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
@@ -342,8 +347,8 @@ def main():
         h.write("\nenum { " + ", ".join("I_" + n for n, _ in icons) + " };\n")
         h.write(f"#define ICON_W {int(24 * WIDE)}\n#define ICON_H 24\nextern const uint16_t look_icons[];\n\n")
         h.write("/* photographs: red, green and blue in 4 bits each -> the nearest entry; how much light the\n"
-                " * entries are; 0..255 -> light, 0..1023; and light -> 0..15 */\n"
-                "extern const uint8_t look_near[4096], look_to15[1024];\n"
+                " * entries are; 0..255 -> light, 0..1023; and light -> 0..15. Two to a byte, the first one low */\n"
+                "extern const uint8_t look_near[2048], look_to15[512];\n"
                 "extern const uint16_t look_light[16][3], look_tolight[256];\n\n"
                 "/* the picture at the start, in colors of its own; squeeze() in mklook.py says how it is packed */\n"
                 "extern const uint32_t look_start_palette[16];\nextern const uint8_t look_start[];\n\n#endif\n")
@@ -357,8 +362,8 @@ def main():
         c.write("const uint16_t look_icons[] = {" + ", ".join(str(at) for _, at in icons) + "};\n\n")
         c.write("const uint16_t look_light[16][3] = {" + ", ".join("{%d, %d, %d}" % tuple(x) for x in light) + "};\n\n")
         c.write("const uint32_t look_start_palette[16] = {" + ", ".join(f"0x{yuv(x):08X}" for x in colors) + "};\n\n")
-        for typ, name, data, per in (("uint8_t", "look_bits", BITS, 32), ("uint8_t", "look_start", start, 32), ("uint8_t", "look_near[4096]", near, 32),
-                                     ("uint8_t", "look_to15[1024]", back, 32), ("uint16_t", "look_tolight[256]", to, 20)):
+        for typ, name, data, per in (("uint8_t", "look_bits", BITS, 32), ("uint8_t", "look_start", start, 32), ("uint8_t", "look_near[2048]", pairs(near), 32),
+                                     ("uint8_t", "look_to15[512]", pairs(back), 32), ("uint16_t", "look_tolight[256]", to, 20)):
             c.write(f"const {typ} {name}{'' if '[' in name else '[]'} = {{\n")
             for i in range(0, len(data), per):
                 c.write(",".join(str(x) for x in data[i:i + per]) + ",\n")

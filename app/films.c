@@ -13,7 +13,7 @@
 film_card film[FILMS];
 int films;
 
-static char text[6144];
+static char text[4096];
 
 static int each(void *ctx, const struct fio_file *f)
 {
