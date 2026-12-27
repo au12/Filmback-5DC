@@ -1,0 +1,10 @@
+{
+  "api": 1,
+  "id": "5dc",
+  "name": "EOS 5D",
+  "models": ["Canon EOS 5D"],
+  "raw": "CR2",
+  "sizes": [{ "name": "Full", "w": 4368, "h": 2912, "seconds": 18 }],
+  "needs": { "LAYERS": "0.6.0" },
+  "page": "https://github.com/au12/Filmback-5DC"
+}

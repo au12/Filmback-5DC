@@ -5,6 +5,7 @@
 #     make test       everything that can be tested without a camera (nine minutes)
 #     make host       only the programs for the computer: fbdev and vcam
 #     make site       the Film Lab, the page to make films with (needs clang and lld)
+#     make lab        what this camera brings to the Film Lab of all cameras
 #     make screens    takes the pictures in the documentation again
 #
 # Needs gcc, arm-none-eabi-gcc and python3; the tests also need numpy and
@@ -25,7 +26,7 @@ LINK    := $(ARM)gcc -mcpu=arm946e-s -marm -nostdlib -Wl,--gc-sections
 ENGINE  := $(wildcard engine/*.c)
 ENGASM  := $(wildcard engine/arm/*.S)
 
-.PHONY: all card zip host site test test-long screens clean
+.PHONY: all card zip host site lab test test-long screens clean
 .SECONDARY:
 all: card
 
@@ -115,6 +116,9 @@ zip: card
 # the Film Lab: the engine and the camera's own screen, in a web page
 site:
 	sh web/build.sh $(B)/site
+# what this camera brings to the Film Lab of all cameras, in au12/Filmback
+lab:
+	sh web/lab.sh $(B)/lab
 
 # stand-ins for the main program, to test the starter with
 STUBS := $(foreach b,good slow crash hang never,$(foreach v,1 2,$(B)/$(b)$(v).BIN))

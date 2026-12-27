@@ -8,12 +8,9 @@
 set -e
 cd "$(dirname "$0")/.."
 OUT=${1:-build/site}
-CLANG=${CLANG:-clang}
 rm -rf "$OUT"; mkdir -p "$OUT/films" "$OUT/photos"
-$CLANG --target=wasm32 -O3 -mbulk-memory -ffreestanding -fno-builtin -fvisibility=hidden -nostdlib -Wall -Wextra \
-    -Wno-unknown-attributes -DFB_WEB "-DVERSION=\"$(cat VERSION)\"" -Iweb/inc -Iengine \
-    -Wl,--no-entry -Wl,--export-dynamic -Wl,--allow-undefined-file=/dev/null -Wl,-z,stack-size=262144 -Wl,--strip-all \
-    -o "$OUT/filmback.wasm" web/lab.c engine/*.c app/draw.c app/can.c app/letters.c app/look.c app/films.c app/lib.c app/screens/shelf.c
+sh web/lab.sh "$OUT/../lab" > /dev/null
+cp "$OUT/../lab/engine.wasm" "$OUT/filmback.wasm"
 cp web/page/* "$OUT/"
 cp films/*.FLM films/ORDER.TXT films/LICENSE.md "$OUT/films/"
 cp -r web/photos/*.jpg web/photos/small "$OUT/photos/"

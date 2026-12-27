@@ -34,6 +34,18 @@ PAGE void *lab_room(uint32_t n)
 PAGE void lab_keep(void) { kept_up_to = used; }       /* what is there now stays */
 PAGE void lab_clear(void) { if (kept_up_to) used = kept_up_to; }
 
+/* ------------------------------------------------- what every camera's engine answers
+ *
+ * The Film Lab in au12/Filmback talks to the engines of all cameras in the same words. The
+ * list is in its docs/film-lab.md, and its lab/test.mjs tries them. Whoever changes what
+ * one of these functions means or takes, counts lab_api() up. */
+
+PAGE int lab_api(void) { return 1; }
+PAGE int lab_wide(int size) { return size ? 0 : 4368; }                /* the longer side of a print; 0: no such size */
+PAGE uint32_t lab_print_room(int size) { (void)size; return 12000000; }  /* what the largest print may need */
+/* The grain that the camera gives a photo. KEY in app/rolls.c. adobe: its name begins with _ */
+PAGE uint32_t lab_seed(int folder, int number, int adobe) { return (uint32_t)folder * 20000u + (uint32_t)number * 2u + (uint32_t)(adobe != 0); }
+
 /* ------------------------------------------------------------- the film */
 
 static fb_film the_film;
@@ -261,9 +273,10 @@ static void io_finish(void *ctx, fb_job *j) { (void)ctx; (void)j; }
 static int io_tick(void *ctx, int done, int total) { (void)ctx; (void)done; (void)total; return 0; }
 static fb_result last; static fb_opts opts;
 
-/* The camera's settings. ev: 1/100 stop. */
-PAGE void lab_opts(int ev, int wb, int even, int no_grain, int no_glow, int stamp)
+/* The camera's settings. ev: 1/100 stop. size: this camera has only one. */
+PAGE void lab_opts(int ev, int wb, int even, int no_grain, int no_glow, int stamp, int size)
 {
+    (void)size;
     memset(&opts, 0, sizeof opts);
     opts.ev = (int16_t)ev; opts.wb = (uint8_t)wb; opts.auto_ev = (uint8_t)even;
     opts.no_grain = (uint8_t)no_grain; opts.no_glow = (uint8_t)no_glow; opts.stamp = (uint8_t)stamp;
@@ -289,21 +302,29 @@ PAGE int lab_develop(const uint8_t *raw, uint32_t n, uint8_t *print, uint32_t ro
 }
 PAGE const char *lab_error(int code) { return fb_error(code); }
 
-/* A small picture of a raw, w x h, for the contact sheet: red, green, blue.
- * As the camera's own contact sheet makes it. 0, or what went wrong. */
-PAGE int lab_look(const uint8_t *raw, uint32_t n, uint8_t *px, int w, int h)
+/* A small picture of a raw for the contact sheet, as the camera's own is made: red, green,
+ * blue, at most side x side, turned as the camera was held. 0, or what went wrong. */
+static int looked_w, looked_h;
+PAGE int lab_look(const uint8_t *raw, uint32_t n, uint8_t *px, int side)
 {
-    fb_work k; int i, rc; static const fb_io io = { NULL, io_start, io_finish, io_tick, NULL }; const uint8_t *q;
+    const int w = side & ~1, h = (side * 2 / 3) & ~1;
+    fb_work k; int x, y, rc, turned; static const fb_io io = { NULL, io_start, io_finish, io_tick, NULL }; const uint8_t *q;
     raw_at = raw; raw_size = n; print_room = 0;
     if (!bench(&k)) return FB_E_MEMORY;
     q = k.part[FB_M_OUT];
-    rc = fb_look(&k, &io, &tables, &opts, &last.raw, w, h, 0, k.part[FB_M_OUT]);
-    for (i = 0; !rc && i < w * h; i++, q += 3, px += 4) {
-        float l = q[0], u = (float)q[1] - 128, v = (float)q[2] - 128;
-        px[0] = (uint8_t)clamp8(l + 1.402f * v); px[1] = (uint8_t)clamp8(l - 0.344f * u - 0.714f * v); px[2] = (uint8_t)clamp8(l + 1.772f * u); px[3] = 255;
+    if ((rc = fb_look(&k, &io, &tables, &opts, &last.raw, w, h, 0, k.part[FB_M_OUT])) != FB_OK) return rc;
+    turned = last.raw.orientation; looked_w = w; looked_h = h;
+    if (turned == 6 || turned == 8) { looked_w = h; looked_h = w; }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++, q += 3) {
+        const float l = q[0], u = (float)q[1] - 128, v = (float)q[2] - 128;
+        const int to = turned == 6 ? x * h + h - 1 - y : turned == 8 ? (w - 1 - x) * h + y : turned == 3 ? (h - 1 - y) * w + w - 1 - x : y * w + x;
+        uint8_t *p = px + to * 4;
+        p[0] = (uint8_t)clamp8(l + 1.402f * v); p[1] = (uint8_t)clamp8(l - 0.344f * u - 0.714f * v); p[2] = (uint8_t)clamp8(l + 1.772f * u); p[3] = 255;
     }
-    return rc;
+    return FB_OK;
 }
+PAGE int lab_looked_w(void) { return looked_w; }
+PAGE int lab_looked_h(void) { return looked_h; }
 
 /* About the raw that was last looked at or developed. */
 PAGE int lab_turned(void) { return last.raw.orientation; }
@@ -311,14 +332,15 @@ PAGE const char *lab_date(void) { return last.raw.date; }
 
 /* ------------------------------------------------------ the cartridge */
 
-/* Its label rolled out flat, by the camera's own can.c. lab_film() first. */
-PAGE void lab_label(uint8_t *px, int wide, int tall)
+/* Its label rolled out flat, by the camera's own can.c. lab_film() first. 0: no room for it. */
+PAGE int lab_label(uint8_t *px, int wide, int tall)
 {
     static film_card c;
     copy(c.name, the_film.name, sizeof c.name); copy(c.maker, the_film.maker, sizeof c.maker); copy(c.words, the_film.words, sizeof c.words);
     memcpy(c.accent, the_film.accent, 3); memcpy(c.accent2, the_film.accent2, 3); memcpy(c.accent3, the_film.accent3, 3);
     c.label = the_film.label; c.kind = the_film.kind; c.iso = (uint16_t)the_film.iso;
     can_flat(&c, px, wide, tall);
+    return 1;
 }
 
 /* ------------------------------------------ the shelf, as the camera draws it */

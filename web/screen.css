@@ -1,0 +1,10 @@
+/* The 5D's screen on the Film Lab's page. Goes with screen.js. GPL-2.0-or-later. Part of Filmback. */
+.cam-5dc { display: grid; grid-template-columns: minmax(0, 420px) 1fr; gap: 22px; align-items: center; background: var(--panel); border-radius: 14px; padding: 18px; }
+.cam-5dc .lcdbox { background: #050505; border-radius: 10px; padding: 12px; box-shadow: inset 0 0 0 2px #29292b, 0 0 0 6px #1c1c1e; }
+.cam-5dc canvas { width: 100%; aspect-ratio: 4 / 3; display: block; border-radius: 2px; }
+.cam-5dc p { color: var(--mist); max-width: 44ch; }
+.cam-5dc .dial { display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; }
+.cam-5dc .dial button { width: 44px; height: 44px; padding: 10px; border-radius: 50%; }
+.cam-5dc .dial svg { width: 24px; height: 24px; display: block; }
+.cam-5dc .ring { --r: 0deg; width: 78px; height: 78px; border-radius: 50%; background: radial-gradient(circle, #1a1a1c 0 34%, transparent 35%), repeating-conic-gradient(from var(--r), #3a3a3e 0 9deg, #202022 9deg 18deg); box-shadow: 0 4px 12px rgba(0, 0, 0, .5); transition: --r .15s; }
+@media (max-width: 1250px) { .cam-5dc { grid-template-columns: 1fr; } }

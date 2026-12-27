@@ -46,8 +46,8 @@ check(read("NAME A\nWORDS b c\nACCENT3 1 2 3\n").words === "b c" && blank().acce
  * contact sheet shows; the page changes films that way */
 const gold = readFileSync(site + "/films/GOLD200.FLM", "utf8"), small = e.look(r, "NAME Plain\n", {}), want = e.look(r, gold, {});
 check(e.date() === "2026:12:22 23:14:00" && e.turned() === 1, "when a raw was taken", e.date());
-e.film(gold); const at = e.core.lab_room(120 * 80 * 4); e.memory().set(small.data, at); e.core.lab_colors(at, at, 9600);
-const got = e.pixels(at, 120, 80).data; let off = 0; for (let i = 0; i < got.length; i++) off += Math.abs(got[i] - want.data[i]); off /= got.length;
+e.film(gold); const W = small.width, H = small.height, at = e.core.lab_room(Math.max(W * H, 9600) * 4); e.memory().set(small.data, at); e.core.lab_colors(at, at, W * H);
+const got = e.pixels(at, W, H).data; let off = 0; for (let i = 0; i < got.length; i++) off += Math.abs(got[i] - want.data[i]); off /= got.length;
 check(off < 3, "the small pictures change films like the camera's", off);
 
 /* lighter and darker, and the date */

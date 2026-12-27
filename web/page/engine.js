@@ -52,10 +52,10 @@ export async function engine() {
       return out;
     },
 
-    /* The same, small and at once. */
-    look(raw, text, o, w = 120, h = 80) {
+    /* The same, small and at once, turned as the camera was held. */
+    look(raw, text, o, side = 240) {
       core.lab_clear(); it.film(text); it.settings(o);
-      const rAt = put(raw), at = core.lab_room(w * h * 4), bad = core.lab_look(rAt, raw.length, at, w, h), im = bad ? null : pixels(at, w, h);
+      const rAt = put(raw), at = core.lab_room(side * side * 4), bad = core.lab_look(rAt, raw.length, at, side), im = bad ? null : pixels(at, core.lab_looked_w(), core.lab_looked_h());
       core.lab_clear();
       if (bad) throw new Error(errors(bad));
       return im;

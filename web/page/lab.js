@@ -219,14 +219,14 @@ function someThumbs() {
 }
 function paintThumb(p) {
   if (!p.thumb || !p.cell) return;
-  const { width: w, height: h, data } = p.thumb, c = p.cell.firstChild, g = c.getContext("2d"), side = p.raw && (p.turned === 6 || p.turned === 8), a = side ? h : w, b = side ? w : h;
+  const { width: w, height: h, data } = p.thumb, c = p.cell.firstChild, g = c.getContext("2d");
   eng.memory().set(data, scratchAt);
   const ev = ev100(p) + (!p.raw && opt.even ? p.meter || 0 : 0); if (ev) eng.core.lab_lighter(scratchAt, w * h, ev);
   eng.core.lab_colors(scratchAt, scratchAt, w * h);
   small.width = w; small.height = h; small.getContext("2d").putImageData(eng.pixels(scratchAt, w, h), 0, 0);
-  const k = p.sample ? Math.max(c.width / a, c.height / b) : Math.min(c.width / a, c.height / b);
+  const k = p.sample ? Math.max(c.width / w, c.height / h) : Math.min(c.width / w, c.height / h);
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high";
-  g.translate(c.width / 2, c.height / 2); if (p.raw) g.rotate({ 3: 180, 6: 90, 8: 270 }[p.turned] * Math.PI / 180 || 0); g.scale(k, k); g.drawImage(small, -w / 2, -h / 2);
+  g.translate(c.width / 2, c.height / 2); g.scale(k, k); g.drawImage(small, -w / 2, -h / 2);
 }
 
 const THIRDS = ["", "\u2153", "\u2154"];
