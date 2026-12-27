@@ -32,7 +32,7 @@ HOME = "https://github.com/au12/Filmback"
 RESULT = os.path.join(ROOT, "build", "look.json")
 
 # How far this camera may be from the colors in films/look, in CIEDE2000. Those are the middle of all
-# cameras, so two of them are at most twice as far from each other. Portra 160 and 400 are a little under 2 apart.
+# cameras, so two of them are at most twice as far from each other. About 1 is the least that one can see; Portra 160 and 400 are 3.4 apart.
 MEAN, MOST, EVERYDAY = .5, 1.5, 2.0     # on average; 95 of 100 patches; each gray, skin, sky and leaf
 
 FILM = re.compile(r"[A-Z0-9_-]{1,8}\.FLM")
@@ -349,7 +349,7 @@ def notes(old, new):
                 d = distance([[float(x) for x in r.split(",")] for r in rows], colors(FILMS, f)[1])
                 text = f"{d.mean():.1f} different, up to {d.max():.1f}"
             out.append(f"| **{name}**<br>{text} | " + ("" if text == "new" else f"![before]({at % old})") + f" | ![after]({at % new}) |")
-        out += ["", "The numbers are CIEDE2000 over 192 colors. Portra 160 and Portra 400 are a little under 2 apart. Grain and glow are not in them: look at the pictures.", ""]
+        out += ["", "The numbers are CIEDE2000 over 192 colors. About 1 is the least that one can see; Portra 160 and Portra 400 are 3.4 apart. Grain and glow are not in them: look at the pictures.", ""]
     else:
         out += ["No film looks different.", ""]
     gone = [n for n in subprocess.run(["git", "-C", ROOT, "ls-tree", "--name-only", f"{old}:films"], capture_output=True, text=True, check=True).stdout.split() if FILM.fullmatch(n) and not os.path.exists(os.path.join(FILMS, n))]
