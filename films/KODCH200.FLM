@@ -1,0 +1,23 @@
+# Kodachrome 200. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Kodachrome 200
+MAKER      Kodak
+DESC       Kodachrome with grit: earthy and warm
+ISO        200
+KIND       SLIDE
+WB         DAYLIGHT
+ACCENT     206 40 40
+ACCENT2    250 196 24
+LABEL      37
+WORDS      Kodachrome
+CURVE_R    0 10 32 32 64 60 96 98 128 139 160 177 192 209 224 233 255 252
+CURVE_G    0 8 32 27 64 53 96 88 128 128 160 167 192 201 224 227 255 248
+CURVE_B    0 10 32 29 64 54 96 87 128 124 160 160 192 193 224 220 255 243
+LAYERS     66 30 4 4 88 8 2 9 89
+SAT        90
+HUE_SAT    128 106 72 78 88 106
+HUE_ROT    -6 0 -10 -10 -8 6
+HUE_LUM    92 98 92 90 92 92
+FADE       14 20
+GRAIN      38
+GRAIN_SIZE 38
+SHARP      44
