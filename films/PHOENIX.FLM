@@ -1,0 +1,26 @@
+# Phoenix 200. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Phoenix 200
+MAKER      Harman
+DESC       New, raw and loud, with a red glow
+ISO        200
+KIND       NEGATIVE
+WB         DAYLIGHT
+ACCENT     236 70 34
+ACCENT2    150 18 40
+LABEL      27
+WORDS      PHOENIX
+CURVE_R    0 6  32 17  64 42  96 90  128 148  160 200  192 234  224 249  255 255
+CURVE_G    0 8  32 19  64 42  96 82  128 132  160 180  192 217  224 239  255 250
+CURVE_B    0 14  32 25  64 46  96 80  128 122  160 163  192 197  224 220  255 236
+LAYERS        61   36    3   -1   88   13    2    9   89
+MIX           81  -32   15   -9  104   -3    4  -20   92
+SAT          105
+HUE_SAT       88  132   91   76   85   74
+HUE_ROT        5   -5  -26   -2  -12    8
+HUE_LUM      102   96   94   99   85  102
+FADE          30   10
+HALATION   230 178 30
+HAL_TINT   255 78 20
+GRAIN      36
+GRAIN_SIZE 46
+SHARP      36

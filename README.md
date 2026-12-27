@@ -35,7 +35,7 @@ so if something looks odd on yours, [say so](https://github.com/au12/Filmback-5D
   on which roll, so there is nothing that could slow the camera down.
 - **Full-size prints from the raw,** not from the camera's JPEG. White balance,
   highlights and shadows come from the sensor's own numbers.
-- **Twenty films by their real names,** from Portra 400 and Gold 200 to
+- **34 films by their real names,** from Portra 400 and Gold 200 to
   CineStill 800T, Kodachrome 64 and Tri-X 400, each matched to
   [what is known of it](docs/films.md#how-close-are-they).
 - **Cartridges on the shelf** that turn as you go through them, drawn after the
@@ -139,7 +139,7 @@ button and developing waits.
 |---|---|
 | [Installing](docs/install.md) | the card, the switch, updating, getting rid of it |
 | [Using it](docs/using.md) | buttons, rolls, developing, settings |
-| [Films](docs/films.md) | all twenty, how they were matched, and how to make your own |
+| [Films](docs/films.md) | all 34, how they were matched, and how to make your own |
 | [Film Lab](docs/film-lab.md) | single photos, whole rolls and films of your own, on a web page |
 | [Safety](docs/safety.md) | what it does to the camera, and what happens if |
 | [The first-run list](docs/first-run.md) | a tour of everything, to try it all once |

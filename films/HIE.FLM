@@ -1,0 +1,18 @@
+# HIE Infrared. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       HIE Infrared
+MAKER      Kodak
+DESC       Glowing leaves, black skies, a ghostly shine
+ISO        400
+KIND       BW
+WB         AS_SHOT
+ACCENT     255 196 0
+ACCENT2    214 32 38
+LABEL      26
+WORDS      Infrared
+BW         70 140 -110
+CURVE      0 6 32 22 64 48 96 84 128 126 160 168 192 206 224 235 255 252
+HALATION   300 165 34
+HAL_TINT   255 255 255
+GRAIN      58
+GRAIN_SIZE 56
+SHARP      16

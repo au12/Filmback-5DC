@@ -1,0 +1,16 @@
+# Neopan 1600. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Neopan 1600
+MAKER      Fujifilm
+DESC       Concerts and night streets, hard and deep
+ISO        1600
+KIND       BW
+WB         AS_SHOT
+ACCENT     30 142 78
+ACCENT2    214 36 46
+LABEL      38
+WORDS      NEOPAN
+BW         24 50 26
+CURVE      0 2 32 10 64 32 96 74 128 131 160 187 192 226 224 247 255 255
+GRAIN      50
+GRAIN_SIZE 44
+SHARP      46

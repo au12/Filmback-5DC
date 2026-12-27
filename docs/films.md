@@ -1,6 +1,6 @@
 # Films
 
-Twenty come with Filmback, and *Plain*. Each is a small text file in
+Thirty-four come with Filmback, and *Plain*. Each is a small text file in
 `FILMBACK/FILMS` on the card. Change them, delete them, or make your own in the
 [Film Lab](https://au12.github.io/Filmback-5DC/), a page that shows what each
 change does.
@@ -41,11 +41,23 @@ The loud one: strong skies, fresh greens, more contrast than Gold and less yello
 
 ![UltraMax 400](films/ultramax.jpg)
 
+### Kodak ColorPlus 200
+
+The cheap roll from the drugstore: warm like Gold, with plainer greens and faded shadows.
+
+![ColorPlus 200](films/colorpls.jpg)
+
 ### Kodak Ektar 100
 
 The strongest color of the negatives, very fine grain. Loves red, less kind to faces.
 
 ![Ektar 100](films/ektar100.jpg)
+
+### Agfa Ultra 50
+
+The most colorful negative film there was: heavy reds and blues, fine grain. For things, not for faces.
+
+![Ultra 50](films/ultra50.jpg)
 
 ### Fujifilm Pro 400H
 
@@ -59,6 +71,30 @@ The supermarket film. Green in the shadows, warm light.
 
 ![Superia 400](films/superia4.jpg)
 
+### Fujifilm Superia 1600
+
+For indoors without a flash. Open green shadows, less color, a lot of grain.
+
+![Superia 1600](films/superi16.jpg)
+
+### Agfa Vista 200
+
+Family photos of the 2000s: reds and oranges come first, everything else stays calm.
+
+![Vista 200](films/vista200.jpg)
+
+### Lomography Color Negative 800
+
+Warm and saturated, with reds that lean toward pink.
+
+![Lomography 800](films/lomo800.jpg)
+
+### Harman Phoenix 200
+
+Harman's first color film, and it shows: hard contrast, coarse grain, odd greens, and red round every light.
+
+![Phoenix 200](films/phoenix.jpg)
+
 ## Cinema
 
 ### CineStill 800T
@@ -67,11 +103,23 @@ Movie film without the layer that stops light from bouncing back. So every lamp 
 
 ![CineStill 800T](films/cine800t.jpg)
 
+### CineStill 400D
+
+The 800T's sister for daylight: soft tones, warm, and lights glow orange.
+
+![CineStill 400D](films/cine400d.jpg)
+
 ### Kodak Vision3 500T
 
 The movie film underneath, as it is meant to be: flat, soft, open shadows, no red halos. *Tuned by hand,* see below.
 
 ![Vision3 500T](films/vision5.jpg)
+
+### Kodak Verita 200D
+
+Cinema film for daylight, with more contrast and color than Vision3.
+
+![Verita 200D](films/verita.jpg)
 
 ## Slide
 
@@ -80,6 +128,12 @@ The movie film underneath, as it is meant to be: flat, soft, open shadows, no re
 Dense shadows, crimson reds, skies toward teal, yellowish light. Old magazines.
 
 ![Kodachrome 64](films/kodachrm.jpg)
+
+### Kodak Kodachrome 200
+
+The fast Kodachrome: softer and warmer than the 64, with coarse grain.
+
+![Kodachrome 200](films/kodch200.jpg)
 
 ### Kodak Ektachrome E100
 
@@ -98,6 +152,12 @@ The neutral slide. Natural greens, calm color.
 For landscapes. Greens and blues go deep, contrast is high. Not for faces.
 
 ![Velvia 50](films/velvia50.jpg)
+
+### Kodak Aerochrome
+
+Infrared slide film: leaves turn pink and red, skies stay blue. *A guess,* see below.
+
+![Aerochrome](films/aerochr.jpg)
 
 ## Black and white
 
@@ -119,6 +179,18 @@ Finer and smoother, a bit more snap than HP5.
 
 ![FP4 Plus 125](films/fp4.jpg)
 
+### Ilford Pan F Plus 50
+
+Slow and crisp: more contrast than FP4 and hardly any grain.
+
+![Pan F Plus 50](films/panf50.jpg)
+
+### Ilford Ortho Plus 80
+
+Sees no red. Lips and red cups go nearly black, blue skies go white.
+
+![Ortho Plus 80](films/ortho80.jpg)
+
 ### Kodak T-Max 100
 
 The sharpest and nearly without grain.
@@ -131,11 +203,23 @@ As smooth, with more contrast; blue skies go darker.
 
 ![Acros 100](films/acros100.jpg)
 
+### Fujifilm Neopan 1600
+
+Hard and deep, for the street at night. Less grain than Delta 3200.
+
+![Neopan 1600](films/neopan16.jpg)
+
 ### Ilford Delta 3200
 
 The coarsest grain on the shelf, gray blacks.
 
 ![Delta 3200](films/delta32.jpg)
+
+### Kodak HIE Infrared
+
+White leaves, dark skies, glowing lights and coarse grain. *A guess,* see below.
+
+![HIE Infrared](films/hie.jpg)
 
 ## No film
 
@@ -160,17 +244,22 @@ answer to hit. This is what they were matched to:
   Simulation Collection, tables that others made by comparing real film with
   digital photos. Blues follow them only part of the way, because several of the
   tables turn skies in a way that the scans don't.
-- **The real film's chemistry.** The 14 color films have a second step on top:
+- **The real film's chemistry.** Seventeen of the color films have a second step on top:
   what the layers of the real film see, by its maker's data sheet, how far that
   spills into the next layer, and how the layers hold each other back. What sets
   a film apart from the others there goes into its recipe one and a half times as
   strong as calculated, for Gold 200 and Portra 800 twice. That is on purpose:
   the films are meant to be as people remember them.
   [How that works](https://github.com/au12/Filmback/blob/main/docs/new-film.md).
-- **Six are tuned by hand.** There was no table for Gold 200, UltraMax 400, Pro
-  400H, CineStill 800T and Vision3 500T. They start from the closest relative and
-  go on from there by eye and by description. Tri-X 400 is a recipe made by eye in
-  the Film Lab.
+- **The others are tuned by hand.** There was no table for Gold 200, UltraMax 400,
+  Pro 400H, CineStill 800T and Vision3 500T. They start from the closest relative
+  and go on from there by eye and by description, and then get their chemistry. For
+  ColorPlus 200, Superia 1600, Vista 200, Lomography 800, CineStill 400D, Kodachrome
+  200, Aerochrome and the newer black and white films that is all there is.
+  Tri-X 400 is a recipe made by eye in the Film Lab.
+- **The infrared films can't see infrared here.** The camera's sensor has a filter
+  against it. On Aerochrome and HIE, what is green and not blue glows as if it were a
+  leaf. So a green shirt glows too, and distant haze stays.
 - **Grain** is made of tens of thousands of soft specks in random places and of
   many sizes, strongest in the middle tones. On color film each color has specks
   of its own. How strong it is, how fine and how colorful was set against a lab
@@ -206,7 +295,7 @@ names belong to their owners, who have nothing to do with Filmback.
 Each one is drawn after the real cartridge: its colors, where they are, and what
 it says. Most of these films aren't made any more, and this is a bow to them. They
 aren't copies: the letters are Filmback's own, no logo is on them, and nobody at
-Kodak, Fujifilm, Ilford or CineStill has anything to do with it. The idea is from
+Kodak, Fujifilm, Ilford, Harman, Agfa, CineStill or Lomography has anything to do with it. The idea is from
 [M-Film](https://github.com/HNGSeries/mfilm-canon-film-simulation).
 
 The camera and the Film Lab draw them from the same list, `labels[]` in

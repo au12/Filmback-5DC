@@ -1,0 +1,15 @@
+# Ortho Plus 80. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Ortho Plus 80
+MAKER      Ilford
+DESC       Blind to red: dark lips, pale skies
+ISO        80
+KIND       BW
+WB         AS_SHOT
+ACCENT     158 24 34
+LABEL      30
+WORDS      ORTHO
+BW         -6 48 58
+CURVE      0 4 32 22 64 53 96 93 128 135 160 175 192 209 224 236 255 253
+GRAIN      16
+GRAIN_SIZE 24
+SHARP      44

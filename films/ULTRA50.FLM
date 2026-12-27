@@ -1,0 +1,26 @@
+# Ultra 50. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Ultra 50
+MAKER      Agfa
+DESC       Color turned all the way up
+ISO        50
+KIND       NEGATIVE
+WB         DAYLIGHT
+ACCENT     222 34 40
+ACCENT2    244 140 30
+LABEL      29
+WORDS      ULTRA 50
+CURVE_R    0 2  32 21  64 51  96 91  128 137  160 180  192 215  224 241  255 255
+CURVE_G    0 2  32 20  64 49  96 88  128 132  160 174  192 209  224 236  255 253
+CURVE_B    0 4  32 23  64 50  96 85  128 126  160 166  192 200  224 228  255 246
+LAYERS        69   24    7    5   89    6    2    8   90
+MIX          109  -26   -1   -4   79  -11    1  -17  117
+SAT          116
+HUE_SAT      103  144  100  182  110  126
+HUE_ROT        0    1   15   -6   -4    0
+HUE_LUM       95   98   85   90   82   90
+FADE           0   10
+HALATION   20 232 26
+HAL_TINT   255 96 50
+GRAIN      17
+GRAIN_SIZE 32
+SHARP      36

@@ -1,0 +1,15 @@
+# Pan F Plus 50. How it was matched: docs/films.md. Recipe: CC BY-SA 4.0, see LICENSE.md
+NAME       Pan F Plus 50
+MAKER      Ilford
+DESC       Glassy smooth, with deep, inky blacks
+ISO        50
+KIND       BW
+WB         AS_SHOT
+ACCENT     240 146 26
+LABEL      35
+WORDS      PAN F
+BW         14 54 32
+CURVE      0 0 32 10 64 29 96 63 128 112 160 163 192 208 224 240 255 255
+GRAIN      8
+GRAIN_SIZE 12
+SHARP      52
