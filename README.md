@@ -163,6 +163,9 @@ But it wouldn't exist without what its people found out.
   first, develop the roll later, and cartridges that look like the real ones.
 - The [RawTherapee Film Simulation Collection](https://rawpedia.rawtherapee.com/Film_Simulation)
   by Pat David, Pavlov Dmitry and Michael Ezra: how each film turns its colors.
+- [spektrafilm](https://github.com/andreavolpato/spektrafilm) by Andrea Volpato and
+  [Film Lab](https://github.com/risan/filmlab) by risan, for reading the makers' data sheets: what each
+  layer of a film sees.
 - [Soup Stocks](https://jiijii0.github.io/soup-stocks/), the first page to make
   films for a 5D.
 - dcraw, LibRaw and ExifTool, for what is in a CR2.
