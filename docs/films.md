@@ -247,9 +247,8 @@ answer to hit. This is what they were matched to:
 - **The real film's chemistry.** Seventeen of the color films have a second step on top:
   what the layers of the real film see, by its maker's data sheet, how far that
   spills into the next layer, and how the layers hold each other back. What sets
-  a film apart from the others there goes into its recipe one and a half times as
-  strong as calculated, for Gold 200 and Portra 800 twice. That is on purpose:
-  the films are meant to be as people remember them.
+  a film apart from the others there goes into its recipe at 1x, exactly as strong
+  as calculated. That is the standard for every film.
   [How that works](https://github.com/au12/Filmback/blob/main/docs/new-film.md).
 - **The others are tuned by hand.** There was no table for Gold 200, UltraMax 400,
   Pro 400H, CineStill 800T and Vision3 500T. They start from the closest relative
