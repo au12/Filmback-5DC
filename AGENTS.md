@@ -121,9 +121,10 @@ it.
 ## Releases
 
 A commit on `main` that changes `VERSION` and adds a `## vX.Y.Z — YYYY-MM-DD`
-section to `CHANGELOG.md`. CI tests, builds the zip, and makes the tag and the
-release. 0.x are marked as test versions. 1.0 is the first one that has done
-many rolls in real cameras.
+section to `CHANGELOG.md`; without a date, nothing is published. CI tests, builds
+the zip, checks it with `tools/release.py`, and makes the tag and the release.
+Every release is a full one, never a prerelease, whatever its number: Adam's word, 2026-12-30.
+1.0 is the first one that has done many rolls in real cameras.
 
 In the changelog, keep each paragraph and each bullet on one line. GitHub shows
 every line break in the notes of a release.

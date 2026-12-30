@@ -81,6 +81,7 @@ export COPYFILE_DISABLE=1               # no ._ files from a Mac
 mkdir -p "$CARD/FILMBACK/FILMS" || die "the card can't be written"
 cp "$FILES/FILMBACK/FILMBACK.BIN" "$CARD/FILMBACK/" || die "the card can't be written"
 cp "$FILES/AUTOEXEC.BIN" "$CARD/" || die "the card can't be written"
+cp "$FILES/FILMBACK/VERSION.TXT" "$CARD/FILMBACK/" || die "the card can't be written"
 # A film that somebody has changed is theirs and stays. films-known.txt has every version of every film that
 # ever came with Filmback; what isn't in there is somebody's own.
 known() { grep -qx "$(cksum < "$1" | awk '{ print $1, $2 }') $2" "$HERE/films-known.txt"; }
