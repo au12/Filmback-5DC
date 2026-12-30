@@ -125,7 +125,7 @@ it.
 
 A commit on `main` that changes `VERSION` and adds a `## vX.Y.Z — YYYY-MM-DD`
 section to `CHANGELOG.md`. CI tests, builds the zip, and makes the tag and the
-release. 0.x are marked as test versions. 1.0 is the first one that has done
+release. Every release is a full release, 0.x as well, never a prerelease. 1.0 is the first one that has done
 many rolls in real cameras.
 
 In the changelog, keep each paragraph and each bullet on one line. GitHub shows
