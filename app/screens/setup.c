@@ -58,7 +58,7 @@ static void draw(void)
     list_title("Settings", "Filmback " VERSION);
     list_scroll(&l, N);
     for (i = 0; i < COUNT(items); i++) list_row(&l, i, items[i].name, items[i].how[MIN(*items[i].v, choices(&items[i]) - 1)], GRAY);
-    list_row(&l, i, "Help and faults", NULL, GRAY);
+    list_row(&l, i, "Help and report", NULL, GRAY);
     d_text(24, 226, F_SMALL, GRAY, about());
 }
 

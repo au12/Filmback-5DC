@@ -1,5 +1,10 @@
 # Changelog
 
+## Not released yet
+
+### Changed
+- **The same words as on the EOS R.** *Rolls* on the first screen is now called *Prints*; it still lists every roll, also those that wait. *Help and faults* is *Help and report*, and *Save a report* is *Write a report*. Nothing works differently.
+
 ## v0.6.0 — 2026-12-30
 
 Fourteen new films, and every color film has the chemistry of the real one underneath. Only what is red in a light glows now.

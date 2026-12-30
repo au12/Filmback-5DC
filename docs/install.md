@@ -134,7 +134,7 @@ else. The camera doesn't mind: it is a plain 5D with that card. Prepare the
 card again to get Filmback back.
 
 To make room without that, use *Erase all images* in Canon's playback for the
-raws, and Rolls → *Delete its prints* in Filmback for the prints.
+raws, and *Prints* → *Delete its prints* in Filmback for the prints.
 
 ## Getting rid of it
 
