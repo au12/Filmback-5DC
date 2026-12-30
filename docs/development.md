@@ -166,5 +166,13 @@ it would work anywhere that Magic Lantern does.
 
 ## Releases
 
-A release is a commit on `main` that changes `VERSION` and `CHANGELOG.md`. The
-workflow runs the tests, builds the zip, makes the tag and the release.
+A release is a commit on `main` whose `VERSION` has a section with a date in
+`CHANGELOG.md`: `## v0.6.0 — 2026-12-30`. Without a date there, nothing is
+published. The workflow runs the tests, builds the zip, looks into it, and makes
+the tag and the release. It is the same in every repository of Filmback.
+
+The zip is all that a card needs. `card/` in it goes on the card as it is, and
+`card/FILMBACK/VERSION.TXT` says which camera and which version it is for, so that
+other programs know it whatever the file is called. `tools/release.py` writes that
+and checks the zip. It comes from [au12/Filmback](https://github.com/au12/Filmback),
+like `tools/films.py`: change it there.

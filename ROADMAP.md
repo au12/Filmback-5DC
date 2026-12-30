@@ -39,6 +39,8 @@ what everybody gets.
 
 ## Shipped
 
+- **v0.6.0** Fourteen new films, the chemistry of the real ones under the color
+  films, and halation that only takes the red in a light.
 - **v0.5.0** Photos over the whole screen, from a developed roll and from the
   contact sheet, which has larger frames.
 - **v0.4.0** Develops a full roll by itself; a contact sheet to choose from; the

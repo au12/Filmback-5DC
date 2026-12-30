@@ -1,14 +1,21 @@
 # Changelog
 
-## Not released yet
+## v0.6.0 — 2026-12-30
+
+Fourteen new films, and every color film has the chemistry of the real one underneath. Only what is red in a light glows now.
+
+**What is new has only run in the virtual 5D so far.** The start is that of 0.5.0, byte for byte, and nothing has changed in what happens while you take photos.
+
+**To update:** develop your rolls first, one that isn't developed yet gets the new look. Then run `prepare-card.sh` on your card. Leave the camera's start-up switch alone.
 
 ### Added
 - **Fourteen new films,** 34 in all: Kodak ColorPlus 200, Verita 200D, Kodachrome 200, Aerochrome and HIE Infrared; Fujifilm Superia 1600 and Neopan 1600; Ilford Pan F Plus 50 and Ortho Plus 80; Agfa Ultra 50 and Vista 200; Harman Phoenix 200, CineStill 400D and Lomography 800. The infrared films guess: a 5D sees no infrared, so whatever is green glows. [Pictures of all](https://github.com/au12/Filmback-5DC/blob/main/docs/films.md)
 - **Room for 56 films** on the shelf instead of 40, and cartridges for 14 more: Phoenix 200, Kodachrome 200, HIE Infrared and others. A recipe asks for one with `LABEL` 26 to 39. A film's file may be 4 KB at most now, not 6.
 - **A new word for recipes:** `LAYERS` says how much red, green and blue light each layer of a film sees. Recipes without it print as before.
+- **The card says which Filmback is on it,** in `FILMBACK/VERSION.TXT`. That is for programs that look at the card, such as [Magic Lantern Mobile](https://github.com/au12/Magic-Lantern-Mobile). The camera doesn't read it.
 
 ### Changed
-- **The color films have the chemistry of the real ones underneath.** Each keeps its look, contrast and grain, and gets what sets the real film apart: which colors each of its layers sees, and how they hold each other back, by the makers' data sheets. They are further apart now: Kodachrome's skies lean toward teal, UltraMax is louder, Portra 160 quieter, Velvia's leaves glow. Black and white films are as they were. [Films](https://github.com/au12/Filmback-5DC/blob/main/docs/films.md) shows them all. **Develop your rolls before you update:** one that isn't developed yet gets the new look.
+- **The color films have the chemistry of the real ones underneath.** Each keeps its look, contrast and grain, and gets what sets the real film apart: which colors each of its layers sees, and how they hold each other back, by the makers' data sheets. They are further apart now: Kodachrome's skies lean toward teal, UltraMax is louder, Portra 160 quieter, Velvia's leaves glow. Black and white films are as they were. [Films](https://github.com/au12/Filmback-5DC/blob/main/docs/films.md) shows them all.
 - **Halation is more like the real thing.** Only the red in a light glows now, as in film: a red lamp does, a green or a blue one hardly. The corners of a window no longer flare like lamps, and a bright sky or a white wall gets no red of its own. How strong a white lamp glows on CineStill is as it was.
 - **A film that you have changed stays yours.** `prepare-card.sh` used to put Filmback's own film over one that you had changed under its old name, and the same with `ORDER.TXT`. Now yours stays, and it says so.
 

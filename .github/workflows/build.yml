@@ -1,14 +1,19 @@
 name: Build and publish
 
-# CI runs for releases only, not for pull requests or ordinary pushes. A release always changes
-# VERSION, so other pushes to main don't start this workflow at all; one that changes VERSION or
-# CHANGELOG.md without a new version stops after the Version job.
+# CI runs for releases only, not for pull requests or ordinary pushes. A push to main is a release
+# when the section of its version in CHANGELOG.md has a date (## v0.6.0 — 2026-12-30) and there is
+# no tag yet. Without a date it stops after the Version job.
 # Run it by hand (Actions, Build and publish, Run workflow) to test and build in between.
 on:
   push:
     branches: [main]
     paths: ['VERSION', 'CHANGELOG.md']
   workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: Publish without the tests. Only for a version that is known to work
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -19,7 +24,6 @@ permissions:
   contents: read
 
 jobs:
-  # A push to main whose version has no tag yet is a release. So is a run started by hand there.
   version:
     name: Version
     runs-on: ubuntu-latest
@@ -37,7 +41,8 @@ jobs:
           v="$(tr -d '[:space:]' < VERSION)"
           echo "version=$v" >> "$GITHUB_OUTPUT"
           release=false
-          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+          # Published is what has a date in CHANGELOG.md, and no tag yet
+          if [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$(python3 tools/release.py released)" = "$v" ]; then
             if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$v" >/dev/null 2>&1; then release=true; fi
           fi
           echo "release=$release" >> "$GITHUB_OUTPUT"
@@ -45,9 +50,6 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then build=true; fi
           echo "build=$build" >> "$GITHUB_OUTPUT"
           echo "Version $v, release: $release"
-          if [ "$release" = true ] && ! grep -q "^## v$v " CHANGELOG.md; then
-            echo "::error::CHANGELOG.md has no '## v$v' section."; exit 1
-          fi
 
   # The files that are published are the ones that these tests ran.
   check:
@@ -63,7 +65,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi python3-numpy python3-pil zip clang lld
           arm-none-eabi-gcc --version | head -1
-      - run: make test PY=/usr/bin/python3
+      - if: ${{ !inputs.skip_tests }}
+        run: make test PY=/usr/bin/python3
       - name: Are the films the newest?
         run: v="$(python3 tools/films.py newer || true)"; [ -z "$v" ] || echo "::warning::Filmback $v has newer films. Start the workflow New films first if this release should have them."
       - run: make zip PY=/usr/bin/python3
@@ -95,10 +98,11 @@ jobs:
           zip="dist-release/Filmback-5DC-$V.zip"
           ls -la dist-release
           [ -f "$zip" ] || { echo "::error::Missing $zip"; exit 1; }
+          python3 tools/release.py check "$zip"
           # Notes: this version's section of CHANGELOG.md, without its heading.
           awk -v h="## v$V " 'index($0, h) == 1 { on = 1; next } on && /^## v/ { exit } on' CHANGELOG.md > notes.md
           [ -s notes.md ] || { echo "::error::Empty changelog section for v$V"; exit 1; }
-          pre=()
-          case "$V" in 0.*) pre=(--prerelease) ;; esac      # a test version until 1.0
-          gh release create "v$V" "$zip" --target "$GITHUB_SHA" --title "v$V" --notes-file notes.md "${pre[@]}"
+          # Every release is a full one, whatever its number. Those from before were marked as test versions.
+          for t in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.prerelease) | .tag_name'); do gh release edit "$t" --prerelease=false --latest=false; done
+          gh release create "v$V" "$zip" --target "$GITHUB_SHA" --title "v$V" --notes-file notes.md --latest
           gh release view "v$V" --json tagName,assets --jq '.tagName, (.assets[].name)'

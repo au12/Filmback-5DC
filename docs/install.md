@@ -60,6 +60,7 @@ The card now holds:
 AUTOEXEC.BIN            the starter
 FILMBACK/FILMBACK.BIN   the program
 FILMBACK/FILMS/         the films
+FILMBACK/VERSION.TXT    which Filmback this is, for programs on a computer or a phone
 ```
 
 ## 2. Turn the camera's start-up switch on, once
