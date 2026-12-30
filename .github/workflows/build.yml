@@ -9,6 +9,11 @@ on:
     branches: [main]
     paths: ['VERSION', 'CHANGELOG.md']
   workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: Publish without the tests. Only for a version that is known to work
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -60,7 +65,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi python3-numpy python3-pil zip clang lld
           arm-none-eabi-gcc --version | head -1
-      - run: make test PY=/usr/bin/python3
+      - if: ${{ !inputs.skip_tests }}
+        run: make test PY=/usr/bin/python3
       - name: Are the films the newest?
         run: v="$(python3 tools/films.py newer || true)"; [ -z "$v" ] || echo "::warning::Filmback $v has newer films. Start the workflow New films first if this release should have them."
       - run: make zip PY=/usr/bin/python3
