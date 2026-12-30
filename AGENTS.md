@@ -1,6 +1,9 @@
 # Working on Filmback for the EOS 5D
 
 Read `docs/development.md` first: what is where, how to build, how to test.
+How every Filmback looks, feels and works is in
+[the standard](https://github.com/au12/Filmback/blob/main/docs/standard.md);
+what is here wins for this camera.
 
 **The goal:** the first EOS 5D as a film camera. Shoot raw at full speed,
 develop whole rolls in the camera, at full size, fast. Speed and dependability

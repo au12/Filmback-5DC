@@ -40,7 +40,7 @@ so if something looks odd on yours, [say so](https://github.com/au12/Filmback-5D
   [what is known of it](docs/films.md#how-close-are-they).
 - **Cartridges on the shelf** that turn as you go through them, drawn after the
   real ones. Most of those films aren't made any more; this is a bow to them.
-- **[Film Lab](https://au12.github.io/Filmback-5DC/):** a web page that develops
+- **[Film Lab](https://au12.github.io/Filmback/):** a web page that develops
   single photos and whole rolls with the camera's own engine, and where you make
   films of your own.
 - **Grain and halation as on film:** random specks, never the same twice, and
@@ -65,7 +65,7 @@ so if something looks odd on yours, [say so](https://github.com/au12/Filmback-5D
 <img src="docs/screenshots/lab-phone.jpg" width="21.5%" alt="The same on a phone">
 </p>
 
-**[au12.github.io/Filmback-5DC](https://au12.github.io/Filmback-5DC/)** Choose a
+**[au12.github.io/Filmback](https://au12.github.io/Filmback/)** Choose a
 film, drop your photos or the whole card on the page, and take the prints. A raw
 from a 5D gets the camera's own print, dot for dot, in about half a second; a roll
 of 36 takes ten on a quick computer. JPEGs from any camera work, too.
@@ -148,6 +148,9 @@ button and developing waits.
 | [The camera](docs/canon-5d.md) | what is known about Canon's side |
 | [Development](docs/development.md) | building, tests, the virtual 5D, other cameras |
 | [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) | |
+
+Filmback is there for [other cameras](https://github.com/au12/Filmback#readme) too, with the
+same films and the same idea of a roll.
 
 ## Thanks
 

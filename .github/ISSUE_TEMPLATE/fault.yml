@@ -1,0 +1,28 @@
+name: Something went wrong
+description: A fault, a freeze, a print that looks odd
+body:
+  - type: markdown
+    attributes:
+      value: "Please don't attach `ROM0.BIN` or `ROM1.BIN`: they are Canon's, and can hold your name. A raw names the camera's owner too."
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what did you see?
+      description: Which button, which screen. A photo of the screen helps.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: The report
+      description: "In Filmback's help, let it write a report. Then drop FILMBACK/REPORT.TXT from the card in here. After a freeze, write it after the next start. It holds no names, no serial number and no pictures."
+  - type: input
+    id: version
+    attributes:
+      label: Filmback's version, if there is no report
+      placeholder: 0.5.0
+  - type: dropdown
+    id: again
+    attributes:
+      label: Does it happen again?
+      options: ["Every time", "Sometimes", "Only once so far", "I haven't tried"]
