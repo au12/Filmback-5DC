@@ -1,8 +1,8 @@
 name: Build and publish
 
-# CI runs for releases only, not for pull requests or ordinary pushes. A release always changes
-# VERSION, so other pushes to main don't start this workflow at all; one that changes VERSION or
-# CHANGELOG.md without a new version stops after the Version job.
+# CI runs for releases only, not for pull requests or ordinary pushes. A push to main is a release
+# when the section of its version in CHANGELOG.md has a date (## v0.6.0 — 2026-12-30) and there is
+# no tag yet. Without a date it stops after the Version job.
 # Run it by hand (Actions, Build and publish, Run workflow) to test and build in between.
 on:
   push:
@@ -19,7 +19,6 @@ permissions:
   contents: read
 
 jobs:
-  # A push to main whose version has no tag yet is a release. So is a run started by hand there.
   version:
     name: Version
     runs-on: ubuntu-latest
@@ -37,7 +36,8 @@ jobs:
           v="$(tr -d '[:space:]' < VERSION)"
           echo "version=$v" >> "$GITHUB_OUTPUT"
           release=false
-          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+          # Published is what has a date in CHANGELOG.md, and no tag yet
+          if [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$(python3 tools/release.py released)" = "$v" ]; then
             if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$v" >/dev/null 2>&1; then release=true; fi
           fi
           echo "release=$release" >> "$GITHUB_OUTPUT"
@@ -45,9 +45,6 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then build=true; fi
           echo "build=$build" >> "$GITHUB_OUTPUT"
           echo "Version $v, release: $release"
-          if [ "$release" = true ] && ! grep -q "^## v$v " CHANGELOG.md; then
-            echo "::error::CHANGELOG.md has no '## v$v' section."; exit 1
-          fi
 
   # The files that are published are the ones that these tests ran.
   check:
@@ -95,6 +92,7 @@ jobs:
           zip="dist-release/Filmback-5DC-$V.zip"
           ls -la dist-release
           [ -f "$zip" ] || { echo "::error::Missing $zip"; exit 1; }
+          python3 tools/release.py check "$zip"
           # Notes: this version's section of CHANGELOG.md, without its heading.
           awk -v h="## v$V " 'index($0, h) == 1 { on = 1; next } on && /^## v/ { exit } on' CHANGELOG.md > notes.md
           [ -s notes.md ] || { echo "::error::Empty changelog section for v$V"; exit 1; }

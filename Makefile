@@ -99,6 +99,8 @@ card: $(B)/AUTOEXEC.BIN $(B)/FILMBACK.BIN $(wildcard films/*)
 	cp $(B)/AUTOEXEC.BIN $(B)/card/
 	cp $(B)/FILMBACK.BIN $(B)/card/FILMBACK/
 	cp films/*.FLM films/ORDER.TXT $(B)/card/FILMBACK/FILMS/
+	# for the card programs on a phone or a computer; the camera doesn't read it
+	$(PY) tools/release.py about Filmback-5DC 5D 1.1.1 > $(B)/card/FILMBACK/VERSION.TXT
 	@echo "The card is in $(B)/card"
 
 NAME    := Filmback-5DC-$(VERSION)
@@ -111,6 +113,7 @@ zip: card
 	cp films/SHIPPED.TXT $(B)/$(NAME)/films-known.txt
 	chmod +x $(B)/$(NAME)/prepare-card.sh
 	cd $(B) && find $(NAME) -type f | sort | zip -q -X $(NAME).zip -@
+	$(PY) tools/release.py check $(B)/$(NAME).zip
 	@echo "$(B)/$(NAME).zip"
 
 # the Film Lab: the engine and the camera's own screen, in a web page
