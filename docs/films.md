@@ -2,7 +2,7 @@
 
 Thirty-four come with Filmback, and *Plain*. Each is a small text file in
 `FILMBACK/FILMS` on the card. Change them, delete them, or make your own in the
-[Film Lab](https://au12.github.io/Filmback-5DC/), a page that shows what each
+[Film Lab](https://au12.github.io/Filmback/), a page that shows what each
 change does.
 
 The four photos are the same every time: a red cup on wood, a cat, a rocket at
@@ -303,7 +303,7 @@ The camera and the Film Lab draw them from the same list, `labels[]` in
 ## Your own
 
 A film is a text file: one key and its values a line, `#` for a comment. The
-quickest way is the [Film Lab](https://au12.github.io/Filmback-5DC/): turn the
+quickest way is the [Film Lab](https://au12.github.io/Filmback/): turn the
 knobs, watch your own photo change, save the file. By hand works as well: copy
 one that is close and change a few numbers.
 
