@@ -54,7 +54,7 @@ static void draw(void)
         return;
     }
     put(a, sizeof a, "%d raws on this card", photos);
-    list_title("Rolls", a);
+    list_title("Prints", a);
     list_scroll(&l, n);
     if (!n) d_wrap(24, 76, 660, F_BODY, MIST, "No rolls yet. Load a film and take some photos in raw.", 3);
     for (i = 0; i < n; i++) {

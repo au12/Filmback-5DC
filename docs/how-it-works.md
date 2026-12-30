@@ -72,7 +72,7 @@ cleaning up added 4 to 5 % in the virtual one. 0.4.0 takes 4 % off again, with t
 very same prints: 17.2 seconds became 16.6 there, with as little cache as the
 camera can have. On a real one nobody has measured either yet.
 Soup Engine's preview mode takes 11 to 13 seconds in the same virtual camera,
-and its author reports 15 to 20 on a real one. *Save a report* writes down how
+and its author reports 15 to 20 on a real one. *Write a report* writes down how
 long frames really take, and how fast the camera's memory is.
 
 For comparison, all in the virtual 5D: Soup Engine makes a print of 1 megapixel

@@ -24,7 +24,7 @@ Begin with a card that has nothing on it that you need, and a full battery.
 
 **A report, now**
 
-- [ ] INFO, *Save a report*. It writes `FILMBACK/REPORT.TXT`: the camera's
+- [ ] INFO, *Write a report*. It writes `FILMBACK/REPORT.TXT`: the camera's
       processor, memory and speed, and Filmback's log. Nothing personal is in
       it.
 
@@ -59,7 +59,7 @@ Begin with a card that has nothing on it that you need, and a full battery.
       anything in the way? Any button but SET sends it away.
 - [ ] **New:** Fill another one and put the camera down. After the countdown it
       develops by itself. Half-press in the middle: it is ready for a photo at once.
-- [ ] **New:** Look at a roll in *Rolls* → *Look at the prints*. Each print fills
+- [ ] **New:** Look at a roll in *Prints* → *Look at the prints*. Each print fills
       the screen in about half a second. Are the colors right?
 - [ ] **New:** Set *Before developing* to *Contact sheet* and develop. The small
       pictures come up. SET on one shows it large. Leave it out, go to the next one

@@ -91,7 +91,7 @@ report says which and why. A raw that was cut short, by a card pulled too early
 for example, can't be developed.
 
 **"Its film isn't on the card".** The recipe was deleted or renamed. Put it
-back, or give the roll another film: *Rolls*, the roll, *Change its film*.
+back, or give the roll another film: *Prints*, the roll, *Change its film*.
 
 **The prints are too dark or too light.** They follow the exposure you chose,
 as slide film would. *Even out brightness* in the settings corrects each
@@ -115,7 +115,7 @@ the screen has been off for a moment.
 
 ## Reporting a fault
 
-1. Open Filmback, press INFO and choose *Save a report*. If you can, do it
+1. Open Filmback, press INFO and choose *Write a report*. If you can, do it
    before switching off: the log lives in memory, and only the important moments
    go to the card.
 2. Open an [issue](https://github.com/au12/Filmback-5DC/issues), say what you

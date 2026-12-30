@@ -139,15 +139,15 @@ raws: `IMG_0042.CR2` becomes `IMG_0042.JPG`. They are ordinary JPEGs, 4368 x
 2912, with the shooting data in them, and the film, roll and frame in the
 description.
 
-Canon's playback doesn't look into those folders. Look at the prints in *Rolls*
+Canon's playback doesn't look into those folders. Look at the prints in *Prints*
 → *Look at the prints* instead: each one [fills the screen](screenshots/prints.png),
 and the dial goes to the next. Or set *Prints go* to *Beside the raws*, if you
 want them where the camera's own JPEGs would be. A JPEG that the camera made
 is never replaced.
 
-## Rolls
+## Prints and rolls
 
-*Rolls* lists them all, the newest first. SET on one:
+*Prints* lists all rolls, the newest first. SET on one:
 
 - **Look at the prints,** one after the other, [over the whole screen](screenshots/prints.png)
 - **Print it again on another film.** This makes a second roll out of the same
@@ -172,7 +172,7 @@ is never replaced.
 | MENU opens | Filmback, or Canon's menu as before |
 | Start picture | See [below](#the-start-picture) |
 | Detailed log | For finding faults |
-| Help and faults | How it works, a report, a copy of the camera's ROM |
+| Help and report | How it works, a report, a copy of the camera's ROM |
 
 Each setting is saved as you change it. They live on the card, not in the
 camera.

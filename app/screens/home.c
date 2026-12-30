@@ -38,7 +38,7 @@ static void strip(int y, const roll *r, const film_card *f)
 static void dock(int y)
 {
     static const struct { const char *name; int icon; } item[ITEMS] = {
-        {"Develop", I_DEVELOP}, {"Film", I_FILM}, {"Rolls", I_ROLLS}, {"Settings", I_SETTINGS}, {"Camera", I_CAMERA} };
+        {"Develop", I_DEVELOP}, {"Film", I_FILM}, {"Prints", I_ROLLS}, {"Settings", I_SETTINGS}, {"Camera", I_CAMERA} };
     int i, w = 134;
     for (i = 0; i < ITEMS; i++) {
         int x = 24 + i * w + 2, on = i == at, dim = i == DEVELOP && !lab_waiting() && !lab_busy();

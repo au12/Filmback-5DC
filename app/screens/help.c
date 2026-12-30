@@ -35,10 +35,10 @@ static void draw(void)
         d_text(24, 226, F_SMALL, GRAY, "Dial: next page. MENU: back.");
         return;
     }
-    list_title("Help and faults", "Filmback " VERSION);
+    list_title("Help and report", "Filmback " VERSION);
     list_scroll(&l, N);
     list_row(&l, HOW, "How it works", NULL, GRAY);
-    list_row(&l, REPORT, "Save a report", asked == LAB_REPORT ? lab.doing == LAB_REPORT ? "Working" : lab.result ? "Failed" : "Saved" : NULL, GRAY);
+    list_row(&l, REPORT, "Write a report", asked == LAB_REPORT ? lab.doing == LAB_REPORT ? "Working" : lab.result ? "Failed" : "Saved" : NULL, GRAY);
     if (asked == LAB_ROM && lab.doing == LAB_ROM) put(t, sizeof t, "%d %%", lab.rows ? lab.row * 100 / lab.rows : 0);
     else put(t, sizeof t, "%s", asked == LAB_ROM ? lab.result ? "Failed" : "Saved" : "");
     list_row(&l, ROM, "Copy the camera" S_QUOTE "s ROM", t, GRAY);
