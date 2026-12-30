@@ -96,7 +96,7 @@ jobs:
           # Notes: this version's section of CHANGELOG.md, without its heading.
           awk -v h="## v$V " 'index($0, h) == 1 { on = 1; next } on && /^## v/ { exit } on' CHANGELOG.md > notes.md
           [ -s notes.md ] || { echo "::error::Empty changelog section for v$V"; exit 1; }
-          pre=()
-          case "$V" in 0.*) pre=(--prerelease) ;; esac      # a test version until 1.0
-          gh release create "v$V" "$zip" --target "$GITHUB_SHA" --title "v$V" --notes-file notes.md "${pre[@]}"
+          # Every release is a full one, whatever its number. Those from before were marked as test versions.
+          for t in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.prerelease) | .tag_name'); do gh release edit "$t" --prerelease=false --latest=false; done
+          gh release create "v$V" "$zip" --target "$GITHUB_SHA" --title "v$V" --notes-file notes.md --latest
           gh release view "v$V" --json tagName,assets --jq '.tagName, (.assets[].name)'
