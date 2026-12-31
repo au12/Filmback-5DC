@@ -69,12 +69,12 @@ This is the only step that changes something in the camera, and it isn't
 Filmback that does it. Magic Lantern's installer has done this on 5Ds since
 2012.
 
-1. Get *Beta 4* for the 5D from
-   [Magic Lantern's forum](https://www.magiclantern.fm/forum/index.php?topic=1010.0).
-   The first link there is dead. The moderator's note next to it has another.
-   There is also [a copy on GitHub](https://github.com/kylesandrews/Super-Magic-Lantern).
-2. Unzip it and check the one file you need. It is 942 bytes long, and
-   `shasum -a 256 5dc.111.ML_INSTALL.fir` must say
+1. In the zip, the folder `ml-installer` has the one file you need,
+   `5dc.111.ML_INSTALL.fir`. It is from *Beta 4* for the 5D by the Magic Lantern
+   team, unchanged. If your zip is older and doesn't have it, it is
+   [here](https://github.com/au12/Filmback-5DC/tree/main/install/ml-installer).
+2. If you want to check it: it is 942 bytes long, and
+   `shasum -a 256 5dc.111.ML_INSTALL.fir` says
    `045f1f183d732741122aae70be5a6be6afcce854eb526fcc79bb64e0232da847`.
    Decoded, that file does step for step what
    [Magic Lantern's source](https://github.com/reticulatedpines/magiclantern_simplified/blob/dev/installer/5DC.111/bootdisk.c)
