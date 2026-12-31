@@ -19,7 +19,8 @@ In short:
    Windows:       copy everything inside "card" to the memory card, then
                   use EOScard to tick EOS_DEVELOP and BOOTDISK, and save.
 
-3. Turn on the camera's start-up switch, with Magic Lantern's installer.
+3. Turn on the camera's start-up switch, with Magic Lantern's installer. It is
+   in the folder ml-installer.
    Until that is done, the camera ignores the card, and the trash button does
    nothing. It is needed only once per camera, and not at all if Magic Lantern
    or Soup Engine already starts on yours. The instructions have each step.

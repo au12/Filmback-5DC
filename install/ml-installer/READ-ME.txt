@@ -1,0 +1,18 @@
+MAGIC LANTERN'S INSTALLER FOR THE EOS 5D (2005), FIRMWARE 1.1.1
+
+It turns the camera's start-up switch on, so that the camera starts from a
+card that is marked for it. If the switch is on already, it turns it OFF.
+So run it once per camera, and never again. If Magic Lantern or Filmback has
+started on your 5D before, you don't need it.
+
+Never with another camera, nor with another firmware.
+
+How: step 2 in
+https://github.com/au12/Filmback-5DC/blob/main/docs/install.md
+
+This file isn't part of Filmback, and none of it is Canon's. It is from
+"Magic Lantern Beta 4" for the 5D, by the Magic Lantern team, 2012, unchanged:
+942 bytes, SHA-256
+045f1f183d732741122aae70be5a6be6afcce854eb526fcc79bb64e0232da847
+GPL 2 or later. Its source:
+https://github.com/reticulatedpines/magiclantern_simplified/blob/dev/installer/5DC.111/bootdisk.c

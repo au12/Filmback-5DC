@@ -2,6 +2,9 @@
 
 ## Not released yet
 
+### Added
+- **All that a fresh install needs is in the zip.** Magic Lantern's installer, which turns on the camera's start-up switch once, is in a folder of its own, `ml-installer`, unchanged and with a note on what it does. Before, you had to find it on the forum. It never goes on a card by itself: `prepare-card.sh` leaves it alone, and if the switch is on already you don't need it.
+
 ### Changed
 - **The same words as on the EOS R.** *Rolls* on the first screen is now called *Prints*; it still lists every roll, also those that wait. *Help and faults* is *Help and report*, and *Save a report* is *Write a report*. Nothing works differently.
 

@@ -96,7 +96,8 @@ You need the first 5D, from 2005, with firmware 1.1.1.
    [releases](https://github.com/au12/Filmback-5DC/releases).
 2. `sh prepare-card.sh /Volumes/EOS_DIGITAL` puts it on a memory card. On
    Windows, copy the files and use EOScard.
-3. Once per camera, turn on its start-up switch with Magic Lantern's installer.
+3. Once per camera, turn on its start-up switch with Magic Lantern's installer,
+   which is in the zip, too.
 4. Switch on. The trash button opens Filmback.
 
 [Each step in detail](docs/install.md) · [Getting rid of it](docs/install.md#getting-rid-of-it)
@@ -158,7 +159,8 @@ Filmback runs without Magic Lantern. Only the few bytes that start it are theirs
 But it wouldn't exist without what its people found out.
 
 - [Magic Lantern](https://magiclantern.fm): how to start next to Canon's
-  firmware, and nearly every address in it. Their installer turns the switch.
+  firmware, and nearly every address in it. Their installer turns the switch, and comes along
+  as they made it (GPL).
 - [Soup Engine](https://github.com/jiijii0/soup-engine): film looks on a 5D.
   Its author found out how the camera's files really behave, and the recipe
   format is its own.

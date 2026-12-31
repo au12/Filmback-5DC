@@ -111,6 +111,7 @@ zip: card
 	cp docs/OFL.txt $(B)/$(NAME)/LICENSE-letters.txt
 	cp films/LICENSE.md $(B)/$(NAME)/LICENSE-films.md
 	cp films/SHIPPED.TXT $(B)/$(NAME)/films-known.txt
+	cp -r install/ml-installer $(B)/$(NAME)/ml-installer
 	chmod +x $(B)/$(NAME)/prepare-card.sh
 	cd $(B) && find $(NAME) -type f | sort | zip -q -X $(NAME).zip -@
 	$(PY) tools/release.py check $(B)/$(NAME).zip
