@@ -6,6 +6,8 @@
 - **All that a fresh install needs is in the zip.** Magic Lantern's installer, which turns on the camera's start-up switch once, is in a folder of its own, `ml-installer`, unchanged and with a note on what it does. Before, you had to find it on the forum. It never goes on a card by itself: `prepare-card.sh` leaves it alone, and if the switch is on already you don't need it.
 
 ### Changed
+- **Prints have names of their own.** `IMG_0042` becomes `FB_0042.JPG` in the roll's folder, and `FB2_0042.JPG` when you print it again on another film. Before, a print had the same name as the camera's own JPEG, and one of them could get lost when you copied both to a phone or a computer. Prints that are on your card keep their names. With *Prints go* on *Beside the raws* nothing changes: there Canon tells by the name that the two belong together.
+- **The Film Lab** puts the film into the names of a whole roll's prints as well: `IMG_0042 Gold 200.JPG`.
 - **The same words as on the EOS R.** *Rolls* on the first screen is now called *Prints*; it still lists every roll, also those that wait. *Help and faults* is *Help and report*, and *Save a report* is *Write a report*. Nothing works differently.
 
 ## v0.6.0 — 2026-12-30

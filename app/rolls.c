@@ -144,14 +144,23 @@ void photo_path(uint32_t key, char *out)
 
 /* A roll's own folder. Its name is not one the camera takes for its own, so
  * the numbering of your photos stays as it is; and it is in DCIM, where
- * programs that import photos look. */
+ * programs that import photos look.
+ *
+ * In there a print has a name of its own, so that it can lie in one folder with
+ * the camera's JPEG: IMG_0042 becomes FB_0042, on a second film FB2_0042, and so
+ * on; _MG_0042 becomes _FB_0042 and _F2_0042. The camera takes no more than eight
+ * letters. Beside its raw it keeps the raw's name, or Canon's playback would not
+ * know that they belong together. */
 void print_path(const roll *r, uint32_t key, int beside, char *out)
 {
-    int at = photo_after(r->from); char n[9];
+    static const char nth[] = "23456789ACDEGHJKLMNPQRSTUVWXYZ";       /* no B: _FB_ is the first */
+    int at = photo_after(r->from), older = beside ? 0 : MIN(roll_older(r, key), (int)sizeof nth - 1); char n[9];
     photo_name(key, n);
     if (beside) { put(out, 40, "A:/DCIM/%s/%s.JPG", folder_name(FOLDER(key)), n); return; }
     /* a roll that runs on into another folder could have a number twice */
-    if (at < photos && FOLDER(photo[at]) != FOLDER(key)) put(n, sizeof n, "%d%c%04d", FOLDER(key), 'F', NUMBER(key));
+    if (at < photos && FOLDER(photo[at]) != FOLDER(key)) put(n, sizeof n, "%d%c%04d", FOLDER(key), 'F' + MIN(older, 20), NUMBER(key));
+    else if (older) put(n, sizeof n, key & 1 ? "_F%c_%04d" : "FB%c_%04d", nth[older - 1], NUMBER(key));
+    else put(n, sizeof n, key & 1 ? "_FB_%04d" : "FB_%04d", NUMBER(key));
     put(out, 40, "A:/DCIM/ROLL%04d/%s.JPG", r->number, n);
 }
 

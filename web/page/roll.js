@@ -44,12 +44,15 @@ export async function gather(items) {
 }
 
 /* Which of these are photos, in the order they were taken. A raw that has a
- * finished picture beside it counts once. Prints of the camera stay out. */
+ * finished picture beside it counts once. Prints of the camera stay out, also when
+ * they lie in one folder with their raws: FB_0042.JPG, FB2_0042.JPG, 101F0042.JPG. */
 export function sift(files) {
   const path = (f) => f.at || f.webkitRelativePath || f.name, many = files.length > 1;
   const good = [...files].filter((f) => (RAW.test(f.name) || PICTURE.test(f.name) || /^image\//.test(f.type)) && f.name[0] !== "." && !(many && /(^|\/)ROLL\d{4}\//i.test(path(f))));
   const raws = new Set(good.filter((f) => RAW.test(f.name)).map((f) => path(f).replace(RAW, "").toUpperCase()));
-  return good.filter((f) => RAW.test(f.name) || !raws.has(path(f).replace(/\.[^.]+$/, "").toUpperCase()))
+  const spot = (f) => path(f).replace(/[^/]*$/, "").toUpperCase() + (f.name.match(/(\d{4})\.[^.]+$/) || [])[1], spots = new Set(good.filter((f) => RAW.test(f.name)).map(spot));
+  const print = (f) => /^(FB[2-9A-Z]?_|_F[2-9A-Z]_|\d{3}[F-Z])\d{4}\.JPG$/i.test(f.name) && spots.has(spot(f));
+  return good.filter((f) => RAW.test(f.name) || !print(f) && !raws.has(path(f).replace(/\.[^.]+$/, "").toUpperCase()))
     .sort((a, b) => path(a).localeCompare(path(b), "en", { numeric: true }))
     .map((f) => ({ file: f, name: f.name, raw: RAW.test(f.name), seed: seedOf(f.name, path(f)) }));
 }

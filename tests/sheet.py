@@ -39,8 +39,11 @@ def on_pc(i, film, *options):
         return picture(open(out.name, "rb").read())
 
 
+NAME = {2: "FB2_"}                      # where a roll 2 is looked at, it has the same photos on another film
+
+
 def same(card, i, *options, film="GOLD200.FLM", roll=1):
-    a, b = picture(card.read(f"DCIM/ROLL{roll:04d}/IMG_{i + 1:04d}.JPG") or b""), on_pc(i, film, *options)
+    a, b = picture(card.read(f"DCIM/ROLL{roll:04d}/{NAME.get(roll, 'FB_')}{i + 1:04d}.JPG") or b""), on_pc(i, film, *options)
     return a is not None and a.shape == b.shape and (a == b).all()
 
 
@@ -53,7 +56,7 @@ def started(n, length=36, film=1):
 
 
 def printed(roll, last, ms=60000):
-    return f"until-file DCIM/ROLL{roll:04d}/IMG_{last:04d}.JPG {ms}\nwait 1500\n"
+    return f"until-file DCIM/ROLL{roll:04d}/{NAME.get(roll, 'FB_')}{last:04d}.JPG {ms}\nwait 1500\n"
 
 
 def straight_on():
@@ -73,7 +76,7 @@ def marking():
     EDIT = ("press wheel-down 2\npress set\npress set\nwait 100\npress right\npress up 2\nwait 900\npress menu\nwait 100\nat contact\npress wheel-down\npress down\n"
             "press right\npress set\nwait 700\npress set\nwait 100\npress set\npress up\npress down\npress menu\n")
     r = go(c, OPEN + "press set\n" + READY + EDIT + "wait 900\npress wheel-down 2\npress set\nwait 300\nat darkroom\npress set\n" + printed(1, 6), "marking", "--first-number", 7)
-    check(c.names("DCIM/ROLL0001") == [f"IMG_{i:04d}.JPG" for i in (1, 3, 4, 5, 6)], "the one left out has no print", c.names("DCIM/ROLL0001"))
+    check(c.names("DCIM/ROLL0001") == [f"FB_{i:04d}.JPG" for i in (1, 3, 4, 5, 6)], "the one left out has no print", c.names("DCIM/ROLL0001"))
     check(same(c, 0) and same(c, 2, "--ev", .66) and same(c, 3, "--ev", -.33) and same(c, 4) and same(c, 5), "lighter, darker, and the others as they were")
     s = State(c).roll(1)
     check(s["is_"] == 3 and s["prints"] == 5 and s["failed"] == 1 and s["done"] == key(100, 6), "the roll is done", s)
@@ -109,7 +112,7 @@ def rolls():
 def pages():
     c = started(30, 0)
     r = go(c, OPEN + "press set\n" + READY + "press left\nwait 1500\npress set 2\npress menu\npress right 26\nwait 1500\npress set 2\npress info\npress set\nwait 300\npress set\n" + printed(1, 29, 200000), "two pages", "--first-number", 31)
-    check(c.names("DCIM/ROLL0001") == [f"IMG_{i:04d}.JPG" for i in range(1, 30) if i != 25], "a mark on every page", c.names("DCIM/ROLL0001"))
+    check(c.names("DCIM/ROLL0001") == [f"FB_{i:04d}.JPG" for i in range(1, 30) if i != 25], "a mark on every page", c.names("DCIM/ROLL0001"))
 
 
 def interrupted():

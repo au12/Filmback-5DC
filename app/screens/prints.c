@@ -28,7 +28,7 @@ static void draw(void)
     x = d_text(24, BIG_LINE, F_BODY, WHITE, t);
     d_text(MAX(x + 28, 140), BIG_LINE, F_SMALL, WHITE, f >= 0 ? film[f].name : r.film);
     photo_name(photo[first + at], name);
-    if (st.set.beside) copy(t, name, sizeof t); else put(t, sizeof t, "DCIM/ROLL%04d/%s", r.number, name);
+    if (st.set.beside) copy(t, name, sizeof t); else put(t, sizeof t, "%s, in DCIM/ROLL%04d", name, r.number);
     d_right(696, BIG_LINE, F_SMALL, WHITE, t);
 }
 

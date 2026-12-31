@@ -69,6 +69,7 @@ check(notes(new Uint8Array(50)).date === "" && notes(new Uint8Array(readFileSync
 const f = (at) => ({ name: at.split("/").pop(), at, type: "" });
 const names = (l) => sift(l.map(f)).map((p) => p.name).join(" ");
 check(names(["/DCIM/100EOS5D/IMG_0010.CR2", "/DCIM/100EOS5D/IMG_0002.CR2", "/DCIM/100EOS5D/IMG_0002.JPG", "/DCIM/100EOS5D/._IMG_0002.CR2", "/DCIM/ROLL0001/IMG_0002.JPG", "/FILMBACK/LOG1.TXT", "/DCIM/100EOS5D/IMG_0003.JPG"]) === "IMG_0002.CR2 IMG_0003.JPG IMG_0010.CR2", "a whole card: raws once, no prints, nothing else", names(["/DCIM/100EOS5D/IMG_0010.CR2"]));
+check(names(["/Photos/IMG_0002.CR2", "/Photos/FB_0002.JPG", "/Photos/FB2_0002.JPG", "/Photos/_FB_0002.JPG", "/Photos/FB_0007.JPG"]) === "FB_0007.JPG IMG_0002.CR2", "prints copied beside their raws stay out");
 check(sift([f("/DCIM/101EOS5D/IMG_0004.CR2")])[0].seed === 101 * 20000 + 8, "the camera's own grain for each photo");
 
 /* the zip: other programs read it too, web.py sees to that */

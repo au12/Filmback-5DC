@@ -338,7 +338,7 @@ async function whole(into) {
   working = { stop: false }; photos.forEach((p) => { p.done = false; cellOf(p); });
   $("bar").hidden = false; const bar = (v) => { $("bar").firstElementChild.style.width = v * 100 + "%"; }; bar(0); controls(); result(`0 of ${list.length}`);
   if (into) for (let k = 1; ; k++) { const nm = k > 1 ? `${title} ${k}` : title; try { await into.getDirectoryHandle(nm); } catch { where = await into.getDirectoryHandle(nm, { create: true }); break; } }
-  const free = (p) => { let k = 1, nm; do nm = bare(p) + (k > 1 ? "-" + k : "") + ".JPG"; while (k++, names.has(nm.toUpperCase())); names.add(nm.toUpperCase()); return nm; };
+  const free = (p) => { let k = 1, nm; do nm = `${bare(p)} ${title}${k > 1 ? "-" + k : ""}.JPG`; while (k++, names.has(nm.toUpperCase())); names.add(nm.toUpperCase()); return nm; };
   await Promise.all(list.map((p, i) => { const name = free(p); return work("print", job(p)).then(async (r) => {
     if (into) { const f = await (await where.getFileHandle(name, { create: true })).createWritable(); await f.write(r.blob); await f.close(); prints.push(1); }
     else { prints[i] = { name: `${title}/${name}`, ...r }; bytes += r.size; }

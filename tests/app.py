@@ -113,14 +113,14 @@ check(r.ours == 0 and r.buttons == 1, "while a new photo is shown, the trash but
 c = started(1, 12)
 s = State(c)
 check(len(s.rolls) == 1 and s.rolls[0]["film"] == HONEY and s.rolls[0]["length"] == 12, "a film is loaded", s.rolls)
-r = go(c, shots(5) + "wait 1000\n" + OPEN + DEVELOP + wait_for_prints("ROLL0001", "IMG_0005"), "a roll of five")
-check(c.names("DCIM/ROLL0001") == [f"IMG_{i:04d}.JPG" for i in range(1, 6)], "five prints", c.names("DCIM/ROLL0001"))
+r = go(c, shots(5) + "wait 1000\n" + OPEN + DEVELOP + wait_for_prints("ROLL0001", "FB_0005"), "a roll of five")
+check(c.names("DCIM/ROLL0001") == [f"FB_{i:04d}.JPG" for i in range(1, 6)], "five prints", c.names("DCIM/ROLL0001"))
 check(r.heap == 0, "developing gives its memory back", f"{r.heap} KB")
 s = State(c).roll(1)
 check(s["is_"] == 3 and s["prints"] == 5 and s["failed"] == 0 and s["done"] == key(100, 5), "the roll is done", s)
 check(len(c.names("FILMBACK/PROOFS/ROLL0001")) == 5, "a small copy of each")
 for i in range(5):
-    cam = c.read(f"DCIM/ROLL0001/IMG_{i + 1:04d}.JPG")
+    cam = c.read(f"DCIM/ROLL0001/FB_{i + 1:04d}.JPG")
     check(as_on_pc(cam, i, HONEY), f"print {i + 1} is, dot for dot, what the computer makes")
     check(thumbnail(cam) == (160, 108), f"print {i + 1} has a thumbnail", thumbnail(cam))
 check(b"Gold 200" in cam[:4096] and b"Roll 1, frame 5" in cam[:4096] and b"Canon EOS 5D" in cam[:4096], "the print says what it is")
@@ -131,9 +131,10 @@ r = go(c, OPEN + "press right 1\npress set\nwait 200\npress set\nwait 200\npress
 s = State(c)
 check(len(s.rolls) == 2 and s.roll(2)["is_"] == 2 and s.roll(2)["film"] == LINEN, "a second roll of the same photos waits", s.rolls)
 first = hashes(c, ".JPG")
-r = go(c, OPEN + "press set\n" + wait_for_prints("ROLL0002", "IMG_0005"), "developing it")
+r = go(c, OPEN + "press set\n" + wait_for_prints("ROLL0002", "FB2_0005"), "developing it")
 now = hashes(c, ".JPG")
 check(len(now) == 10 and all(now[k] == v for k, v in first.items()), "both sets of prints are there")
+check(c.names("DCIM/ROLL0002") == [f"FB2_{i:04d}.JPG" for i in range(1, 6)], "and no two of them have the same name", c.names("DCIM/ROLL0002"))
 r = go(c, OPEN + "press right 1\npress set\nwait 200\npress down\npress set\nwait 200\npress set\nwait 400\nshow looking", "looking at prints")
 check(r.ours == 1, "the prints can be looked at")
 r = go(c, OPEN + "press right 1\npress set\nwait 200\npress down\npress set\nwait 200\npress down 2\npress set\nwait 200\npress set\nwait 2500",
@@ -151,7 +152,7 @@ r = go(c, load_film(2, 36, True), "odd answers: loading a film", "--odd")
 s = State(c)
 check(len(s.rolls) == 1 and s.rolls[0]["film"] == "ACROS100.FLM", "odd answers: ORDER.TXT leaves the rest by name", s.rolls)
 r = go(c, OPEN + "press set\nwait 200\npress wheel-up 1\npress set\nwait 300\n" + CLOSE, "a film with a long name", "--odd")
-r = go(c, shots(3) + "wait 1000\n" + OPEN + DEVELOP + wait_for_prints("ROLL0001", "IMG_0003"), "odd answers: a roll", "--odd")
+r = go(c, shots(3) + "wait 1000\n" + OPEN + DEVELOP + wait_for_prints("ROLL0001", "FB_0003"), "odd answers: a roll", "--odd")
 s = State(c).roll(1)
 check(s["is_"] == 3 and s["prints"] == 3, "odd answers: a roll is developed all the same", s)
 r = go(c, OPEN + "press right 1\npress set\nwait 200\npress set\nwait 200\npress down 2\npress set\nwait 200\npress set\nwait 2500", "odd answers: deleting prints", "--odd")
@@ -161,11 +162,11 @@ check(c.names("DCIM/ROLL0001") == [], "odd answers: the prints can be deleted", 
 # goes there last, and whatever comes of that, the print must be whole.
 for back, what, given_up in ((1, "is refused", 0), (2, "cuts off the rest", 1), (3, "goes to the end", 1)):
     c = started(1, 12)
-    r = go(c, shots(3) + "wait 1000\n" + OPEN + DEVELOP + wait_for_prints("ROLL0001", "IMG_0003"), f"going back {what}", "--go-back", back)
+    r = go(c, shots(3) + "wait 1000\n" + OPEN + DEVELOP + wait_for_prints("ROLL0001", "FB_0003"), f"going back {what}", "--go-back", back)
     s = State(c)
     check(s.roll(1)["prints"] == 3 and s.roll(1)["failed"] == 0 and s.settings[44] == given_up, f"going back {what}: the roll is done", s.roll(1))
     for i in range(3):
-        cam = c.read(f"DCIM/ROLL0001/IMG_{i + 1:04d}.JPG")
+        cam = c.read(f"DCIM/ROLL0001/FB_{i + 1:04d}.JPG")
         check(as_on_pc(cam, i, HONEY) and thumbnail(cam) is None, f"going back {what}: print {i + 1} is whole, without a thumbnail")
     c.close()
 
@@ -175,8 +176,8 @@ go(c, shots(14) + "wait 1500\n" + OPEN + "wait 300\n" + CLOSE, "fourteen frames 
 s = State(c)
 check(len(s.rolls) == 2 and s.roll(1)["is_"] == 2 and s.roll(1)["to"] == key(100, 12) and s.roll(2)["frames"] == 2,
       "a full roll makes way for the next", s.rolls)
-r = go(c, OPEN + DEVELOP + wait_for_prints("ROLL0002", "IMG_0014", 200000), "developing both")
-check(len(c.names("DCIM/ROLL0001")) == 12 and c.names("DCIM/ROLL0002") == ["IMG_0013.JPG", "IMG_0014.JPG"], "each in its own folder")
+r = go(c, OPEN + DEVELOP + wait_for_prints("ROLL0002", "FB_0014", 200000), "developing both")
+check(len(c.names("DCIM/ROLL0001")) == 12 and c.names("DCIM/ROLL0002") == ["FB_0013.JPG", "FB_0014.JPG"], "each in its own folder")
 
 c = fresh_card()                        # photos from before Filmback
 for i in range(3):
@@ -196,13 +197,13 @@ check(s and s["frames"] == 3 and s["from_"] == 0, "photos that were there can st
 c = started(1, 36)
 go(c, "adobe 1\n" + shots(2) + "new-folder\n" + shots(2) + "adobe 0\n" + shots(1) + "wait 1000\n" + OPEN + DEVELOP
    + "until-file DCIM/ROLL0001/101F0003.JPG 60000\nwait 1500", "Adobe RGB names and a new folder")
-check(c.names("DCIM/ROLL0001") == ["101F0001.JPG", "101F0002.JPG", "101F0003.JPG", "_MG_0001.JPG", "_MG_0002.JPG"],
+check(c.names("DCIM/ROLL0001") == ["101F0001.JPG", "101F0002.JPG", "101F0003.JPG", "_FB_0001.JPG", "_FB_0002.JPG"],
       "no print overwrites another", c.names("DCIM/ROLL0001"))
 
 c = started(1, 36)
 go(c, shots(5), "five shots")
 c.remove("DCIM/100EOS5D/IMG_0003.CR2")
-go(c, OPEN + DEVELOP + wait_for_prints("ROLL0001", "IMG_0005"), "one erased since", "--first-number", 6)
+go(c, OPEN + DEVELOP + wait_for_prints("ROLL0001", "FB_0005"), "one erased since", "--first-number", 6)
 check(len(c.names("DCIM/ROLL0001")) == 4 and State(c).roll(1)["is_"] == 3, "an erased photo is no trouble")
 
 c = started(1, 36)                      # RAW + JPEG, with the prints beside the raws
@@ -212,7 +213,7 @@ go(c, OPEN + "press wheel-down 2\npress set\nwait 200\npress wheel-down 6\npress
 go(c, f"shoot {small(0)} {OUT}/canon.jpg\nwait 300\nshoot {small(1)}\nwait 1000\n" + OPEN + DEVELOP + "until-file DCIM/100EOS5D/IMG_0002.JPG 60000\nwait 1500",
    "RAW + JPEG")
 check(c.read("DCIM/100EOS5D/IMG_0001.JPG") == canon_jpeg, "the camera's own JPEG is never replaced")
-check(picture(c.read("DCIM/ROLL0001/IMG_0001.JPG") or b"") is not None, "that print goes to the roll's folder instead")
+check(picture(c.read("DCIM/ROLL0001/FB_0001.JPG") or b"") is not None, "that print goes to the roll's folder instead")
 check(picture(c.read("DCIM/100EOS5D/IMG_0002.JPG") or b"") is not None, "the other one sits beside its raw")
 
 # ------------------------------------------------------- developing goes on
@@ -222,8 +223,8 @@ r = go(c, OPEN + "press set\nwait 1500\nat darkroom\n" + CLOSE, "asked about fal
 check(not c.names("DCIM/ROLL0001"), "a long job waits for an answer")
 r = go(c, OPEN + "press set\nwait 200\npress menu\nwait 600", "MENU as the answer", "--first-number", 7)
 check(r.menu == 1 and r.ours == 0 and not c.names("DCIM/ROLL0001"), "MENU opens Canon's menu, where the setting is", (r.menu, r.ours))
-r = go(c, OPEN + DEVELOP + "until-file DCIM/ROLL0001/IMG_0002.JPG 60000\nwait 150\n" + f"shoot {small(3)}\nwait 4000\nshow away\n" + OPEN
-       + wait_for_prints("ROLL0001", "IMG_0006"), "taking a photo in the middle", "--first-number", 7)
+r = go(c, OPEN + DEVELOP + "until-file DCIM/ROLL0001/FB_0002.JPG 60000\nwait 150\n" + f"shoot {small(3)}\nwait 4000\nshow away\n" + OPEN
+       + wait_for_prints("ROLL0001", "FB_0006"), "taking a photo in the middle", "--first-number", 7)
 check("SHOW away display=0" in r.text, "the photo comes first: the screen is off")
 check(len(c.names("DCIM/ROLL0001")) == 6 and all(picture(c.read("DCIM/ROLL0001/" + n)) is not None for n in c.names("DCIM/ROLL0001")),
       "then developing goes on where it was", c.names("DCIM/ROLL0001"))
@@ -231,30 +232,30 @@ check(len(c.names("DCIM/100EOS5D")) == 7, "and the new photo is there")
 
 c = started(1, 36)
 go(c, shots(6), "six shots")
-go(c, OPEN + DEVELOP + "until-file DCIM/ROLL0001/IMG_0002.JPG 60000\npress set\nwait 100\npress set\nwait 1500", "stopping")
+go(c, OPEN + DEVELOP + "until-file DCIM/ROLL0001/FB_0002.JPG 60000\npress set\nwait 100\npress set\nwait 1500", "stopping")
 n = len(c.names("DCIM/ROLL0001"))
 check(2 <= n < 6 and State(c).roll(1)["is_"] == 2, "stopping keeps the finished prints", n)
 check(all(picture(c.read("DCIM/ROLL0001/" + x)) is not None for x in c.names("DCIM/ROLL0001")), "and leaves no half ones")
-go(c, OPEN + DEVELOP + wait_for_prints("ROLL0001", "IMG_0006"), "going on later")
+go(c, OPEN + DEVELOP + wait_for_prints("ROLL0001", "FB_0006"), "going on later")
 check(len(c.names("DCIM/ROLL0001")) == 6 and State(c).roll(1)["is_"] == 3, "the rest is developed later")
 stayed = State(c).settings[47]
 check(stayed >= 3, "it remembers how many frames the camera stayed on for", stayed)
 go(c, load_film(1, 36), "a new film", "--first-number", 7)
-go(c, shots(stayed) + "wait 800\n" + OPEN + "press set\n" + wait_for_prints("ROLL0002", f"IMG_{6 + stayed:04d}"), "the next roll", "--first-number", 7)
+go(c, shots(stayed) + "wait 800\n" + OPEN + "press set\n" + wait_for_prints("ROLL0002", f"FB_{6 + stayed:04d}"), "the next roll", "--first-number", 7)
 check(len(c.names("DCIM/ROLL0002")) == stayed, "and doesn't ask again for as many", c.names("DCIM/ROLL0002"))
 
 r = go(c, shots(4) + "wait 500\n" + OPEN + "wait 200\nwait 100000\nshow late", "leaving it open", "--auto-off", 60, "--first-number", 7)
 check(r.dead == 1, "left alone, the camera falls asleep as always")
 c = started(1, 36)
 go(c, "".join(f"shoot {PHOTOS}/full.cr2\nwait 200\n" for _ in range(3)), "three full-size shots")
-r = go(c, OPEN + DEVELOP + wait_for_prints("ROLL0001", "IMG_0003", 90000), "developing for longer than that", "--auto-off", 30, "--first-number", 4)
+r = go(c, OPEN + DEVELOP + wait_for_prints("ROLL0001", "FB_0003", 90000), "developing for longer than that", "--auto-off", 30, "--first-number", 4)
 n = len([x for x in c.names("DCIM/ROLL0001") if picture(c.read("DCIM/ROLL0001/" + x)) is not None])
 check(r.dead == 1 and 0 < n < 3 and State(c).settings[37] == 0 and State(c).settings[38] == 1, "while it develops as well, unless told otherwise", (n, State(c).settings[36:40]))
 go(c, OPEN + "wait 500\npress wheel-down 3\npress set\nwait 200\npress wheel-down 9\npress set\nwait 500\n" + CLOSE, "telling it otherwise", "--first-number", 4)
 check(State(c).settings[37] == 1, "staying awake is switched on")
-r = go(c, OPEN + "press set\n" + wait_for_prints("ROLL0001", "IMG_0003", 90000), "going on", "--auto-off", 20, "--first-number", 4)
+r = go(c, OPEN + "press set\n" + wait_for_prints("ROLL0001", "FB_0003", 90000), "going on", "--auto-off", 20, "--first-number", 4)
 check(r.dead == 0 and len(c.names("DCIM/ROLL0001")) == 3 and State(c).settings[38] == 0, "now it stays awake, and the roll is finished", c.names("DCIM/ROLL0001"))
-p = picture(c.read("DCIM/ROLL0001/IMG_0001.JPG"))
+p = picture(c.read("DCIM/ROLL0001/FB_0001.JPG"))
 check(p is not None and p.shape == (2912, 4368, 3), "a print has all 12.7 megapixels")
 
 # --------------------------------------------------------------- bad files
@@ -267,10 +268,10 @@ open(raw(3), "wb").write(b"")                                   # empty
 open(raw(4), "wb").write(os.urandom(300000))                    # rubbish
 d = bytearray(open(raw(5), "rb").read()); d[-200000:-199000] = os.urandom(1000); open(raw(5), "wb").write(d)
 d = bytearray(open(raw(6), "rb").read()); d[0:400] = bytes(400); open(raw(6), "wb").write(d)
-r = go(c, OPEN + DEVELOP + wait_for_prints("ROLL0001", "IMG_0007"), "damaged raws")
+r = go(c, OPEN + DEVELOP + wait_for_prints("ROLL0001", "FB_0007"), "damaged raws")
 s = State(c).roll(1)
 check(s["is_"] == 3 and s["prints"] + s["failed"] == 7 and s["failed"] >= 4, "damaged raws are left out, the others are developed", s)
-check(picture(c.read("DCIM/ROLL0001/IMG_0007.JPG") or b"") is not None and picture(c.read("DCIM/ROLL0001/IMG_0001.JPG") or b"") is not None, "the good ones are fine")
+check(picture(c.read("DCIM/ROLL0001/FB_0007.JPG") or b"") is not None and picture(c.read("DCIM/ROLL0001/FB_0001.JPG") or b"") is not None, "the good ones are fine")
 SAVE = OPEN + "press info\nwait 200\npress wheel-down\npress set\nwait 4000"
 go(c, SAVE, "a report the next day", "--first-number", 8)
 d = (c.read("FILMBACK/REPORT.TXT") or b"").decode("latin-1")
@@ -292,7 +293,7 @@ os.remove(c.path("FILMBACK/FILMS/" + HONEY))
 r = go(c, OPEN + "press set\nwait 4000", "the roll's film is gone")
 check(State(c).roll(1)["is_"] == 2 and c.names("DCIM/ROLL0001") == [], "it waits until the film is back")
 c.put("FILMBACK/FILMS/" + HONEY, os.path.join(CARD, "FILMBACK/FILMS", HONEY))
-go(c, OPEN + "press set\n" + wait_for_prints("ROLL0001", "IMG_0002"), "and the film is back")
+go(c, OPEN + "press set\n" + wait_for_prints("ROLL0001", "FB_0002"), "and the film is back")
 
 for what, data in {"empty": b"", "rubbish": os.urandom(3000), "a mistake": b"NAME X\nCURVE 1 2 1 3\n", "far too long": b"# x\n" * 9000,
                    "no name": b"SAT 100\n", "binary": bytes(range(256)) * 8}.items():
@@ -325,7 +326,7 @@ go(c, shots(4), "four shots")
 r = go(c, "free-kb 300\n" + OPEN + DEVELOP + "wait 9000", "the card is full")
 check(r.ours == 1 and State(c).roll(1)["is_"] == 2, "a full card stops the developing, not the camera")
 check(all(picture(c.read("DCIM/ROLL0001/" + x)) is not None for x in c.names("DCIM/ROLL0001")), "no half print is left on a full card", c.names("DCIM/ROLL0001"))
-go(c, OPEN + DEVELOP + wait_for_prints("ROLL0001", "IMG_0004"), "with room again")
+go(c, OPEN + DEVELOP + wait_for_prints("ROLL0001", "FB_0004"), "with room again")
 check(len(c.names("DCIM/ROLL0001")) == 4, "with room again the rest follows")
 
 # ------------------------------------------- every screen, every text on it
@@ -350,7 +351,7 @@ fits(c, shots(3) + "wait 500\n" + OPEN + "at home\npress right 2\npress set\nwai
      + "wait 60\npress set\nwait 60\npress set\nwait 60\npress set\nwait 60\npress set\nwait 60\npress wheel-down\n" * 14 + "wait 100\nat setup\npress set\nwait 100\nat help", "a loaded roll and the settings")
 fits(c, OPEN + "press info\nwait 200\nat help\npress wheel-down 2\nwait 100\npress wheel-up 2\npress set\n" + "wait 60\npress wheel-down\n" * 6 + "wait 100\nat help",
      "the help", "--first-number", 4)
-fits(c, OPEN + "press set\nwait 700\nat darkroom\npress set\nwait 200\npress wheel-down\n" + wait_for_prints("ROLL0001", "IMG_0003") + "wait 1000\nat darkroom\n"
+fits(c, OPEN + "press set\nwait 700\nat darkroom\npress set\nwait 200\npress wheel-down\n" + wait_for_prints("ROLL0001", "FB_0003") + "wait 1000\nat darkroom\n"
      "press set\nwait 200\nat home\npress right 2\npress set\nwait 100\nat rolls_list\npress set\nwait 100\npress down 2\npress set\nwait 100\npress down\nwait 100\n"
      "press up 2\nwait 100\npress set\nwait 300\nat prints\npress wheel-down 3\nwait 100\nat prints",
      "the darkroom, a developed roll and its prints", "--first-number", 4)
@@ -363,7 +364,7 @@ c.put("DCIM/100EOS5D/IMG_0001.JPG", canon_jpeg)
 fits(c, OPEN + "wait 300\nat home", "JPEG only", "--first-number", 2)
 c = started(1, 36)
 go(c, shots(3) + "wait 500", "three shots")
-go(c, OPEN + DEVELOP + "until-file DCIM/ROLL0001/IMG_0001.JPG 60000\nwait 300\noff", "switched off while developing", "--first-number", 4)
+go(c, OPEN + DEVELOP + "until-file DCIM/ROLL0001/FB_0001.JPG 60000\nwait 300\noff", "switched off while developing", "--first-number", 4)
 fits(c, OPEN + "wait 300\nat home", "after that, the first screen", "--first-number", 4)
 check(State(c).settings[38] == 1, "it remembers that it was cut off")
 

@@ -135,15 +135,17 @@ around it:
 ## Where the prints are
 
 In `DCIM/ROLL0001`, `DCIM/ROLL0002` and so on, with the same numbers as the
-raws: `IMG_0042.CR2` becomes `IMG_0042.JPG`. They are ordinary JPEGs, 4368 x
-2912, with the shooting data in them, and the film, roll and frame in the
-description.
+raws: `IMG_0042.CR2` becomes `FB_0042.JPG`. On a second film it is
+`FB2_0042.JPG`, so you can copy everything into one folder, the camera's own
+JPEGs too. They are ordinary JPEGs, 4368 x 2912, with the shooting data in them,
+and the film, roll and frame in the description.
 
 Canon's playback doesn't look into those folders. Look at the prints in *Prints*
 → *Look at the prints* instead: each one [fills the screen](screenshots/prints.png),
 and the dial goes to the next. Or set *Prints go* to *Beside the raws*, if you
-want them where the camera's own JPEGs would be. A JPEG that the camera made
-is never replaced.
+want them where the camera's own JPEGs would be. There they have the raw's name,
+`IMG_0042.JPG`. A JPEG that the camera made is never replaced: that print goes
+into the roll's folder.
 
 ## Prints and rolls
 

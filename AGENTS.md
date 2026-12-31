@@ -66,6 +66,8 @@ cameras may get one of their own, so keep `engine/` free of anything about the
   over recipes and colors, never a program, and merges nothing.
 - The card script never replaces a film that somebody has changed. `films-known.txt` in the zip tells it which.
 - The built-in Tri-X 400 is Adam's own recipe. Don't match it anew without asking.
+- A print in a roll's folder is called `FB_0042.JPG`, on a second film `FB2_0042.JPG`: never like the camera's own
+  JPEG. Beside its raw it has the raw's name, or Canon wouldn't know that they belong together. Adam asked for it.
 - A film's file name has eight letters at most before the dot.
 - The screen for a full roll never gets in the way of a photo: it waits until the
   camera has been left alone. `tests/full.py`.

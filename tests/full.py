@@ -82,7 +82,7 @@ r = go(c, "wait 2500\n" + shots(12) + "wait 8000\npress play\nwait 3000\nshow pl
 UP = "wait 10500\nat full\n"             # the countdown has some 18 seconds to go
 c = full_card(12, DEVELOPS)
 before = None
-r = go(c, "wait 2500\n" + shots(12) + UP + "wait 12000\nat full\nwait 9000\nat darkroom\nuntil-file DCIM/ROLL0001/IMG_0012.JPG 60000\nwait 2000\nat darkroom\nshow done", "put down")
+r = go(c, "wait 2500\n" + shots(12) + UP + "wait 12000\nat full\nwait 9000\nat darkroom\nuntil-file DCIM/ROLL0001/FB_0012.JPG 60000\nwait 2000\nat darkroom\nshow done", "put down")
 s = State(c)
 check(s.roll(1)["is_"] == 3 and s.roll(1)["prints"] == 12 and len(c.names("DCIM/ROLL0001")) == 12, "put down, the whole roll develops by itself", s.rolls[:2])
 check(s.settings[SEEN] == 1 and s.settings[AT_WORK] == 0, "and that is that", s.settings[36:53])
@@ -119,6 +119,6 @@ c = full_card(12, DEVELOPS)
 r = go(c, "wait 2500\n" + shots(12) + UP + "wait 22000\nbattery", "the battery out in the middle")
 n = len(c.names("DCIM/ROLL0001"))
 check(State(c).settings[AT_WORK] == 1 and 0 < n < 12, "the battery out in the middle", n)
-r = go(c, "wait 2500\n" + OPEN + "press set\nwait 300\npress set\nuntil-file DCIM/ROLL0001/IMG_0012.JPG 60000\nwait 2000", "and on", "--first-number", 13)
+r = go(c, "wait 2500\n" + OPEN + "press set\nwait 300\npress set\nuntil-file DCIM/ROLL0001/FB_0012.JPG 60000\nwait 2000", "and on", "--first-number", 13)
 check(State(c).roll(1)["is_"] == 3 and State(c).settings[CUT] == 0, "it goes on, and is forgiven", State(c).settings[36:53])
 check.done()
