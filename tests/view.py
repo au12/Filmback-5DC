@@ -76,7 +76,7 @@ def roll(n, developed=True):
     go(c, load_film(1, 36, True), "loading a film")
     go(c, shots(n) + "wait 900", "shooting")
     if developed:
-        go(c, OPEN + f"press set\nwait 200\npress set\nuntil-file DCIM/ROLL0001/IMG_{n:04d}.JPG 90000\nwait 2500", "developing", "--first-number", n + 1)
+        go(c, OPEN + f"press set\nwait 200\npress set\nuntil-file DCIM/ROLL0001/FB_{n:04d}.JPG 90000\nwait 2500", "developing", "--first-number", n + 1)
     return c
 
 
@@ -119,7 +119,7 @@ def no_memory():
     r = go(c, "memory-kb 100\n" + LOOK + shot("none") + "press right\nwait 500\npress menu\nwait 200\nat rolls_list\n", "no memory", "--first-number", 3)
     check(seen("none").mean() < 8 and 0 < seen("none").max(), "no memory: it says so")
     c = roll(2, False)
-    go(c, "memory-kb 900\n" + OPEN + "press set\nwait 200\npress set\nuntil-file DCIM/ROLL0001/IMG_0002.JPG 90000\nwait 2500", "little memory", "--first-number", 3)
+    go(c, "memory-kb 900\n" + OPEN + "press set\nwait 200\npress set\nuntil-file DCIM/ROLL0001/FB_0002.JPG 90000\nwait 2500", "little memory", "--first-number", 3)
     check(len(c.names("DCIM/ROLL0001")) == 2 and len(c.read("FILMBACK/PROOFS/ROLL0001/IMG_0002.PRF") or b"") == 240 * 160 * 3 // 2, "with little memory it develops, with the smaller copies")
 
 
